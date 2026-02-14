@@ -3,8 +3,8 @@
 
   let email = "";
   let password = "";
-  let first_name = "";
-  let last_name = "";
+  let firstName = "";
+  let lastName = "";
   let dob = "";
   let msg = "";
 
@@ -14,12 +14,11 @@
       body: JSON.stringify({
         email,
         password,
-        first_name,
-        last_name,
+        firstName,
+        lastName,
         dob,
       }),
     });
-
     msg = res.message || "Register failed";
   }
 </script>
@@ -28,8 +27,8 @@
 
 <input placeholder="Email" bind:value={email} />
 <input type="password" placeholder="Password" bind:value={password} />
-<input placeholder="First Name" bind:value={first_name} />
-<input placeholder="Last Name" bind:value={last_name} />
+<input placeholder="First Name" bind:value={firstName} />
+<input placeholder="Last Name" bind:value={lastName} />
 <input type="date" bind:value={dob} />
 
 <button on:click={register}>Register</button>

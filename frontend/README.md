@@ -1,43 +1,193 @@
-# Svelte + Vite
+# 📍 Project Milestones — Social Network
 
-This template should help get you started developing with Svelte in Vite.
+## Phase 0 — Project Setup
 
-## Recommended IDE Setup
+**Goal:** Prepare the base structure and tools.
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+* Create Git repository
+* Setup backend Go server
+* Setup SQLite database connection
+* Create migrations system
+* Setup Svelte frontend with Vite
+* Configure basic project folders
+* Verify backend ↔ frontend communication
 
-## Need an official Svelte framework?
+✅ **Deliverable:**
+Basic project runs locally with empty pages and working server.
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+---
 
-## Technical considerations
+## Phase 1 — Authentication System
 
-**Why use this over SvelteKit?**
+**Goal:** Implement full login system.
 
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
+### Backend
 
-This template contains as little as possible to get started with Vite + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
+* Users table
+* Sessions table
+* Registration endpoint
+* Login endpoint
+* Logout endpoint
+* Session cookies handling
+* Password hashing (bcrypt)
 
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
+### Frontend
 
-**Why include `.vscode/extensions.json`?**
+* Register page
+* Login page
+* Profile page
+* API connection helper
 
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
+✅ **Deliverable:**
+Users can register, login, stay logged in, and logout.
 
-**Why enable `checkJs` in the JS template?**
+---
 
-It is likely that most cases of changing variable types in runtime are likely to be accidental, rather than deliberate. This provides advanced typechecking out of the box. Should you like to take advantage of the dynamically-typed nature of JavaScript, it is trivial to change the configuration.
+## Phase 2 — Profiles & Followers
 
-**Why is HMR not preserving my local component state?**
+**Goal:** Build social connections.
 
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/sveltejs/svelte-hmr/tree/master/packages/svelte-hmr#preservation-of-local-state).
+### Backend
 
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
+* Follow requests system
+* Accept/decline follow
+* Public/private profiles
+* Fetch followers & following
 
-```js
-// store.js
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
-```
+### Frontend
+
+* User profile page
+* Follow/unfollow buttons
+* Followers list UI
+
+✅ **Deliverable:**
+Users can follow others and manage privacy.
+
+---
+
+## Phase 3 — Posts & Feed
+
+**Goal:** Core social media functionality.
+
+### Backend
+
+* Posts table
+* Comments system
+* Post privacy levels:
+
+  * Public
+  * Followers-only
+  * Selected users
+* Image upload support
+
+### Frontend
+
+* Create post UI
+* Feed page
+* Display posts
+* Comment section
+
+✅ **Deliverable:**
+Users can create posts and see feeds.
+
+---
+
+## Phase 4 — Groups System
+
+**Goal:** Community features.
+
+### Backend
+
+* Groups table
+* Invitations & join requests
+* Group membership roles
+* Group posts
+* Group events system
+
+### Frontend
+
+* Groups browsing page
+* Create group UI
+* Join/Invite system
+* Group feed
+
+✅ **Deliverable:**
+Users can create and interact in groups.
+
+---
+
+## Phase 5 — Real-Time Chat (WebSockets)
+
+**Goal:** Instant messaging.
+
+### Backend
+
+* WebSocket server
+* Private messaging
+* Group chat support
+* Message storage
+
+### Frontend
+
+* Chat UI
+* Real-time message updates
+* Emoji support
+
+✅ **Deliverable:**
+Users can send live messages.
+
+---
+
+## Phase 6 — Notifications System
+
+**Goal:** User engagement features.
+
+### Backend
+
+* Notifications table
+* Trigger events:
+
+  * Follow requests
+  * Group invites
+  * Event creation
+  * Messages
+
+### Frontend
+
+* Notification bell UI
+* Real-time updates
+
+✅ **Deliverable:**
+Users receive system notifications.
+
+---
+
+## Phase 7 — Docker & Deployment
+
+**Goal:** Make project production-ready.
+
+* Dockerfile for backend
+* Dockerfile for frontend
+* Docker Compose setup
+* Environment configuration
+* Port exposure
+
+✅ **Deliverable:**
+Project runs fully inside Docker containers.
+
+---
+
+## 🎯 Final Deliverable
+
+A fully functional **Facebook-like social network** with:
+
+* Authentication
+* Profiles
+* Followers
+* Posts
+* Groups
+* Chat
+* Notifications
+* Dockerized deployment
+
+---

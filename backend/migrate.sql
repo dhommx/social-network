@@ -2,8 +2,8 @@ CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT UNIQUE,
     password TEXT,
-    first_name TEXT,
-    last_name TEXT,
+    firstName TEXT,
+    lastName TEXT,
     dob TEXT
 );
 

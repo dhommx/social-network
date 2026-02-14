@@ -22,4 +22,14 @@
 
 <button on:click={login}>Login</button>
 
-<p>{msg}</p>
+{#if msg}
+  <p class="msg">{msg}</p>
+{/if}
+
+<style>
+  .msg {
+    margin-top: 15px;
+    color: #646cff;
+    font-weight: bold;
+  }
+</style>

@@ -5,8 +5,12 @@
   let user = null;
 
   async function load() {
-    const res = await api("/me");
-    user = res;
+    try {
+      user = await api("/me");
+      console.log(user)
+    } catch {
+      user = null;
+    }
   }
 
   async function logout() {
@@ -20,9 +24,18 @@
 <h2>Profile</h2>
 
 {#if user}
-  <p><b>Email:</b> {user.email}</p>
-  <p><b>Name:</b> {user.firstName} {user.lastName}</p>
-  <button on:click={logout}>Logout</button>
+  <div class="profile">
+    <p><strong>Email:</strong> {user.email}</p>
+    <p><strong>Name:</strong> {user.firstName} {user.lastName}</p>
+
+    <button on:click={logout}>Logout</button>
+  </div>
 {:else}
   <p>Not logged in</p>
 {/if}
+
+<style>
+  .profile {
+    margin-top: 20px;
+  }
+</style>

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -32,7 +33,6 @@ func main() {
 
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-
 		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
@@ -45,7 +45,6 @@ func corsMiddleware(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
-
 
 // ------------------- Database -------------------
 
@@ -85,8 +84,13 @@ func randomToken() string {
 
 func register(w http.ResponseWriter, r *http.Request) {
 	var u struct {
-		Email, Password, FirstName, LastName, DOB string
+		Email     string `json:"email"`
+		Password  string `json:"password"`
+		FirstName string `json:"firstName"`
+		LastName  string `json:"lastName"`
+		DOB       string `json:"dob"`
 	}
+
 	if err := json.NewDecoder(r.Body).Decode(&u); err != nil {
 		http.Error(w, "Invalid input", 400)
 		return
@@ -100,7 +104,7 @@ func register(w http.ResponseWriter, r *http.Request) {
 	}
 
 	_, err = db.Exec(
-		"INSERT INTO users(email,password,first_name,last_name,dob) VALUES(?,?,?,?,?)",
+		"INSERT INTO users(email,password,firstName,lastName,dob) VALUES(?,?,?,?,?)",
 		u.Email, string(hashedPassword), u.FirstName, u.LastName, u.DOB,
 	)
 	if err != nil {
@@ -164,22 +168,25 @@ func me(w http.ResponseWriter, r *http.Request) {
 
 	// Check session
 	var u struct {
-		ID        int
-		Email     string
-		FirstName string
-		LastName  string
+		ID        int    `json:"id"`
+		Email     string `json:"email"`
+		FirstName string `json:"firstName"`
+		LastName  string `json:"lastName"`
 	}
+
 	row := db.QueryRow(`
-		SELECT users.id, email, first_name, last_name
+		SELECT users.id, email, firstName, lastName
 		FROM users
 		JOIN sessions ON users.id = sessions.user_id
 		WHERE sessions.token = ? AND sessions.expires > datetime('now')
 	`, cookie.Value)
 
+	fmt.Println(u.Email)
 	if err := row.Scan(&u.ID, &u.Email, &u.FirstName, &u.LastName); err != nil {
 		http.Error(w, "Unauthorized", 401)
 		return
 	}
+	fmt.Println(err)
 
 	json.NewEncoder(w).Encode(u)
 }
