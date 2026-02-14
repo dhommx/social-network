@@ -9,8 +9,8 @@
 <h1>Social Network</h1>
 
 <nav>
-  <button on:click={() => page = "login"}>Login</button>
-  <button on:click={() => page = "register"}>Register</button>
+<button on:click={()=> page = "login"}>Login</button>
+      <button on:click={() => page = "register"}>Register</button>
   <button on:click={() => page = "profile"}>Profile</button>
 </nav>
 
