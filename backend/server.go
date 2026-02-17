@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -25,6 +26,11 @@ func main() {
 	http.HandleFunc("/api/login", login)
 	http.HandleFunc("/api/me", me)
 	http.HandleFunc("/api/logout", logout)
+
+	// ⭐ SERVE IMAGES
+	http.Handle("/uploads/",
+		http.StripPrefix("/uploads/",
+			http.FileServer(http.Dir("uploads"))))
 
 	log.Println("Server running on http://localhost:8080")
 
@@ -83,37 +89,52 @@ func randomToken() string {
 // ------------------- Handlers -------------------
 
 func register(w http.ResponseWriter, r *http.Request) {
-	var u struct {
-		Email     string `json:"email"`
-		Password  string `json:"password"`
-		FirstName string `json:"firstName"`
-		LastName  string `json:"lastName"`
-		DOB       string `json:"dob"`
-	}
+	r.ParseMultipartForm(10 << 20) // 10MB max
 
-	if err := json.NewDecoder(r.Body).Decode(&u); err != nil {
-		http.Error(w, "Invalid input", 400)
+	email := r.FormValue("email")
+	password := r.FormValue("password")
+	firstName := r.FormValue("firstName")
+	lastName := r.FormValue("lastName")
+	dob := r.FormValue("dob")
+	nickname := r.FormValue("nickname")
+	about := r.FormValue("about")
+
+	if email == "" || password == "" || firstName == "" || lastName == "" || dob == "" {
+		http.Error(w, "Missing required fields", 400)
 		return
 	}
 
-	// Hash password
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(u.Password), bcrypt.DefaultCost)
-	if err != nil {
-		http.Error(w, "Failed to hash password", 500)
-		return
+	hashedPassword, _ := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+
+	avatarPath := ""
+
+	file, handler, err := r.FormFile("avatar")
+	if err == nil {
+		defer file.Close()
+
+		os.MkdirAll("uploads", os.ModePerm)
+
+filename := fmt.Sprintf("./uploads/%d_%s", time.Now().Unix(), handler.Filename)
+		dst, _ := os.Create(filename)
+		defer dst.Close()
+
+		io.Copy(dst, file)
+
+		avatarPath = filename
 	}
 
-	_, err = db.Exec(
-		"INSERT INTO users(email,password,firstName,lastName,dob) VALUES(?,?,?,?,?)",
-		u.Email, string(hashedPassword), u.FirstName, u.LastName, u.DOB,
+	_, err = db.Exec(`
+        INSERT INTO users(email,password,firstName,lastName,dob,nickname,about,avatar)
+        VALUES(?,?,?,?,?,?,?,?)`,
+		email, string(hashedPassword), firstName, lastName, dob, nickname, about, avatarPath,
 	)
+
 	if err != nil {
-		http.Error(w, "User exists or DB error", 400)
+		http.Error(w, "User already exists", 400)
 		return
 	}
 
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(map[string]string{"message": "User registered"})
+	json.NewEncoder(w).Encode(map[string]string{"message": "Registered successfully"})
 }
 
 func login(w http.ResponseWriter, r *http.Request) {
@@ -160,36 +181,38 @@ func login(w http.ResponseWriter, r *http.Request) {
 }
 
 func me(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("session")
-	if err != nil {
-		http.Error(w, "Unauthorized", 401)
-		return
-	}
+    cookie, err := r.Cookie("session")
+    if err != nil {
+        http.Error(w, "Unauthorized", 401)
+        return
+    }
 
-	// Check session
-	var u struct {
-		ID        int    `json:"id"`
-		Email     string `json:"email"`
-		FirstName string `json:"firstName"`
-		LastName  string `json:"lastName"`
-	}
+    var u struct {
+        ID        int    `json:"id"`
+        Email     string `json:"email"`
+        FirstName string `json:"firstName"`
+        LastName  string `json:"lastName"`
+        Nickname  string `json:"nickname"`
+        About     string `json:"about"`
+        Avatar    string `json:"avatar"`
+        DOB       string `json:"dob"`
+    }
 
-	row := db.QueryRow(`
-		SELECT users.id, email, firstName, lastName
-		FROM users
-		JOIN sessions ON users.id = sessions.user_id
-		WHERE sessions.token = ? AND sessions.expires > datetime('now')
-	`, cookie.Value)
+    row := db.QueryRow(`
+        SELECT users.id, email, firstName, lastName, nickname, about, avatar, dob
+        FROM users
+        JOIN sessions ON users.id = sessions.user_id
+        WHERE sessions.token = ? AND sessions.expires > datetime('now')
+    `, cookie.Value)
 
-	fmt.Println(u.Email)
-	if err := row.Scan(&u.ID, &u.Email, &u.FirstName, &u.LastName); err != nil {
-		http.Error(w, "Unauthorized", 401)
-		return
-	}
-	fmt.Println(err)
+    if err := row.Scan(&u.ID, &u.Email, &u.FirstName, &u.LastName, &u.Nickname, &u.About, &u.Avatar, &u.DOB); err != nil {
+        http.Error(w, "Unauthorized", 401)
+        return
+    }
 
-	json.NewEncoder(w).Encode(u)
+    json.NewEncoder(w).Encode(u)
 }
+
 
 func logout(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie("session")

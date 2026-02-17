@@ -4,7 +4,10 @@ CREATE TABLE IF NOT EXISTS users (
     password TEXT,
     firstName TEXT,
     lastName TEXT,
-    dob TEXT
+    dob TEXT,
+    nickname TEXT,
+    about TEXT,
+    avatar TEXT
 );
 
 CREATE TABLE IF NOT EXISTS sessions (

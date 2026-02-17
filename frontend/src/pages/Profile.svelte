@@ -25,6 +25,11 @@
 
 {#if user}
   <div class="profile">
+    {#if user.avatar}
+  <!-- svelte-ignore a11y_missing_attribute -->
+  <img src={"http://localhost:8080/" + user.avatar} width="120"/>
+{/if}
+
     <p><strong>Email:</strong> {user.email}</p>
     <p><strong>Name:</strong> {user.firstName} {user.lastName}</p>
 

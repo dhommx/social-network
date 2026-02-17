@@ -1,15 +1,16 @@
 const BASE = "http://localhost:8080/api";
 
 export async function api(path, options = {}) {
-  const res = await fetch(BASE + path, {
+  const res = await fetch("http://localhost:8080/api" + path, {
     credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-    },
     ...options,
   });
 
-  if (!res.ok) throw new Error("Request failed");
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text);
+  }
 
   return res.json();
 }
+
