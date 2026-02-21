@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -26,6 +27,8 @@ func main() {
 	http.HandleFunc("/api/login", login)
 	http.HandleFunc("/api/me", me)
 	http.HandleFunc("/api/logout", logout)
+	http.HandleFunc("/api/posts", postsHandler)
+	http.HandleFunc("/api/comments", commentsHandler)
 
 	// ⭐ SERVE IMAGES
 	http.Handle("/uploads/",
@@ -39,7 +42,7 @@ func main() {
 
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
+		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5174")
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
@@ -73,6 +76,12 @@ func migrate() {
 	_, err = db.Exec(string(sqlBytes))
 	if err != nil {
 		log.Fatal("Failed to execute migration:", err)
+	}
+
+	// Add image column to posts if not exists
+	_, err = db.Exec("ALTER TABLE posts ADD COLUMN image TEXT;")
+	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
+		log.Fatal("Failed to alter posts table:", err)
 	}
 }
 
@@ -114,7 +123,7 @@ func register(w http.ResponseWriter, r *http.Request) {
 
 		os.MkdirAll("uploads", os.ModePerm)
 
-filename := fmt.Sprintf("./uploads/%d_%s", time.Now().Unix(), handler.Filename)
+		filename := fmt.Sprintf("./uploads/%d_%s", time.Now().Unix(), handler.Filename)
 		dst, _ := os.Create(filename)
 		defer dst.Close()
 
@@ -181,38 +190,37 @@ func login(w http.ResponseWriter, r *http.Request) {
 }
 
 func me(w http.ResponseWriter, r *http.Request) {
-    cookie, err := r.Cookie("session")
-    if err != nil {
-        http.Error(w, "Unauthorized", 401)
-        return
-    }
+	cookie, err := r.Cookie("session")
+	if err != nil {
+		http.Error(w, "Unauthorized", 401)
+		return
+	}
 
-    var u struct {
-        ID        int    `json:"id"`
-        Email     string `json:"email"`
-        FirstName string `json:"firstName"`
-        LastName  string `json:"lastName"`
-        Nickname  string `json:"nickname"`
-        About     string `json:"about"`
-        Avatar    string `json:"avatar"`
-        DOB       string `json:"dob"`
-    }
+	var u struct {
+		ID        int    `json:"id"`
+		Email     string `json:"email"`
+		FirstName string `json:"firstName"`
+		LastName  string `json:"lastName"`
+		Nickname  string `json:"nickname"`
+		About     string `json:"about"`
+		Avatar    string `json:"avatar"`
+		DOB       string `json:"dob"`
+	}
 
-    row := db.QueryRow(`
+	row := db.QueryRow(`
         SELECT users.id, email, firstName, lastName, nickname, about, avatar, dob
         FROM users
         JOIN sessions ON users.id = sessions.user_id
         WHERE sessions.token = ? AND sessions.expires > datetime('now')
     `, cookie.Value)
 
-    if err := row.Scan(&u.ID, &u.Email, &u.FirstName, &u.LastName, &u.Nickname, &u.About, &u.Avatar, &u.DOB); err != nil {
-        http.Error(w, "Unauthorized", 401)
-        return
-    }
+	if err := row.Scan(&u.ID, &u.Email, &u.FirstName, &u.LastName, &u.Nickname, &u.About, &u.Avatar, &u.DOB); err != nil {
+		http.Error(w, "Unauthorized", 401)
+		return
+	}
 
-    json.NewEncoder(w).Encode(u)
+	json.NewEncoder(w).Encode(u)
 }
-
 
 func logout(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie("session")
@@ -236,4 +244,191 @@ func logout(w http.ResponseWriter, r *http.Request) {
 	})
 
 	json.NewEncoder(w).Encode(map[string]string{"message": "Logged out"})
+}
+
+func postsHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method == "GET" {
+		getPosts(w, r)
+	} else if r.Method == "POST" {
+		createPost(w, r)
+	} else {
+		http.Error(w, "Method not allowed", 405)
+	}
+}
+
+func getPosts(w http.ResponseWriter, r *http.Request) {
+	rows, err := db.Query(`
+		SELECT p.id, p.content, p.image, p.created_at, u.firstName, u.lastName, u.nickname
+		FROM posts p
+		JOIN users u ON p.user_id = u.id
+		ORDER BY p.created_at DESC
+	`)
+	if err != nil {
+		http.Error(w, "Failed to fetch posts", 500)
+		return
+	}
+	defer rows.Close()
+
+	var posts []map[string]interface{}
+	for rows.Next() {
+		var id int
+		var content, image, createdAt, firstName, lastName, nickname string
+		err := rows.Scan(&id, &content, &image, &createdAt, &firstName, &lastName, &nickname)
+		if err != nil {
+			continue
+		}
+		name := firstName + " " + lastName
+		if nickname != "" {
+			name = nickname
+		}
+		posts = append(posts, map[string]interface{}{
+			"id":        id,
+			"content":   content,
+			"image":     image,
+			"createdAt": createdAt,
+			"author":    name,
+		})
+	}
+
+	json.NewEncoder(w).Encode(posts)
+}
+
+func createPost(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("session")
+	if err != nil {
+		http.Error(w, "Unauthorized", 401)
+		return
+	}
+
+	var userID int
+	row := db.QueryRow("SELECT user_id FROM sessions WHERE token=? AND expires > datetime('now')", cookie.Value)
+	err = row.Scan(&userID)
+	if err != nil {
+		http.Error(w, "Unauthorized", 401)
+		return
+	}
+
+	r.ParseMultipartForm(10 << 20) // 10MB max
+
+	content := r.FormValue("content")
+	if content == "" {
+		http.Error(w, "Content required", 400)
+		return
+	}
+
+	imagePath := ""
+
+	file, handler, err := r.FormFile("image")
+	if err == nil {
+		defer file.Close()
+
+		os.MkdirAll("uploads", os.ModePerm)
+
+		filename := fmt.Sprintf("./uploads/post_%d_%s", time.Now().Unix(), handler.Filename)
+		dst, _ := os.Create(filename)
+		defer dst.Close()
+
+		io.Copy(dst, file)
+
+		imagePath = filename
+	}
+
+	_, err = db.Exec("INSERT INTO posts(user_id, content, image) VALUES(?, ?, ?)", userID, content, imagePath)
+	if err != nil {
+		http.Error(w, "Failed to create post", 500)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Post created"})
+}
+
+func commentsHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method == "GET" {
+		getComments(w, r)
+	} else if r.Method == "POST" {
+		createComment(w, r)
+	} else {
+		http.Error(w, "Method not allowed", 405)
+	}
+}
+
+func getComments(w http.ResponseWriter, r *http.Request) {
+	postID := r.URL.Query().Get("post_id")
+	if postID == "" {
+		http.Error(w, "post_id required", 400)
+		return
+	}
+
+	rows, err := db.Query(`
+		SELECT c.id, c.content, c.created_at, u.firstName, u.lastName, u.nickname
+		FROM comments c
+		JOIN users u ON c.user_id = u.id
+		WHERE c.post_id = ?
+		ORDER BY c.created_at ASC
+	`, postID)
+	if err != nil {
+		http.Error(w, "Failed to fetch comments", 500)
+		return
+	}
+	defer rows.Close()
+
+	var comments []map[string]interface{}
+	for rows.Next() {
+		var id int
+		var content, createdAt, firstName, lastName, nickname string
+		err := rows.Scan(&id, &content, &createdAt, &firstName, &lastName, &nickname)
+		if err != nil {
+			continue
+		}
+		name := firstName + " " + lastName
+		if nickname != "" {
+			name = nickname
+		}
+		comments = append(comments, map[string]interface{}{
+			"id":        id,
+			"content":   content,
+			"createdAt": createdAt,
+			"author":    name,
+		})
+	}
+
+	json.NewEncoder(w).Encode(comments)
+}
+
+func createComment(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("session")
+	if err != nil {
+		http.Error(w, "Unauthorized", 401)
+		return
+	}
+
+	var userID int
+	row := db.QueryRow("SELECT user_id FROM sessions WHERE token=? AND expires > datetime('now')", cookie.Value)
+	err = row.Scan(&userID)
+	if err != nil {
+		http.Error(w, "Unauthorized", 401)
+		return
+	}
+
+	var c struct {
+		PostID  int    `json:"post_id"`
+		Content string `json:"content"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
+		http.Error(w, "Invalid input", 400)
+		return
+	}
+
+	if c.Content == "" {
+		http.Error(w, "Content required", 400)
+		return
+	}
+
+	_, err = db.Exec("INSERT INTO comments(post_id, user_id, content) VALUES(?, ?, ?)", c.PostID, userID, c.Content)
+	if err != nil {
+		http.Error(w, "Failed to create comment", 500)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Comment created"})
 }
