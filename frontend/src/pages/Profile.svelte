@@ -16,6 +16,19 @@
     }
   }
 
+
+let stats = { followers: 0, following: 0 };
+
+$: if (user) {
+    (async () => {
+      try {
+        stats = await api("/follow-stats?id=" + user.id);
+      } catch (e) {
+        console.error("Failed to load follow stats:", e);
+      }
+    })();
+  }
+
   async function logout() {
     await api("/logout");
     user = null;
@@ -59,6 +72,11 @@
       <div class="info-item">
         <strong>Birthday:</strong> {user.dob}
       </div>
+      <div class="info-item">
+        <strong>Followers:</strong> {stats.followers}
+        <strong> | Following:</strong> {stats.following}
+        </div>
+      
     </div>
 
     <div class="actions">

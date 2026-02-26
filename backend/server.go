@@ -29,7 +29,10 @@ func main() {
 	http.HandleFunc("/api/logout", logout)
 	http.HandleFunc("/api/posts", postsHandler)
 	http.HandleFunc("/api/comments", commentsHandler)
-
+	http.HandleFunc("/api/follow", followUser)
+	http.HandleFunc("/api/unfollow", unfollowUser)
+	http.HandleFunc("/api/follow-stats", getFollowStats)
+	http.HandleFunc("/api/users", getUsers)
 	// ⭐ SERVE IMAGES
 	http.Handle("/uploads/",
 		http.StripPrefix("/uploads/",
@@ -95,7 +98,69 @@ func randomToken() string {
 	return hex.EncodeToString(b)
 }
 
+func getUserIDFromSession(r *http.Request) (int, error) {
+	cookie, err := r.Cookie("session")
+	if err != nil {
+		return 0, fmt.Errorf("no session cookie found")
+	}
+
+	var userID int
+	row := db.QueryRow(`
+		SELECT user_id FROM sessions 
+		WHERE token = ? AND expires > datetime('now')
+	`, cookie.Value)
+
+	if err := row.Scan(&userID); err != nil {
+		return 0, fmt.Errorf("invalid or expired session")
+	}
+
+	return userID, nil
+}
+
 // ------------------- Handlers -------------------
+// helper that verifies session cookie and returns the user ID or sends 401
+func requireUser(w http.ResponseWriter, r *http.Request) (int, bool) {
+	userID, err := getUserIDFromSession(r)
+	if err != nil {
+		http.Error(w, "Unauthorized", 401)
+		return 0, false
+	}
+	return userID, true
+}
+
+func getUsers(w http.ResponseWriter, r *http.Request) {
+	// only allow logged-in users to discover others
+	if _, ok := requireUser(w, r); !ok {
+		return
+	}
+
+	rows, err := db.Query(`
+		SELECT id, firstName, lastName, avatar
+		FROM users
+	`)
+	if err != nil {
+		http.Error(w, "Failed to fetch users", 500)
+		return
+	}
+	defer rows.Close()
+
+	type User struct {
+		ID        int    `json:"id"`
+		FirstName string `json:"firstName"`
+		LastName  string `json:"lastName"`
+		Avatar    string `json:"avatar"`
+	}
+
+	var users []User
+
+	for rows.Next() {
+		var u User
+		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Avatar)
+		users = append(users, u)
+	}
+
+	json.NewEncoder(w).Encode(users)
+}
 
 func register(w http.ResponseWriter, r *http.Request) {
 	r.ParseMultipartForm(10 << 20) // 10MB max
@@ -248,6 +313,10 @@ func logout(w http.ResponseWriter, r *http.Request) {
 
 func postsHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "GET" {
+		// require login for reading feed
+		if _, ok := requireUser(w, r); !ok {
+			return
+		}
 		getPosts(w, r)
 	} else if r.Method == "POST" {
 		createPost(w, r)
@@ -294,17 +363,8 @@ func getPosts(w http.ResponseWriter, r *http.Request) {
 }
 
 func createPost(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("session")
-	if err != nil {
-		http.Error(w, "Unauthorized", 401)
-		return
-	}
-
-	var userID int
-	row := db.QueryRow("SELECT user_id FROM sessions WHERE token=? AND expires > datetime('now')", cookie.Value)
-	err = row.Scan(&userID)
-	if err != nil {
-		http.Error(w, "Unauthorized", 401)
+	userID, ok := requireUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -353,6 +413,11 @@ func commentsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func getComments(w http.ResponseWriter, r *http.Request) {
+	// only logged-in users may fetch comments
+	if _, ok := requireUser(w, r); !ok {
+		return
+	}
+
 	postID := r.URL.Query().Get("post_id")
 	if postID == "" {
 		http.Error(w, "post_id required", 400)
@@ -396,17 +461,8 @@ func getComments(w http.ResponseWriter, r *http.Request) {
 }
 
 func createComment(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("session")
-	if err != nil {
-		http.Error(w, "Unauthorized", 401)
-		return
-	}
-
-	var userID int
-	row := db.QueryRow("SELECT user_id FROM sessions WHERE token=? AND expires > datetime('now')", cookie.Value)
-	err = row.Scan(&userID)
-	if err != nil {
-		http.Error(w, "Unauthorized", 401)
+	userID, ok := requireUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -424,11 +480,81 @@ func createComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = db.Exec("INSERT INTO comments(post_id, user_id, content) VALUES(?, ?, ?)", c.PostID, userID, c.Content)
+	_, err := db.Exec("INSERT INTO comments(post_id, user_id, content) VALUES(?, ?, ?)", c.PostID, userID, c.Content)
 	if err != nil {
 		http.Error(w, "Failed to create comment", 500)
 		return
 	}
 
 	json.NewEncoder(w).Encode(map[string]string{"message": "Comment created"})
+}
+
+func followUser(w http.ResponseWriter, r *http.Request) {
+	userID, err := getUserIDFromSession(r)
+	if err != nil {
+		http.Error(w, "Unauthorized", 401)
+		return
+	}
+
+	targetID := r.URL.Query().Get("id")
+
+	_, err = db.Exec(`
+		INSERT OR IGNORE INTO followers (follower_id, following_id)
+		VALUES (?, ?)
+	`, userID, targetID)
+
+	if err != nil {
+		http.Error(w, "Failed to follow", 500)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Followed"})
+}
+
+func unfollowUser(w http.ResponseWriter, r *http.Request) {
+	userID, err := getUserIDFromSession(r)
+	if err != nil {
+		http.Error(w, "Unauthorized", 401)
+		return
+	}
+
+	targetID := r.URL.Query().Get("id")
+
+	_, err = db.Exec(`
+		DELETE FROM followers WHERE follower_id=? AND following_id=?
+	`, userID, targetID)
+
+	if err != nil {
+		http.Error(w, "Failed to unfollow", 500)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Unfollowed"})
+}
+
+func getFollowStats(w http.ResponseWriter, r *http.Request) {
+	// require login
+	if _, ok := requireUser(w, r); !ok {
+		return
+	}
+
+	id := r.URL.Query().Get("id")
+
+	var followers int
+	var following int
+
+	db.QueryRow(`
+		SELECT COUNT(*) FROM followers WHERE following_id=?
+	`, id).Scan(&followers)
+
+	db.QueryRow(`
+		SELECT COUNT(*) FROM followers WHERE follower_id=?
+	`, id).Scan(&following)
+
+
+fmt.Println("getFollowStats called for id:", id)
+	json.NewEncoder(w).Encode(map[string]int{
+		"followers": followers,
+		"following": following,
+	})
 }

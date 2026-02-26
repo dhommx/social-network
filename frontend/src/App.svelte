@@ -1,9 +1,23 @@
 <script>
+  import { onMount } from "svelte";
+  import { api } from "./api";
   import Login from "./pages/Login.svelte";
   import Register from "./pages/Register.svelte";
   import Profile from "./pages/Profile.svelte";
   import Feed from "./pages/Feed.svelte";
+  import Users from "./pages/users.svelte";
+
   let page = "register";
+  let user = null; // will hold current user if session exists
+
+  onMount(async () => {
+    try {
+      user = await api("/me");
+      page = "feed"; // automatically show feed when logged in
+    } catch (err) {
+      page = "login";
+    }
+  });
 
   function handleLogin() {
     page = "feed";
@@ -28,12 +42,32 @@
   function handleToFeed() {
     page = "feed";
   }
+
+  function handlePageChange(target) {
+    page = target;
+  }
+
+  async function handleLogout() {
+    try {
+      await api("/logout");
+    } catch (err) {
+      console.error("Logout error:", err);
+    }
+    user = null;
+    page = "login";
+  }
 </script>
 
 <div class="app">
-  <h1>🌐 Social Network</h1>
+  <div class="top-nav">
+    <h1>🌐 Social Network</h1>
+    {#if page !== "login" && page !== "register"}
+      <button on:click={handleLogout} class="logout-btn">Logout</button>
+    {/if}
+  </div>
 
   <div class="card">
+   
     {#if page === "login"}
       <Login on:login={handleLogin} on:switchToRegister={switchToRegister} />
     {:else if page === "register"}
@@ -41,7 +75,12 @@
     {:else if page === "profile"}
       <Profile on:logout={() => page = "login"} on:toFeed={handleToFeed} />
     {:else if page === "feed"}
+      <div class="nav-buttons" style="margin-bottom: 20px;">
+        <button on:click={() => handlePageChange("users")}>Discover</button>
+      </div>
       <Feed on:toProfile={handleToProfile} />
+    {:else if page === "users"}
+      <Users on:back={handleToFeed} on:logout={() => page = "login"} />
     {:else}
       <p>Unknown page</p>
     {/if}
@@ -63,12 +102,36 @@
     padding: 20px;
   }
 
+  .top-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+  }
+
   h1 {
     color: white;
+    flex: 1;
     text-align: center;
-    margin-bottom: 30px;
+    margin: 0;
     font-size: 2.5rem;
     text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  }
+
+  .logout-btn {
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: 2px solid white;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s ease;
+  }
+
+  .logout-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: translateY(-1px);
   }
 
   .card {
