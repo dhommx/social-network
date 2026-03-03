@@ -1,7 +1,21 @@
 <script>
   import { api } from "../api";
+  import { onMount } from "svelte";
+  
   export let targetId;
-  let following = false;
+  export let isFollowing = false;
+  let following = isFollowing;
+
+  onMount(async () => {
+    try {
+      const response = await api(`/follow-status?id=${targetId}`);
+      following = response.isFollowing;
+    } catch (error) {
+      console.error("Failed to fetch follow status:", error);
+    }
+  });
+
+  $: following = isFollowing;
 
   async function follow() {
     await api("/follow?id=" + targetId, { method: "POST" });

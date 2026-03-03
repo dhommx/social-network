@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -32,6 +33,7 @@ func main() {
 	http.HandleFunc("/api/follow", followUser)
 	http.HandleFunc("/api/unfollow", unfollowUser)
 	http.HandleFunc("/api/follow-stats", getFollowStats)
+	http.HandleFunc("/api/follow-status", getFollowedOrNot)
 	http.HandleFunc("/api/users", getUsers)
 	// ⭐ SERVE IMAGES
 	http.Handle("/uploads/",
@@ -45,7 +47,7 @@ func main() {
 
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5174")
+		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
@@ -128,8 +130,25 @@ func requireUser(w http.ResponseWriter, r *http.Request) (int, bool) {
 	return userID, true
 }
 
+func isFollowing(followerID, followingID int) bool {
+	var count int
+	err := db.QueryRow(`SELECT COUNT(*) FROM followers 
+	WHERE follower_id = ? AND following_id = ?`, followerID, followingID).Scan(&count)
+	if err != nil {
+		return false
+	}
+	return count > 0
+}
+
+func isSameUser(r *http.Request, targetID int) bool {
+	userID, err := getUserIDFromSession(r)
+	if err != nil {
+		return false
+	}
+	return userID == targetID
+}
+
 func getUsers(w http.ResponseWriter, r *http.Request) {
-	// only allow logged-in users to discover others
 	if _, ok := requireUser(w, r); !ok {
 		return
 	}
@@ -145,17 +164,24 @@ func getUsers(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 
 	type User struct {
-		ID        int    `json:"id"`
-		FirstName string `json:"firstName"`
-		LastName  string `json:"lastName"`
-		Avatar    string `json:"avatar"`
+		ID          int    `json:"id"`
+		FirstName   string `json:"firstName"`
+		LastName    string `json:"lastName"`
+		Avatar      string `json:"avatar"`
+		IsFollowing bool   `json:"isFollowing"`
 	}
 
 	var users []User
+	currentUserID, _ := getUserIDFromSession(r)
 
 	for rows.Next() {
 		var u User
 		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Avatar)
+		if isSameUser(r, u.ID) {
+			continue // skip user so they dont see themselves in the discover feed
+		}
+		// Check if current user is following this user
+		u.IsFollowing = isFollowing(currentUserID, u.ID)
 		users = append(users, u)
 	}
 
@@ -551,10 +577,35 @@ func getFollowStats(w http.ResponseWriter, r *http.Request) {
 		SELECT COUNT(*) FROM followers WHERE follower_id=?
 	`, id).Scan(&following)
 
-
-fmt.Println("getFollowStats called for id:", id)
+	fmt.Println("getFollowStats called for id:", id)
 	json.NewEncoder(w).Encode(map[string]int{
 		"followers": followers,
 		"following": following,
+	})
+}
+
+func getFollowedOrNot(w http.ResponseWriter, r *http.Request) {
+	userID, err := getUserIDFromSession(r)
+	if err != nil {
+		http.Error(w, "Unauthorized", 401)
+		return
+	}
+
+	targetIDStr := r.URL.Query().Get("id")
+	if targetIDStr == "" {
+		http.Error(w, "id parameter required", http.StatusBadRequest)
+		return
+	}
+
+	targetID, err := strconv.Atoi(targetIDStr)
+	if err != nil {
+		http.Error(w, "Invalid id format", http.StatusBadRequest)
+		return
+	}
+
+	isFollowingUser := isFollowing(userID, targetID)
+
+	json.NewEncoder(w).Encode(map[string]bool{
+		"isFollowing": isFollowingUser,
 	})
 }
