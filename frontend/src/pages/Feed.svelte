@@ -85,7 +85,7 @@
   {#each posts as post}
     <div class="post">
       <div class="post-header">
-        <strong class="author">{post.author}</strong>
+        <strong class="author">{post.author.name}</strong>
         <small class="timestamp">{post.createdAt}</small>
       </div>
       {#if post.content}
