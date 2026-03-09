@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS users (
     dob TEXT,
     nickname TEXT,
     about TEXT,
-    avatar TEXT
+    avatar TEXT,
+    is_private BOOLEAN DEFAULT FALSE
 );
 
 CREATE TABLE IF NOT EXISTS sessions (

@@ -35,6 +35,8 @@ func main() {
 	http.HandleFunc("/api/follow-stats", getFollowStats)
 	http.HandleFunc("/api/follow-status", getFollowedOrNot)
 	http.HandleFunc("/api/users", getUsers)
+	http.HandleFunc("/api/update-privacy", updatePrivacy)
+	http.HandleFunc("/api/update-profile", updateProfile)
 	// ⭐ SERVE IMAGES
 	http.Handle("/uploads/",
 		http.StripPrefix("/uploads/",
@@ -87,6 +89,12 @@ func migrate() {
 	_, err = db.Exec("ALTER TABLE posts ADD COLUMN image TEXT;")
 	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
 		log.Fatal("Failed to alter posts table:", err)
+	}
+
+	// Add is_private column to users if not exists
+	_, err = db.Exec("ALTER TABLE users ADD COLUMN is_private BOOLEAN DEFAULT FALSE;")
+	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
+		log.Fatal("Failed to alter users table:", err)
 	}
 }
 
@@ -296,16 +304,17 @@ func me(w http.ResponseWriter, r *http.Request) {
 		About     string `json:"about"`
 		Avatar    string `json:"avatar"`
 		DOB       string `json:"dob"`
+		IsPrivate bool   `json:"isPrivate"`
 	}
 
 	row := db.QueryRow(`
-        SELECT users.id, email, firstName, lastName, nickname, about, avatar, dob
+        SELECT users.id, email, firstName, lastName, nickname, about, avatar, dob, is_private
         FROM users
         JOIN sessions ON users.id = sessions.user_id
         WHERE sessions.token = ? AND sessions.expires > datetime('now')
     `, cookie.Value)
 
-	if err := row.Scan(&u.ID, &u.Email, &u.FirstName, &u.LastName, &u.Nickname, &u.About, &u.Avatar, &u.DOB); err != nil {
+	if err := row.Scan(&u.ID, &u.Email, &u.FirstName, &u.LastName, &u.Nickname, &u.About, &u.Avatar, &u.DOB, &u.IsPrivate); err != nil {
 		http.Error(w, "Unauthorized", 401)
 		return
 	}
@@ -352,8 +361,14 @@ func postsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func getPosts(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		http.Error(w, "Unauthorized", 401)
+		return
+	}
+
 	rows, err := db.Query(`
-		SELECT p.id, p.content, p.image, p.created_at, u.firstName, u.lastName, u.nickname
+		SELECT p.id, p.content, p.image, p.created_at, u.id, u.firstName, u.lastName, u.nickname, u.avatar, u.is_private
 		FROM posts p
 		JOIN users u ON p.user_id = u.id
 		ORDER BY p.created_at DESC
@@ -366,23 +381,58 @@ func getPosts(w http.ResponseWriter, r *http.Request) {
 
 	var posts []map[string]interface{}
 	for rows.Next() {
-		var id int
-		var content, image, createdAt, firstName, lastName, nickname string
-		err := rows.Scan(&id, &content, &image, &createdAt, &firstName, &lastName, &nickname)
+		var p struct {
+			ID        int
+			Content   string
+			Image     string
+			CreatedAt string
+			UserID    int
+			FirstName string
+			LastName  string
+			Nickname  string
+			Avatar    string
+			IsPrivate bool
+		}
+		err := rows.Scan(&p.ID, &p.Content, &p.Image, &p.CreatedAt, &p.UserID, &p.FirstName, &p.LastName, &p.Nickname, &p.Avatar, &p.IsPrivate)
 		if err != nil {
 			continue
 		}
-		name := firstName + " " + lastName
-		if nickname != "" {
-			name = nickname
+
+		// Check visibility
+		visible := false
+		if !p.IsPrivate {
+			visible = true
+		} else {
+			// Check if following or own post
+			if p.UserID == userID {
+				visible = true
+			} else {
+				// Check if userID follows p.UserID
+				var count int
+				db.QueryRow("SELECT COUNT(*) FROM followers WHERE follower_id = ? AND following_id = ?", userID, p.UserID).Scan(&count)
+				if count > 0 {
+					visible = true
+				}
+			}
 		}
-		posts = append(posts, map[string]interface{}{
-			"id":        id,
-			"content":   content,
-			"image":     image,
-			"createdAt": createdAt,
-			"author":    name,
-		})
+
+		if visible {
+			name := p.FirstName + " " + p.LastName
+			if p.Nickname != "" {
+				name = p.Nickname
+			}
+			posts = append(posts, map[string]interface{}{
+				"id":        p.ID,
+				"content":   p.Content,
+				"image":     p.Image,
+				"createdAt": p.CreatedAt,
+				"author": map[string]interface{}{
+					"id":     p.UserID,
+					"name":   name,
+					"avatar": p.Avatar,
+				},
+			})
+		}
 	}
 
 	json.NewEncoder(w).Encode(posts)
@@ -608,4 +658,85 @@ func getFollowedOrNot(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]bool{
 		"isFollowing": isFollowingUser,
 	})
+}
+
+func updatePrivacy(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		IsPrivate bool `json:"isPrivate"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid input", 400)
+		return
+	}
+
+	_, err := db.Exec("UPDATE users SET is_private = ? WHERE id = ?", req.IsPrivate, userID)
+	if err != nil {
+		http.Error(w, "Failed to update privacy", 500)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Privacy updated"})
+}
+
+func updateProfile(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	r.ParseMultipartForm(10 << 20) // 10MB max
+
+	firstName := r.FormValue("firstName")
+	lastName := r.FormValue("lastName")
+	nickname := r.FormValue("nickname")
+	about := r.FormValue("about")
+	dob := r.FormValue("dob")
+
+	// Validate required fields
+	if firstName == "" || lastName == "" || dob == "" {
+		http.Error(w, "First name, last name, and date of birth are required", 400)
+		return
+	}
+
+	avatarPath := ""
+
+	file, handler, err := r.FormFile("avatar")
+	if err == nil {
+		defer file.Close()
+
+		os.MkdirAll("uploads", os.ModePerm)
+
+		filename := fmt.Sprintf("./uploads/avatar_%d_%s", time.Now().Unix(), handler.Filename)
+		dst, _ := os.Create(filename)
+		defer dst.Close()
+
+		io.Copy(dst, file)
+
+		avatarPath = filename[2:] // Remove "./" prefix
+	}
+
+	// Update user profile
+	query := "UPDATE users SET firstName = ?, lastName = ?, nickname = ?, about = ?, dob = ?"
+	args := []interface{}{firstName, lastName, nickname, about, dob}
+
+	if avatarPath != "" {
+		query += ", avatar = ?"
+		args = append(args, avatarPath)
+	}
+
+	query += " WHERE id = ?"
+	args = append(args, userID)
+
+	_, err = db.Exec(query, args...)
+	if err != nil {
+		http.Error(w, "Failed to update profile", 500)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Profile updated"})
 }

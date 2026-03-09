@@ -39,6 +39,23 @@ $: if (user) {
     dispatch('toFeed');
   }
 
+  async function updatePrivacy(isPrivate) {
+    try {
+      await api("/update-privacy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isPrivate })
+      });
+      user.isPrivate = isPrivate;
+    } catch (e) {
+      console.error("Failed to update privacy:", e);
+    }
+  }
+
+  function editProfile() {
+    dispatch('toEditProfile');
+  }
+
   onMount(load);
 </script>
 
@@ -53,33 +70,65 @@ $: if (user) {
     {/if}
 
     <div class="info">
-      <div class="info-item">
-        <strong>Email:</strong> {user.email}
-      </div>
-      <div class="info-item">
-        <strong>Name:</strong> {user.firstName} {user.lastName}
-      </div>
-      {#if user.nickname}
-        <div class="info-item">
-          <strong>Nickname:</strong> {user.nickname}
+      <div class="info-card">
+        <h3>Personal Information</h3>
+        <div class="info-row">
+          <span class="label">Email:</span>
+          <span class="value">{user.email}</span>
         </div>
-      {/if}
-      {#if user.about}
-        <div class="info-item">
-          <strong>About:</strong> {user.about}
+        <div class="info-row">
+          <span class="label">Name:</span>
+          <span class="value">{user.firstName} {user.lastName}</span>
         </div>
-      {/if}
-      <div class="info-item">
-        <strong>Birthday:</strong> {user.dob}
+        {#if user.nickname}
+          <div class="info-row">
+            <span class="label">Nickname:</span>
+            <span class="value">{user.nickname}</span>
+          </div>
+        {/if}
+        {#if user.about}
+          <div class="info-row">
+            <span class="label">About:</span>
+            <span class="value">{user.about}</span>
+          </div>
+        {/if}
+        <div class="info-row">
+          <span class="label">Birthday:</span>
+          <span class="value">{user.dob}</span>
+        </div>
       </div>
-      <div class="info-item">
-        <strong>Followers:</strong> {stats.followers}
-        <strong> | Following:</strong> {stats.following}
+
+      <div class="stats-card">
+        <h3>Statistics</h3>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-number">{stats.followers}</div>
+            <div class="stat-label">Followers</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">{stats.following}</div>
+            <div class="stat-label">Following</div>
+          </div>
         </div>
-      
+      </div>
+
+      <div class="privacy-card">
+        <h3>Privacy Settings</h3>
+        <div class="privacy-options">
+          <label class="privacy-option {user.isPrivate ? '' : 'active'}">
+            <input type="radio" bind:group={user.isPrivate} value={false} on:change={(e) => updatePrivacy(false)} />
+            Public
+          </label>
+          <label class="privacy-option {user.isPrivate ? 'active' : ''}">
+            <input type="radio" bind:group={user.isPrivate} value={true} on:change={(e) => updatePrivacy(true)} />
+            Private
+          </label>
+        </div>
+      </div>
     </div>
 
     <div class="actions">
+      <button on:click={editProfile} class="btn primary">Edit Profile</button>
       <button on:click={toFeed} class="btn secondary">Feed</button>
       <button on:click={logout} class="btn danger">Logout</button>
     </div>
@@ -115,16 +164,103 @@ $: if (user) {
 
   .info {
     width: 100%;
-    max-width: 400px;
-    margin-bottom: 30px;
+    max-width: 600px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
   }
 
-  .info-item {
-    margin-bottom: 15px;
-    padding: 10px 15px;
+  .info-card, .stats-card, .privacy-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    border: 1px solid #e9ecef;
+  }
+
+  .info-card h3, .stats-card h3, .privacy-card h3 {
+    margin: 0 0 15px 0;
+    color: #333;
+    font-size: 1.2rem;
+    font-weight: 600;
+  }
+
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #f8f9fa;
+  }
+
+  .info-row:last-child {
+    border-bottom: none;
+  }
+
+  .label {
+    font-weight: 500;
+    color: #6c757d;
+  }
+
+  .value {
+    font-weight: 500;
+    color: #333;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .stat-item {
+    text-align: center;
+    padding: 15px;
     background: #f8f9fa;
     border-radius: 8px;
-    border-left: 4px solid #667eea;
+  }
+
+  .stat-number {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #667eea;
+    margin-bottom: 5px;
+  }
+
+  .stat-label {
+    font-size: 0.9rem;
+    color: #6c757d;
+    font-weight: 500;
+  }
+
+  .privacy-options {
+    display: flex;
+    gap: 10px;
+  }
+
+  .privacy-option {
+    position: relative;
+    padding: 10px 20px;
+    background: #e9ecef;
+    border-radius: 25px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    color: #6c757d;
+    font-weight: 500;
+    flex: 1;
+    text-align: center;
+  }
+
+  .privacy-option.active {
+    background: #667eea;
+    color: white;
+    box-shadow: 0 2px 5px rgba(102, 126, 234, 0.3);
+  }
+
+  .privacy-option input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
   }
 
   .actions {
@@ -139,6 +275,15 @@ $: if (user) {
     font-size: 16px;
     cursor: pointer;
     transition: all 0.3s ease;
+  }
+
+  .primary {
+    background: #667eea;
+    color: white;
+  }
+
+  .primary:hover {
+    background: #5a67d8;
   }
 
   .secondary {

@@ -4,6 +4,7 @@
   import Login from "./pages/Login.svelte";
   import Register from "./pages/Register.svelte";
   import Profile from "./pages/Profile.svelte";
+  import EditProfile from "./pages/EditProfile.svelte";
   import Feed from "./pages/Feed.svelte";
   import Users from "./pages/users.svelte";
 
@@ -37,6 +38,10 @@
 
   function handleToProfile() {
     page = "profile";
+  }
+
+  function handleToEditProfile() {
+    page = "edit-profile";
   }
 
   function handleToFeed() {
@@ -73,7 +78,9 @@
     {:else if page === "register"}
       <Register on:register={handleRegister} on:switchToLogin={switchToLogin} />
     {:else if page === "profile"}
-      <Profile on:logout={() => page = "login"} on:toFeed={handleToFeed} />
+      <Profile on:logout={() => page = "login"} on:toFeed={handleToFeed} on:toEditProfile={handleToEditProfile} />
+    {:else if page === "edit-profile"}
+      <EditProfile on:toProfile={handleToProfile} on:profileUpdated={handleToProfile} />
     {:else if page === "feed"}
       <div class="nav-buttons" style="margin-bottom: 20px;">
         <button on:click={() => handlePageChange("users")}>Discover</button>
