@@ -7,9 +7,12 @@
   import EditProfile from "./pages/EditProfile.svelte";
   import Feed from "./pages/Feed.svelte";
   import Users from "./pages/users.svelte";
+  import Groups from "./pages/Groups.svelte";
+  import GroupDetail from "./pages/GroupDetail.svelte";
 
   let page = "register";
   let user = null; // will hold current user if session exists
+  let activeGroupId = null;
 
   onMount(async () => {
     try {
@@ -84,10 +87,15 @@
     {:else if page === "feed"}
       <div class="nav-buttons" style="margin-bottom: 20px;">
         <button on:click={() => handlePageChange("users")}>Discover</button>
+        <button on:click={() => handlePageChange("groups")}>Groups</button>
       </div>
       <Feed on:toProfile={handleToProfile} />
     {:else if page === "users"}
       <Users on:back={handleToFeed} on:logout={() => page = "login"} />
+    {:else if page === "groups"}
+      <Groups on:back={handleToFeed} on:openGroup={(e) => { activeGroupId = e.detail; page = "group-detail"; }} />
+    {:else if page === "group-detail"}
+      <GroupDetail groupId={activeGroupId} on:back={() => { page = "groups"; activeGroupId = null; }} />
     {:else}
       <p>Unknown page</p>
     {/if}

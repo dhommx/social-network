@@ -40,6 +40,24 @@ func main() {
 	http.HandleFunc("/api/update-profile", updateProfile)
 	http.HandleFunc("/api/my-followers", getMyFollowers)
 
+	// Groups
+	http.HandleFunc("/api/groups", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" {
+			createGroup(w, r)
+		} else {
+			getGroups(w, r)
+		}
+	})
+	http.HandleFunc("/api/group-detail", getGroupDetail)
+	http.HandleFunc("/api/group-join", requestJoinGroup)
+	http.HandleFunc("/api/group-invite", inviteToGroup)
+	http.HandleFunc("/api/group-respond", respondGroupMembership)
+	http.HandleFunc("/api/group-leave", leaveGroup)
+	http.HandleFunc("/api/group-messages", getGroupMessages)
+
+	// WebSocket
+	http.HandleFunc("/ws", wsHandler)
+
 	// ⭐ SERVE IMAGES
 	http.Handle("/uploads/",
 		http.StripPrefix("/uploads/",

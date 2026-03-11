@@ -1,0 +1,415 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+)
+
+// ==================== Group CRUD ====================
+
+func createGroup(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		Title       string `json:"title"`
+		Description string `json:"description"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid input", 400)
+		return
+	}
+	if req.Title == "" {
+		http.Error(w, "Title is required", 400)
+		return
+	}
+
+	result, err := db.Exec(`INSERT INTO groups_(title, description, creator_id) VALUES(?, ?, ?)`,
+		req.Title, req.Description, userID)
+	if err != nil {
+		http.Error(w, "Failed to create group", 500)
+		return
+	}
+
+	groupID, _ := result.LastInsertId()
+
+	// Creator is automatically a member with role 'creator' and status 'accepted'
+	_, err = db.Exec(`INSERT INTO group_members(group_id, user_id, role, status) VALUES(?, ?, 'creator', 'accepted')`,
+		groupID, userID)
+	if err != nil {
+		http.Error(w, "Failed to add creator as member", 500)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"message": "Group created",
+		"groupId": groupID,
+	})
+}
+
+func getGroups(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	rows, err := db.Query(`
+		SELECT g.id, g.title, g.description, g.creator_id, g.created_at,
+		       u.firstName, u.lastName, u.nickname,
+		       (SELECT COUNT(*) FROM group_members WHERE group_id = g.id AND status = 'accepted') as member_count
+		FROM groups_ g
+		JOIN users u ON g.creator_id = u.id
+		ORDER BY g.created_at DESC
+	`)
+	if err != nil {
+		http.Error(w, "Failed to fetch groups", 500)
+		return
+	}
+	defer rows.Close()
+
+	type Group struct {
+		ID          int    `json:"id"`
+		Title       string `json:"title"`
+		Description string `json:"description"`
+		CreatorID   int    `json:"creatorId"`
+		CreatedAt   string `json:"createdAt"`
+		CreatorName string `json:"creatorName"`
+		MemberCount int    `json:"memberCount"`
+		MyRole      string `json:"myRole"` // "creator", "member", "pending", "invited", ""
+	}
+
+	var groups []Group
+	for rows.Next() {
+		var g Group
+		var firstName, lastName, nickname string
+		rows.Scan(&g.ID, &g.Title, &g.Description, &g.CreatorID, &g.CreatedAt,
+			&firstName, &lastName, &nickname)
+		if nickname != "" {
+			g.CreatorName = nickname
+		} else {
+			g.CreatorName = firstName + " " + lastName
+		}
+
+		// Check current user's membership
+		var role, status string
+		err := db.QueryRow(`SELECT role, status FROM group_members WHERE group_id = ? AND user_id = ?`,
+			g.ID, userID).Scan(&role, &status)
+		if err == nil {
+			if status == "accepted" {
+				g.MyRole = role
+			} else {
+				g.MyRole = status // "pending" or "invited"
+			}
+		}
+
+		groups = append(groups, g)
+	}
+
+	if groups == nil {
+		groups = []Group{}
+	}
+	json.NewEncoder(w).Encode(groups)
+}
+
+func getGroupDetail(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	groupIDStr := r.URL.Query().Get("id")
+	if groupIDStr == "" {
+		http.Error(w, "id required", 400)
+		return
+	}
+	groupID, _ := strconv.Atoi(groupIDStr)
+
+	// Get group info
+	var g struct {
+		ID          int    `json:"id"`
+		Title       string `json:"title"`
+		Description string `json:"description"`
+		CreatorID   int    `json:"creatorId"`
+		CreatedAt   string `json:"createdAt"`
+	}
+	err := db.QueryRow(`SELECT id, title, description, creator_id, created_at FROM groups_ WHERE id = ?`, groupID).
+		Scan(&g.ID, &g.Title, &g.Description, &g.CreatorID, &g.CreatedAt)
+	if err != nil {
+		http.Error(w, "Group not found", 404)
+		return
+	}
+
+	// Get members
+	memberRows, err := db.Query(`
+		SELECT u.id, u.firstName, u.lastName, u.nickname, u.avatar, gm.role, gm.status
+		FROM group_members gm
+		JOIN users u ON gm.user_id = u.id
+		WHERE gm.group_id = ?
+	`, groupID)
+	if err != nil {
+		http.Error(w, "Failed to fetch members", 500)
+		return
+	}
+	defer memberRows.Close()
+
+	type Member struct {
+		ID     int    `json:"id"`
+		Name   string `json:"name"`
+		Avatar string `json:"avatar"`
+		Role   string `json:"role"`
+		Status string `json:"status"`
+	}
+
+	var members []Member
+	myRole := ""
+	for memberRows.Next() {
+		var m Member
+		var firstName, lastName, nickname string
+		memberRows.Scan(&m.ID, &firstName, &lastName, &nickname, &m.Avatar, &m.Role, &m.Status)
+		if nickname != "" {
+			m.Name = nickname
+		} else {
+			m.Name = firstName + " " + lastName
+		}
+		if m.ID == userID && m.Status == "accepted" {
+			myRole = m.Role
+		}
+		members = append(members, m)
+	}
+	if members == nil {
+		members = []Member{}
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"group":   g,
+		"members": members,
+		"myRole":  myRole,
+		"userId":  userID,
+	})
+}
+
+// ==================== Group Membership ====================
+
+func requestJoinGroup(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		GroupID int `json:"groupId"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid input", 400)
+		return
+	}
+
+	// Check not already a member
+	var count int
+	db.QueryRow(`SELECT COUNT(*) FROM group_members WHERE group_id = ? AND user_id = ?`, req.GroupID, userID).Scan(&count)
+	if count > 0 {
+		http.Error(w, "Already a member or request pending", 400)
+		return
+	}
+
+	_, err := db.Exec(`INSERT INTO group_members(group_id, user_id, role, status) VALUES(?, ?, 'member', 'pending')`,
+		req.GroupID, userID)
+	if err != nil {
+		http.Error(w, "Failed to request join", 500)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Join request sent"})
+}
+
+func inviteToGroup(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		GroupID  int `json:"groupId"`
+		TargetID int `json:"targetId"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid input", 400)
+		return
+	}
+
+	// Check inviter is a member
+	var status string
+	err := db.QueryRow(`SELECT status FROM group_members WHERE group_id = ? AND user_id = ?`,
+		req.GroupID, userID).Scan(&status)
+	if err != nil || status != "accepted" {
+		http.Error(w, "You must be a member to invite others", 403)
+		return
+	}
+
+	// Check target not already member
+	var count int
+	db.QueryRow(`SELECT COUNT(*) FROM group_members WHERE group_id = ? AND user_id = ?`, req.GroupID, req.TargetID).Scan(&count)
+	if count > 0 {
+		http.Error(w, "User already invited or a member", 400)
+		return
+	}
+
+	_, err = db.Exec(`INSERT INTO group_members(group_id, user_id, role, status) VALUES(?, ?, 'member', 'invited')`,
+		req.GroupID, req.TargetID)
+	if err != nil {
+		http.Error(w, "Failed to invite", 500)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Invitation sent"})
+}
+
+func respondGroupMembership(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		GroupID  int    `json:"groupId"`
+		TargetID int    `json:"targetId"`
+		Action   string `json:"action"` // "accept" or "decline"
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid input", 400)
+		return
+	}
+
+	if req.Action == "accept" {
+		// If targetID == userID, this user is accepting their own invitation
+		if req.TargetID == userID {
+			_, err := db.Exec(`UPDATE group_members SET status = 'accepted' WHERE group_id = ? AND user_id = ? AND status = 'invited'`,
+				req.GroupID, userID)
+			if err != nil {
+				http.Error(w, "Failed to accept invitation", 500)
+				return
+			}
+		} else {
+			// Creator accepting someone's join request
+			var creatorID int
+			db.QueryRow(`SELECT creator_id FROM groups_ WHERE id = ?`, req.GroupID).Scan(&creatorID)
+			if creatorID != userID {
+				http.Error(w, "Only the group creator can accept join requests", 403)
+				return
+			}
+			_, err := db.Exec(`UPDATE group_members SET status = 'accepted' WHERE group_id = ? AND user_id = ? AND status = 'pending'`,
+				req.GroupID, req.TargetID)
+			if err != nil {
+				http.Error(w, "Failed to accept request", 500)
+				return
+			}
+		}
+		json.NewEncoder(w).Encode(map[string]string{"message": "Accepted"})
+	} else {
+		// Decline: remove the membership row
+		if req.TargetID == userID {
+			db.Exec(`DELETE FROM group_members WHERE group_id = ? AND user_id = ? AND status = 'invited'`, req.GroupID, userID)
+		} else {
+			var creatorID int
+			db.QueryRow(`SELECT creator_id FROM groups_ WHERE id = ?`, req.GroupID).Scan(&creatorID)
+			if creatorID != userID {
+				http.Error(w, "Only the group creator can decline requests", 403)
+				return
+			}
+			db.Exec(`DELETE FROM group_members WHERE group_id = ? AND user_id = ? AND status = 'pending'`, req.GroupID, req.TargetID)
+		}
+		json.NewEncoder(w).Encode(map[string]string{"message": "Declined"})
+	}
+}
+
+func leaveGroup(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		GroupID int `json:"groupId"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid input", 400)
+		return
+	}
+
+	// Creator cannot leave
+	var creatorID int
+	db.QueryRow(`SELECT creator_id FROM groups_ WHERE id = ?`, req.GroupID).Scan(&creatorID)
+	if creatorID == userID {
+		http.Error(w, "Creator cannot leave the group", 400)
+		return
+	}
+
+	db.Exec(`DELETE FROM group_members WHERE group_id = ? AND user_id = ?`, req.GroupID, userID)
+	json.NewEncoder(w).Encode(map[string]string{"message": "Left group"})
+}
+
+// ==================== Group Chat Messages (REST fallback) ====================
+
+func getGroupMessages(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	groupIDStr := r.URL.Query().Get("groupId")
+	if groupIDStr == "" {
+		http.Error(w, "groupId required", 400)
+		return
+	}
+	groupID, _ := strconv.Atoi(groupIDStr)
+
+	// Must be accepted member
+	var status string
+	err := db.QueryRow(`SELECT status FROM group_members WHERE group_id = ? AND user_id = ?`, groupID, userID).Scan(&status)
+	if err != nil || status != "accepted" {
+		http.Error(w, "Not a member of this group", 403)
+		return
+	}
+
+	rows, err := db.Query(`
+		SELECT gm.id, gm.content, gm.created_at, u.id, u.firstName, u.lastName, u.nickname, u.avatar
+		FROM group_messages gm
+		JOIN users u ON gm.user_id = u.id
+		WHERE gm.group_id = ?
+		ORDER BY gm.created_at ASC
+	`, groupID)
+	if err != nil {
+		http.Error(w, "Failed to fetch messages", 500)
+		return
+	}
+	defer rows.Close()
+
+	type Message struct {
+		ID        int    `json:"id"`
+		Content   string `json:"content"`
+		CreatedAt string `json:"createdAt"`
+		UserID    int    `json:"userId"`
+		UserName  string `json:"userName"`
+		Avatar    string `json:"avatar"`
+	}
+
+	var messages []Message
+	for rows.Next() {
+		var m Message
+		var firstName, lastName, nickname string
+		rows.Scan(&m.ID, &m.Content, &m.CreatedAt, &m.UserID, &firstName, &lastName, &nickname, &m.Avatar)
+		if nickname != "" {
+			m.UserName = nickname
+		} else {
+			m.UserName = firstName + " " + lastName
+		}
+		messages = append(messages, m)
+	}
+	if messages == nil {
+		messages = []Message{}
+	}
+	json.NewEncoder(w).Encode(messages)
+}
