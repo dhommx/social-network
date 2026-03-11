@@ -1,0 +1,21 @@
+{
+  "name": "social-network",
+  "version": "1.0.0",
+  "description": "**Goal:** Prepare the base structure and tools.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://learn.reboot01.com/git/hasanali2/social-network.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6.2.4",
+    "svelte": "^5.53.10",
+    "vite": "^7.3.1"
+  }
+}

@@ -12,6 +12,12 @@
   let showComments = {};
   let newComment = {};
 
+  // Privacy
+  let privacy = "public";
+  let followers = [];
+  let selectedViewers = [];
+  let showViewerPicker = false;
+
   function handleFileChange(e) {
     imageFile = e.target.files[0];
   }
@@ -19,8 +25,20 @@
   async function loadPosts() {
     try {
       posts = await api("/posts");
+      if (!Array.isArray(posts)) posts = [];
     } catch (e) {
       console.error(e);
+      posts = [];
+    }
+  }
+
+  async function loadFollowers() {
+    try {
+      followers = await api("/my-followers");
+      if (!Array.isArray(followers)) followers = [];
+    } catch (e) {
+      console.error(e);
+      followers = [];
     }
   }
 
@@ -32,16 +50,45 @@
     }
   }
 
+  function onPrivacyChange() {
+    if (privacy === "private") {
+      showViewerPicker = true;
+      if (followers.length === 0) loadFollowers();
+    } else {
+      showViewerPicker = false;
+      selectedViewers = [];
+    }
+  }
+
+  function toggleViewer(id) {
+    if (selectedViewers.includes(id)) {
+      selectedViewers = selectedViewers.filter(v => v !== id);
+    } else {
+      selectedViewers = [...selectedViewers, id];
+    }
+  }
+
   async function createPost() {
     if (!newPost.trim() && !imageFile) return;
+    if (privacy === "private" && selectedViewers.length === 0) {
+      alert("Please select at least one follower who can see this post.");
+      return;
+    }
     try {
       const form = new FormData();
       form.append("content", newPost);
+      form.append("privacy", privacy);
+      if (privacy === "private") {
+        form.append("viewers", selectedViewers.join(","));
+      }
       if (imageFile) form.append("image", imageFile);
 
       await api("/posts", { method: "POST", body: form });
       newPost = "";
       imageFile = null;
+      privacy = "public";
+      selectedViewers = [];
+      showViewerPicker = false;
       loadPosts();
     } catch (e) {
       alert(e.message);
@@ -70,6 +117,12 @@
     dispatch('toProfile');
   }
 
+  function privacyLabel(p) {
+    if (p === "almost_private") return "🔒 Followers";
+    if (p === "private") return "🔐 Selected";
+    return "🌍 Public";
+  }
+
   onMount(loadPosts);
 </script>
 
@@ -77,6 +130,44 @@
 
 <div class="create-post">
   <textarea bind:value={newPost} placeholder="What's on your mind?" class="textarea"></textarea>
+
+  <div class="privacy-selector">
+    <label class="privacy-label">Post privacy:</label>
+    <div class="privacy-options">
+      <button class="privacy-btn" class:active={privacy === "public"} on:click={() => { privacy = "public"; onPrivacyChange(); }}>
+        🌍 Public
+      </button>
+      <button class="privacy-btn" class:active={privacy === "almost_private"} on:click={() => { privacy = "almost_private"; onPrivacyChange(); }}>
+        🔒 Followers
+      </button>
+      <button class="privacy-btn" class:active={privacy === "private"} on:click={() => { privacy = "private"; onPrivacyChange(); }}>
+        🔐 Selected
+      </button>
+    </div>
+  </div>
+
+  {#if showViewerPicker}
+    <div class="viewer-picker">
+      <p class="picker-title">Select followers who can see this post:</p>
+      {#if followers.length === 0}
+        <p class="no-followers">You have no followers yet.</p>
+      {:else}
+        <div class="viewer-list">
+          {#each followers as f}
+            <button
+              class="viewer-chip"
+              class:selected={selectedViewers.includes(f.id)}
+              on:click={() => toggleViewer(f.id)}
+            >
+              {f.nickname || (f.firstName + " " + f.lastName)}
+              {#if selectedViewers.includes(f.id)}✓{/if}
+            </button>
+          {/each}
+        </div>
+      {/if}
+    </div>
+  {/if}
+
   <input type="file" accept="image/*,image/gif" on:change={handleFileChange} class="file-input" />
   <button on:click={createPost} class="btn primary">Post</button>
 </div>
@@ -86,7 +177,10 @@
     <div class="post">
       <div class="post-header">
         <strong class="author">{post.author.name}</strong>
-        <small class="timestamp">{post.createdAt}</small>
+        <div class="post-meta">
+          <span class="privacy-badge">{privacyLabel(post.privacy)}</span>
+          <small class="timestamp">{post.createdAt}</small>
+        </div>
       </div>
       {#if post.content}
         <p class="content">{post.content}</p>
@@ -221,6 +315,20 @@
     margin-bottom: 10px;
   }
 
+  .post-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .privacy-badge {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: #f0f0f0;
+    color: #555;
+  }
+
   .author {
     color: #667eea;
     font-size: 1.1rem;
@@ -303,5 +411,90 @@
 
   .nav {
     text-align: center;
+  }
+
+  /* Privacy Selector */
+  .privacy-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .privacy-label {
+    font-size: 0.9rem;
+    color: #555;
+    font-weight: 600;
+  }
+
+  .privacy-options {
+    display: flex;
+    gap: 8px;
+  }
+
+  .privacy-btn {
+    padding: 8px 16px;
+    border: 2px solid #e1e5e9;
+    border-radius: 20px;
+    background: white;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+  }
+
+  .privacy-btn:hover {
+    border-color: #667eea;
+  }
+
+  .privacy-btn.active {
+    background: #667eea;
+    color: white;
+    border-color: #667eea;
+  }
+
+  /* Viewer Picker */
+  .viewer-picker {
+    background: #f8f9fa;
+    border: 1px solid #e1e5e9;
+    border-radius: 10px;
+    padding: 15px;
+  }
+
+  .picker-title {
+    font-size: 0.9rem;
+    color: #333;
+    margin: 0 0 10px 0;
+    font-weight: 600;
+  }
+
+  .no-followers {
+    color: #999;
+    font-size: 0.85rem;
+    margin: 0;
+  }
+
+  .viewer-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .viewer-chip {
+    padding: 6px 14px;
+    border: 2px solid #e1e5e9;
+    border-radius: 20px;
+    background: white;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+  }
+
+  .viewer-chip:hover {
+    border-color: #667eea;
+  }
+
+  .viewer-chip.selected {
+    background: #667eea;
+    color: white;
+    border-color: #667eea;
   }
 </style>

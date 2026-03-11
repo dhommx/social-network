@@ -38,15 +38,15 @@ func Mypost(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "User not found", http.StatusNotFound)
 			return
 		}
- 
+
 		if isPrivate && !isFollowing(viewerID, targetID) {
 			http.Error(w, "This profile is private", http.StatusForbidden)
 			return
 		}
 	}
-      
+
 	rows, err := db.Query(`
-		SELECT p.id, p.content, p.image, p.created_at,
+		SELECT p.id, p.content, p.image, p.created_at, COALESCE(p.privacy, 'public'),
 		       u.id, u.firstName, u.lastName, u.nickname, u.avatar
 		FROM posts p
 		JOIN users u ON p.user_id = u.id
@@ -66,6 +66,7 @@ func Mypost(w http.ResponseWriter, r *http.Request) {
 			Content   string
 			Image     string
 			CreatedAt string
+			Privacy   string
 			UserID    int
 			FirstName string
 			LastName  string
@@ -73,8 +74,26 @@ func Mypost(w http.ResponseWriter, r *http.Request) {
 			Avatar    string
 		}
 
-		if err := rows.Scan(&p.ID, &p.Content, &p.Image, &p.CreatedAt, &p.UserID, &p.FirstName, &p.LastName, &p.Nickname, &p.Avatar); err != nil {
+		if err := rows.Scan(&p.ID, &p.Content, &p.Image, &p.CreatedAt, &p.Privacy, &p.UserID, &p.FirstName, &p.LastName, &p.Nickname, &p.Avatar); err != nil {
 			continue
+		}
+
+		// If viewing someone else's posts, respect post-level privacy
+		if targetID != viewerID {
+			switch p.Privacy {
+			case "public":
+				// visible
+			case "almost_private":
+				if !isFollowing(viewerID, targetID) {
+					continue
+				}
+			case "private":
+				var count int
+				db.QueryRow("SELECT COUNT(*) FROM post_viewers WHERE post_id = ? AND user_id = ?", p.ID, viewerID).Scan(&count)
+				if count == 0 {
+					continue
+				}
+			}
 		}
 
 		name := p.FirstName + " " + p.LastName
@@ -87,6 +106,7 @@ func Mypost(w http.ResponseWriter, r *http.Request) {
 			"content":   p.Content,
 			"image":     p.Image,
 			"createdAt": p.CreatedAt,
+			"privacy":   p.Privacy,
 			"author": map[string]interface{}{
 				"id":     p.UserID,
 				"name":   name,
@@ -95,5 +115,8 @@ func Mypost(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
+	if posts == nil {
+		posts = []map[string]interface{}{}
+	}
 	json.NewEncoder(w).Encode(posts)
 }

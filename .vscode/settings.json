@@ -1,0 +1,9 @@
+{
+  "svelte.plugin.svelte.compilerWarnings": {},
+  "svelte.plugin.svelte.defaultScriptLanguage": "none",
+  "svelte.plugin.svelte.useNewTransformation": true,
+  "svelte.plugin.svelte.note-tag-provider": true,
+  "search.exclude": {
+    "**/node_modules": true
+  }
+}

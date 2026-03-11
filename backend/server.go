@@ -38,6 +38,7 @@ func main() {
 	http.HandleFunc("/api/users", getUsers)
 	http.HandleFunc("/api/update-privacy", updatePrivacy)
 	http.HandleFunc("/api/update-profile", updateProfile)
+	http.HandleFunc("/api/my-followers", getMyFollowers)
 
 	// ⭐ SERVE IMAGES
 	http.Handle("/uploads/",
@@ -97,6 +98,25 @@ func migrate() {
 	_, err = db.Exec("ALTER TABLE users ADD COLUMN is_private BOOLEAN DEFAULT FALSE;")
 	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
 		log.Fatal("Failed to alter users table:", err)
+	}
+
+	// Add privacy column to posts if not exists
+	_, err = db.Exec("ALTER TABLE posts ADD COLUMN privacy TEXT DEFAULT 'public';")
+	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
+		log.Fatal("Failed to alter posts table (privacy):", err)
+	}
+
+	// Create post_viewers table if not exists
+	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS post_viewers (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		post_id INTEGER,
+		user_id INTEGER,
+		UNIQUE(post_id, user_id),
+		FOREIGN KEY (post_id) REFERENCES posts(id),
+		FOREIGN KEY (user_id) REFERENCES users(id)
+	);`)
+	if err != nil {
+		log.Fatal("Failed to create post_viewers table:", err)
 	}
 }
 
@@ -370,7 +390,8 @@ func getPosts(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT p.id, p.content, p.image, p.created_at, u.id, u.firstName, u.lastName, u.nickname, u.avatar, u.is_private
+		SELECT p.id, p.content, p.image, p.created_at, COALESCE(p.privacy, 'public'),
+		       u.id, u.firstName, u.lastName, u.nickname, u.avatar, u.is_private
 		FROM posts p
 		JOIN users u ON p.user_id = u.id
 		ORDER BY p.created_at DESC
@@ -388,6 +409,7 @@ func getPosts(w http.ResponseWriter, r *http.Request) {
 			Content   string
 			Image     string
 			CreatedAt string
+			Privacy   string
 			UserID    int
 			FirstName string
 			LastName  string
@@ -395,48 +417,64 @@ func getPosts(w http.ResponseWriter, r *http.Request) {
 			Avatar    string
 			IsPrivate bool
 		}
-		err := rows.Scan(&p.ID, &p.Content, &p.Image, &p.CreatedAt, &p.UserID, &p.FirstName, &p.LastName, &p.Nickname, &p.Avatar, &p.IsPrivate)
+		err := rows.Scan(&p.ID, &p.Content, &p.Image, &p.CreatedAt, &p.Privacy,
+			&p.UserID, &p.FirstName, &p.LastName, &p.Nickname, &p.Avatar, &p.IsPrivate)
 		if err != nil {
 			continue
 		}
 
-		// Check visibility
-		visible := false
-		if !p.IsPrivate {
-			visible = true
+		// Own posts are always visible
+		if p.UserID == userID {
+			// visible
 		} else {
-			// Check if following or own post
-			if p.UserID == userID {
-				visible = true
-			} else {
-				// Check if userID follows p.UserID
+			// Check post-level privacy
+			switch p.Privacy {
+			case "public":
+				// Also check if user profile is private
+				if p.IsPrivate && !isFollowing(userID, p.UserID) {
+					continue
+				}
+			case "almost_private":
+				// Only followers of the post author can see
+				if !isFollowing(userID, p.UserID) {
+					continue
+				}
+			case "private":
+				// Only selected viewers can see
 				var count int
-				db.QueryRow("SELECT COUNT(*) FROM followers WHERE follower_id = ? AND following_id = ?", userID, p.UserID).Scan(&count)
-				if count > 0 {
-					visible = true
+				db.QueryRow("SELECT COUNT(*) FROM post_viewers WHERE post_id = ? AND user_id = ?", p.ID, userID).Scan(&count)
+				if count == 0 {
+					continue
+				}
+			default:
+				// Unknown privacy, treat as public
+				if p.IsPrivate && !isFollowing(userID, p.UserID) {
+					continue
 				}
 			}
 		}
 
-		if visible {
-			name := p.FirstName + " " + p.LastName
-			if p.Nickname != "" {
-				name = p.Nickname
-			}
-			posts = append(posts, map[string]interface{}{
-				"id":        p.ID,
-				"content":   p.Content,
-				"image":     p.Image,
-				"createdAt": p.CreatedAt,
-				"author": map[string]interface{}{
-					"id":     p.UserID,
-					"name":   name,
-					"avatar": p.Avatar,
-				},
-			})
+		name := p.FirstName + " " + p.LastName
+		if p.Nickname != "" {
+			name = p.Nickname
 		}
+		posts = append(posts, map[string]interface{}{
+			"id":        p.ID,
+			"content":   p.Content,
+			"image":     p.Image,
+			"createdAt": p.CreatedAt,
+			"privacy":   p.Privacy,
+			"author": map[string]interface{}{
+				"id":     p.UserID,
+				"name":   name,
+				"avatar": p.Avatar,
+			},
+		})
 	}
 
+	if posts == nil {
+		posts = []map[string]interface{}{}
+	}
 	json.NewEncoder(w).Encode(posts)
 }
 
@@ -453,6 +491,18 @@ func createPost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Content required", 400)
 		return
 	}
+
+	privacy := r.FormValue("privacy")
+	if privacy == "" {
+		privacy = "public"
+	}
+	// Validate privacy value
+	if privacy != "public" && privacy != "almost_private" && privacy != "private" {
+		http.Error(w, "Invalid privacy value. Must be: public, almost_private, or private", 400)
+		return
+	}
+
+	selectedViewers := r.FormValue("viewers") // comma-separated user IDs
 
 	imagePath := ""
 
@@ -471,10 +521,24 @@ func createPost(w http.ResponseWriter, r *http.Request) {
 		imagePath = filename
 	}
 
-	_, err = db.Exec("INSERT INTO posts(user_id, content, image) VALUES(?, ?, ?)", userID, content, imagePath)
+	result, err := db.Exec("INSERT INTO posts(user_id, content, image, privacy) VALUES(?, ?, ?, ?)", userID, content, imagePath, privacy)
 	if err != nil {
 		http.Error(w, "Failed to create post", 500)
 		return
+	}
+
+	// If privacy is "private", insert selected viewers
+	if privacy == "private" && selectedViewers != "" {
+		postID, _ := result.LastInsertId()
+		viewerIDs := strings.Split(selectedViewers, ",")
+		for _, vidStr := range viewerIDs {
+			vidStr = strings.TrimSpace(vidStr)
+			vid, err := strconv.Atoi(vidStr)
+			if err != nil {
+				continue
+			}
+			db.Exec("INSERT OR IGNORE INTO post_viewers(post_id, user_id) VALUES(?, ?)", postID, vid)
+		}
 	}
 
 	json.NewEncoder(w).Encode(map[string]string{"message": "Post created"})
@@ -741,4 +805,45 @@ func updateProfile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(map[string]string{"message": "Profile updated"})
+}
+
+// getMyFollowers returns users who follow the currently logged-in user.
+// Used for the "private" post privacy selector.
+func getMyFollowers(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	rows, err := db.Query(`
+		SELECT u.id, u.firstName, u.lastName, u.nickname, u.avatar
+		FROM followers f
+		JOIN users u ON f.follower_id = u.id
+		WHERE f.following_id = ?
+	`, userID)
+	if err != nil {
+		http.Error(w, "Failed to fetch followers", 500)
+		return
+	}
+	defer rows.Close()
+
+	type Follower struct {
+		ID        int    `json:"id"`
+		FirstName string `json:"firstName"`
+		LastName  string `json:"lastName"`
+		Nickname  string `json:"nickname"`
+		Avatar    string `json:"avatar"`
+	}
+
+	var followers []Follower
+	for rows.Next() {
+		var f Follower
+		rows.Scan(&f.ID, &f.FirstName, &f.LastName, &f.Nickname, &f.Avatar)
+		followers = append(followers, f)
+	}
+
+	if followers == nil {
+		followers = []Follower{}
+	}
+	json.NewEncoder(w).Encode(followers)
 }

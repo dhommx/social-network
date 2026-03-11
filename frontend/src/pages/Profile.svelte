@@ -178,6 +178,12 @@ $: if (user) {
             {#each myPosts as post}
               <div class="post">
                 <div class="post-header">
+                  <span class="privacy-badge">
+                    {#if post.privacy === "almost_private"}🔒 Followers
+                    {:else if post.privacy === "private"}🔐 Selected
+                    {:else}🌍 Public
+                    {/if}
+                  </span>
                   <small class="timestamp">{post.createdAt}</small>
                 </div>
                 {#if post.content}
@@ -288,8 +294,17 @@ $: if (user) {
 
   .post-header {
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
+    align-items: center;
     margin-bottom: 8px;
+  }
+
+  .privacy-badge {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: #f0f0f0;
+    color: #555;
   }
 
   .timestamp {
