@@ -6,13 +6,35 @@
   const dispatch = createEventDispatcher();
 
   let user = null;
+  let myPosts = [];
+  let comments = {};
+  let showComments = {};
+  let newComment = {};
 
   async function load() {
     try {
       user = await api("/me");
       console.log(user)
+      await loadMyPosts();
     } catch {
       user = null;
+    }
+  }
+
+  async function loadMyPosts() {
+    try {
+      myPosts = await api("/myposts");
+    } catch (e) {
+      console.error("Failed to load my posts:", e);
+      myPosts = [];
+    }
+  }
+
+  async function loadComments(postId) {
+    try {
+      comments[postId] = await api(`/comments?post_id=${postId}`);
+    } catch (e) {
+      console.error("Failed to load comments:", e);
     }
   }
 
@@ -54,6 +76,27 @@ $: if (user) {
 
   function editProfile() {
     dispatch('toEditProfile');
+  }
+
+  function toggleComments(postId) {
+    showComments[postId] = !showComments[postId];
+    if (showComments[postId]) {
+      loadComments(postId);
+    }
+  }
+
+  async function addComment(postId) {
+    if (!newComment[postId]?.trim()) return;
+    try {
+      await api("/comments", {
+        method: "POST",
+        body: JSON.stringify({ post_id: postId, content: newComment[postId] })
+      });
+      newComment[postId] = "";
+      loadComments(postId);
+    } catch (e) {
+      alert(e.message);
+    }
   }
 
   onMount(load);
@@ -125,6 +168,52 @@ $: if (user) {
           </label>
         </div>
       </div>
+
+      <div class="myposts-card">
+        <h3>My Posts</h3>
+        {#if myPosts.length === 0}
+          <p class="no-posts">You haven't posted anything yet.</p>
+        {:else}
+          <div class="myposts-list">
+            {#each myPosts as post}
+              <div class="post">
+                <div class="post-header">
+                  <small class="timestamp">{post.createdAt}</small>
+                </div>
+                {#if post.content}
+                  <p class="content">{post.content}</p>
+                {/if}
+                {#if post.image}
+                  <div class="post-image">
+                      <img src={"http://localhost:8080/" + post.image} alt="User post" />
+                  </div>
+                {/if}
+
+                <div class="comments-section">
+                  <button on:click={() => toggleComments(post.id)} class="btn secondary small">
+                    Comments 
+                  </button>
+                  {#if showComments[post.id]}
+                    <div class="comments-list">
+                      {#each comments[post.id] || [] as comment}
+                        <div class="comment">
+                          <strong class="comment-author">{comment.author}</strong>
+                          <span class="comment-content">{comment.content}</span>
+                          <small class="comment-time">{comment.createdAt}</small>
+                        </div>
+                      {/each}
+                    </div>
+                    <div class="add-comment">
+                      <input bind:value={newComment[post.id]} placeholder="Add a comment..." class="comment-input" />
+                      <button on:click={() => addComment(post.id)} class="btn primary small">Comment</button>
+                    </div>
+                  {/if}
+                </div>
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </div>
     </div>
 
     <div class="actions">
@@ -176,6 +265,106 @@ $: if (user) {
     padding: 20px;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
     border: 1px solid #e9ecef;
+  }
+
+  .myposts-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    border: 1px solid #e9ecef;
+  }
+
+  .myposts-list {
+    margin-top: 10px;
+  }
+
+  .post {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 12px;
+  }
+
+  .post-header {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+  }
+
+  .timestamp {
+    color: #6c757d;
+    font-size: 0.8rem;
+  }
+
+  .content {
+    margin: 0 0 10px 0;
+    line-height: 1.5;
+  }
+
+  .post-image img {
+    max-width: 100%;
+    border-radius: 8px;
+    display: block;
+  }
+
+  .no-posts {
+    color: #6c757d;
+    font-size: 0.9rem;
+  }
+
+  .comments-section {
+    margin-top: 10px;
+  }
+
+  .comments-list {
+    margin: 10px 0;
+  }
+
+  .comment {
+    background: #f8f9fa;
+    padding: 8px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+  }
+
+  .comment-author {
+    color: #667eea;
+    margin-right: 8px;
+  }
+
+  .comment-content {
+    margin-left: 4px;
+  }
+
+  .comment-time {
+    color: #6c757d;
+    font-size: 0.8rem;
+    margin-left: 8px;
+  }
+
+  .add-comment {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .comment-input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid #e1e5e9;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+
+  .comment-input:focus {
+    outline: none;
+    border-color: #667eea;
+  }
+
+  .small {
+    padding: 6px 12px;
+    font-size: 14px;
   }
 
   .info-card h3, .stats-card h3, .privacy-card h3 {

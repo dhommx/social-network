@@ -28,6 +28,7 @@ func main() {
 	http.HandleFunc("/api/login", login)
 	http.HandleFunc("/api/me", me)
 	http.HandleFunc("/api/logout", logout)
+	http.HandleFunc("/api/myposts", Mypost)
 	http.HandleFunc("/api/posts", postsHandler)
 	http.HandleFunc("/api/comments", commentsHandler)
 	http.HandleFunc("/api/follow", followUser)
@@ -37,6 +38,7 @@ func main() {
 	http.HandleFunc("/api/users", getUsers)
 	http.HandleFunc("/api/update-privacy", updatePrivacy)
 	http.HandleFunc("/api/update-profile", updateProfile)
+
 	// ⭐ SERVE IMAGES
 	http.Handle("/uploads/",
 		http.StripPrefix("/uploads/",

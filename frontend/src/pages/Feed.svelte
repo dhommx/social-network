@@ -98,7 +98,7 @@
       {/if}
       <div class="comments-section">
         <button on:click={() => toggleComments(post.id)} class="btn secondary small">
-          Comments ({comments[post.id]?.length || 0})
+          Comments 
         </button>
         {#if showComments[post.id]}
           <div class="comments-list">

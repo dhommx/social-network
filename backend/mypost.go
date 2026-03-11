@@ -1,0 +1,99 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+)
+
+// Mypost returns posts for a given user profile, respecting privacy.
+// If no id query param is provided, it returns posts for the logged-in user.
+func Mypost(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	viewerID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	targetIDStr := r.URL.Query().Get("id")
+	if targetIDStr == "" {
+		targetIDStr = strconv.Itoa(viewerID)
+	}
+
+	targetID, err := strconv.Atoi(targetIDStr)
+	if err != nil {
+		http.Error(w, "Invalid user id", http.StatusBadRequest)
+		return
+	}
+
+	// Privacy check: if viewing someone else's profile, enforce their privacy setting.
+	if targetID != viewerID {
+		var isPrivate bool
+		row := db.QueryRow("SELECT is_private FROM users WHERE id = ?", targetID)
+		if err := row.Scan(&isPrivate); err != nil {
+			http.Error(w, "User not found", http.StatusNotFound)
+			return
+		}
+ 
+		if isPrivate && !isFollowing(viewerID, targetID) {
+			http.Error(w, "This profile is private", http.StatusForbidden)
+			return
+		}
+	}
+      
+	rows, err := db.Query(`
+		SELECT p.id, p.content, p.image, p.created_at,
+		       u.id, u.firstName, u.lastName, u.nickname, u.avatar
+		FROM posts p
+		JOIN users u ON p.user_id = u.id
+		WHERE p.user_id = ?
+		ORDER BY p.created_at DESC
+	`, targetID)
+	if err != nil {
+		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	var posts []map[string]interface{}
+	for rows.Next() {
+		var p struct {
+			ID        int
+			Content   string
+			Image     string
+			CreatedAt string
+			UserID    int
+			FirstName string
+			LastName  string
+			Nickname  string
+			Avatar    string
+		}
+
+		if err := rows.Scan(&p.ID, &p.Content, &p.Image, &p.CreatedAt, &p.UserID, &p.FirstName, &p.LastName, &p.Nickname, &p.Avatar); err != nil {
+			continue
+		}
+
+		name := p.FirstName + " " + p.LastName
+		if p.Nickname != "" {
+			name = p.Nickname
+		}
+
+		posts = append(posts, map[string]interface{}{
+			"id":        p.ID,
+			"content":   p.Content,
+			"image":     p.Image,
+			"createdAt": p.CreatedAt,
+			"author": map[string]interface{}{
+				"id":     p.UserID,
+				"name":   name,
+				"avatar": p.Avatar,
+			},
+		})
+	}
+
+	json.NewEncoder(w).Encode(posts)
+}
