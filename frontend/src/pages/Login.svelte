@@ -27,98 +27,142 @@
   }
 </script>
 
-<h2>Login</h2>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="logo">✦</div>
+    <h1>Sign in to Socials</h1>
 
-<div class="form-group">
-  <input type="email" placeholder="Email" bind:value={email} class="input" />
+    <div class="fields">
+      <input type="email" placeholder="Email address" bind:value={email} class="field" />
+      <input type="password" placeholder="Password" bind:value={password} class="field" />
+    </div>
+
+    <button on:click={login} class="btn-primary">Sign In</button>
+
+    {#if msg}
+      <p class="msg">{msg}</p>
+    {/if}
+
+    <div class="divider">New to Socials?</div>
+
+    <button on:click={switchToRegister} class="btn-outline">Create account</button>
+  </div>
 </div>
-<div class="form-group">
-  <input type="password" placeholder="Password" bind:value={password} class="input" />
-</div>
-
-<button on:click={login} class="btn primary">Login</button>
-
-<p class="switch-link">Don't have an account? <button on:click={switchToRegister} class="link">Register</button></p>
-
-{#if msg}
-  <p class="msg">{msg}</p>
-{/if}
 
 <style>
-  h2 {
-    margin-bottom: 30px;
-    color: #333;
-    font-size: 1.8rem;
+  .auth-wrap {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
   }
 
-  .form-group {
+  .auth-card {
+    background: white;
+    border: 1px solid #e7ecf0;
+    border-radius: 16px;
+    padding: 48px 40px 36px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+  }
+
+  .logo {
+    font-size: 2.8rem;
+    text-align: center;
+    margin-bottom: 18px;
+    color: #1d9bf0;
+  }
+
+  h1 {
+    margin: 0 0 28px 0;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #0f1419;
+    text-align: center;
+  }
+
+  .fields {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     margin-bottom: 20px;
   }
 
-  .input {
+  .field {
     width: 100%;
-    padding: 12px 16px;
-    border: 2px solid #e1e5e9;
+    padding: 14px 16px;
+    border: 1.5px solid #e7ecf0;
     border-radius: 8px;
     font-size: 16px;
-    transition: border-color 0.3s ease;
+    font-family: inherit;
+    color: #0f1419;
+    background: #f7f9fa;
+    transition: all 0.2s;
     box-sizing: border-box;
+    margin: 0;
   }
 
-  .input:focus {
+  .field:focus {
     outline: none;
-    border-color: #667eea;
+    border-color: #1d9bf0;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(29, 155, 240, 0.1);
   }
 
-  .btn {
-    padding: 12px 24px;
-    border: none;
-    border-radius: 8px;
-    font-size: 16px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    margin-right: 10px;
-  }
-
-  .primary {
-    background: #667eea;
+  .btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: #1d9bf0;
     color: white;
-  }
-
-  .primary:hover {
-    background: #5a6fd8;
-    transform: translateY(-1px);
-  }
-
-  .switch-link {
-    margin-top: 20px;
-    text-align: center;
-  }
-
-  .link {
-    background: none;
     border: none;
-    color: #667eea;
-    text-decoration: underline;
-    cursor: pointer;
+    border-radius: 999px;
     font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+    margin-bottom: 16px;
   }
 
-  .link:hover {
-    color: #5a6fd8;
+  .btn-primary:hover {
+    background: #1a8cd8;
+    transform: none;
   }
 
-  .msg {
-    margin-top: 20px;
-    padding: 10px;
-    border-radius: 6px;
+  .divider {
     text-align: center;
-    font-weight: 500;
+    color: #536471;
+    font-size: 14px;
+    margin: 8px 0 16px;
+  }
+
+  .btn-outline {
+    width: 100%;
+    padding: 14px;
+    background: none;
+    color: #1d9bf0;
+    border: 1.5px solid #1d9bf0;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .btn-outline:hover {
+    background: #e8f5fd;
+    transform: none;
   }
 
   .msg {
-    background: #e8f5e8;
-    color: #2e7d32;
-    border: 1px solid #c8e6c9;
+    padding: 10px 14px;
+    background: #fde8e8;
+    color: #c0392b;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    margin: 0 0 16px 0;
   }
 </style>

@@ -113,10 +113,6 @@
     }
   }
 
-  function toProfile() {
-    dispatch('toProfile');
-  }
-
   function privacyLabel(p) {
     if (p === "almost_private") return "🔒 Followers";
     if (p === "private") return "🔐 Selected";
@@ -126,375 +122,536 @@
   onMount(loadPosts);
 </script>
 
-<h2>Feed</h2>
+<!-- Composer -->
+<div class="composer">
+  <div class="composer-avatar">
+    <div class="avatar-circle">✦</div>
+  </div>
+  <div class="composer-body">
+    <textarea
+      bind:value={newPost}
+      placeholder="What's happening?"
+      class="composer-textarea"
+      rows="3"
+    ></textarea>
 
-<div class="create-post">
-  <textarea bind:value={newPost} placeholder="What's on your mind?" class="textarea"></textarea>
-
-  <div class="privacy-selector">
-    <label class="privacy-label">Post privacy:</label>
-    <div class="privacy-options">
-      <button class="privacy-btn" class:active={privacy === "public"} on:click={() => { privacy = "public"; onPrivacyChange(); }}>
+    <div class="composer-privacy">
+      <button class="priv-btn" class:active={privacy === "public"} on:click={() => { privacy = "public"; onPrivacyChange(); }}>
         🌍 Public
       </button>
-      <button class="privacy-btn" class:active={privacy === "almost_private"} on:click={() => { privacy = "almost_private"; onPrivacyChange(); }}>
+      <button class="priv-btn" class:active={privacy === "almost_private"} on:click={() => { privacy = "almost_private"; onPrivacyChange(); }}>
         🔒 Followers
       </button>
-      <button class="privacy-btn" class:active={privacy === "private"} on:click={() => { privacy = "private"; onPrivacyChange(); }}>
+      <button class="priv-btn" class:active={privacy === "private"} on:click={() => { privacy = "private"; onPrivacyChange(); }}>
         🔐 Selected
       </button>
     </div>
-  </div>
 
-  {#if showViewerPicker}
-    <div class="viewer-picker">
-      <p class="picker-title">Select followers who can see this post:</p>
-      {#if followers.length === 0}
-        <p class="no-followers">You have no followers yet.</p>
-      {:else}
-        <div class="viewer-list">
-          {#each followers as f}
-            <button
-              class="viewer-chip"
-              class:selected={selectedViewers.includes(f.id)}
-              on:click={() => toggleViewer(f.id)}
-            >
-              {f.nickname || (f.firstName + " " + f.lastName)}
-              {#if selectedViewers.includes(f.id)}✓{/if}
-            </button>
-          {/each}
-        </div>
-      {/if}
-    </div>
-  {/if}
-
-  <input type="file" accept="image/*,image/gif" on:change={handleFileChange} class="file-input" />
-  <button on:click={createPost} class="btn primary">Post</button>
-</div>
-
-<div class="posts">
-  {#each posts as post}
-    <div class="post">
-      <div class="post-header">
-        <strong class="author">{post.author.name}</strong>
-        <div class="post-meta">
-          <span class="privacy-badge">{privacyLabel(post.privacy)}</span>
-          <small class="timestamp">{post.createdAt}</small>
-        </div>
-      </div>
-      {#if post.content}
-        <p class="content">{post.content}</p>
-      {/if}
-      {#if post.image}
-        <div class="post-image">
-          <img src={"http://localhost:8080/" + post.image} alt="Post image" />
-        </div>
-      {/if}
-      <div class="comments-section">
-        <button on:click={() => toggleComments(post.id)} class="btn secondary small">
-          Comments 
-        </button>
-        {#if showComments[post.id]}
-          <div class="comments-list">
-            {#each comments[post.id] || [] as comment}
-              <div class="comment">
-                <strong class="comment-author">{comment.author}</strong>
-                <span class="comment-content">{comment.content}</span>
-                <small class="comment-time">{comment.createdAt}</small>
-              </div>
+    {#if showViewerPicker}
+      <div class="viewer-picker">
+        <p class="picker-label">Choose followers who can see this:</p>
+        {#if followers.length === 0}
+          <p class="picker-empty">You have no followers yet.</p>
+        {:else}
+          <div class="viewer-chips">
+            {#each followers as f}
+              <button
+                class="viewer-chip"
+                class:selected={selectedViewers.includes(f.id)}
+                on:click={() => toggleViewer(f.id)}
+              >
+                {f.nickname || (f.firstName + " " + f.lastName)}
+                {#if selectedViewers.includes(f.id)} ✓{/if}
+              </button>
             {/each}
           </div>
-          <div class="add-comment">
-            <input bind:value={newComment[post.id]} placeholder="Add a comment..." class="comment-input" />
-            <button on:click={() => addComment(post.id)} class="btn primary small">Comment</button>
+        {/if}
+      </div>
+    {/if}
+
+    <div class="composer-footer">
+      <label class="attach-btn" for="post-image">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+          <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+        </svg>
+        {imageFile ? imageFile.name : "Photo"}
+      </label>
+      <input id="post-image" type="file" accept="image/*,image/gif" on:change={handleFileChange} style="display:none" />
+      <button on:click={createPost} class="post-btn">Post</button>
+    </div>
+  </div>
+</div>
+
+<!-- Posts -->
+<div class="feed">
+  {#each posts as post}
+    <div class="post">
+      <div class="post-left">
+        <div class="post-avatar">
+          {post.author.name.charAt(0).toUpperCase()}
+        </div>
+      </div>
+      <div class="post-right">
+        <div class="post-header">
+          <span class="post-author">{post.author.name}</span>
+          <span class="post-badge">{privacyLabel(post.privacy)}</span>
+          <span class="post-time">{post.createdAt}</span>
+        </div>
+
+        {#if post.content}
+          <p class="post-text">{post.content}</p>
+        {/if}
+
+        {#if post.image}
+          <div class="post-img-wrap">
+            <img src={"http://localhost:8080/" + post.image} alt="Post" />
+          </div>
+        {/if}
+
+        <div class="post-actions">
+          <button on:click={() => toggleComments(post.id)} class="action-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/>
+            </svg>
+            Comments
+          </button>
+        </div>
+
+        {#if showComments[post.id]}
+          <div class="comments">
+            {#each comments[post.id] || [] as comment}
+              <div class="comment">
+                <span class="comment-author">{comment.author}</span>
+                <span class="comment-text">{comment.content}</span>
+                <span class="comment-time">{comment.createdAt}</span>
+              </div>
+            {/each}
+
+            <div class="comment-input-row">
+              <input
+                bind:value={newComment[post.id]}
+                placeholder="Add a comment..."
+                class="comment-input"
+                on:keydown={(e) => e.key === 'Enter' && addComment(post.id)}
+              />
+              <button on:click={() => addComment(post.id)} class="comment-send">Reply</button>
+            </div>
           </div>
         {/if}
       </div>
     </div>
   {/each}
-</div>
 
-<div class="nav">
-  <button on:click={toProfile} class="btn secondary">Profile</button>
+  {#if posts.length === 0}
+    <div class="empty-feed">
+      <p>No posts yet. Be the first to post something!</p>
+    </div>
+  {/if}
 </div>
 
 <style>
-  h2 {
-    margin-bottom: 30px;
-    color: #333;
-    font-size: 1.8rem;
+  /* ---- Composer ---- */
+  .composer {
+    display: flex;
+    gap: 12px;
+    background: white;
+    border: 1px solid #e7ecf0;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
   }
 
-  .create-post {
-    margin-bottom: 30px;
+  .composer-avatar {
+    flex-shrink: 0;
+  }
+
+  .avatar-circle {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #e8f5fd;
+    color: #1d9bf0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .composer-body {
+    flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: 12px;
   }
 
-  .textarea {
-    padding: 15px;
-    border: 2px solid #e1e5e9;
-    border-radius: 12px;
-    font-size: 16px;
-    resize: vertical;
-    min-height: 100px;
-    font-family: inherit;
-    transition: border-color 0.3s ease;
-  }
-
-  .textarea:focus {
-    outline: none;
-    border-color: #667eea;
-  }
-
-  .file-input {
-    padding: 8px;
-    border: 2px solid #e1e5e9;
-    border-radius: 8px;
-    font-size: 14px;
-    margin-bottom: 10px;
-  }
-
-  .file-input:focus {
-    outline: none;
-    border-color: #667eea;
-  }
-
-  .btn {
-    align-self: flex-end;
-    padding: 12px 24px;
+  .composer-textarea {
+    width: 100%;
+    padding: 10px 0;
     border: none;
-    border-radius: 8px;
-    font-size: 16px;
+    border-bottom: 1px solid #e7ecf0;
+    border-radius: 0;
+    font-size: 17px;
+    font-family: inherit;
+    color: #0f1419;
+    background: transparent;
+    resize: none;
+    outline: none;
+    box-shadow: none;
+    box-sizing: border-box;
+    margin: 0;
+    transition: none;
+  }
+
+  .composer-textarea:focus {
+    border-bottom-color: #1d9bf0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .composer-textarea::placeholder {
+    color: #aab8c2;
+    font-size: 17px;
+  }
+
+  .composer-privacy {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .priv-btn {
+    padding: 5px 14px;
+    border: 1.5px solid #e7ecf0;
+    border-radius: 999px;
+    background: white;
+    color: #536471;
+    font-size: 13px;
+    font-weight: 500;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.15s;
+    width: auto;
   }
 
-  .primary {
-    background: #667eea;
+  .priv-btn:hover {
+    border-color: #1d9bf0;
+    color: #1d9bf0;
+    transform: none;
+    background: white;
+  }
+
+  .priv-btn.active {
+    background: #1d9bf0;
+    border-color: #1d9bf0;
     color: white;
   }
 
-  .primary:hover {
-    background: #5a6fd8;
-    transform: translateY(-1px);
+  .viewer-picker {
+    background: #f7f9fa;
+    border: 1px solid #e7ecf0;
+    border-radius: 10px;
+    padding: 12px;
   }
 
-  .secondary {
-    background: #6c757d;
+  .picker-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f1419;
+    margin: 0 0 8px 0;
+  }
+
+  .picker-empty {
+    font-size: 13px;
+    color: #536471;
+    margin: 0;
+  }
+
+  .viewer-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .viewer-chip {
+    padding: 5px 12px;
+    border: 1.5px solid #e7ecf0;
+    border-radius: 999px;
+    background: white;
+    color: #536471;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    width: auto;
+  }
+
+  .viewer-chip.selected {
+    background: #1d9bf0;
+    border-color: #1d9bf0;
     color: white;
   }
 
-  .secondary:hover {
-    background: #5a6268;
+  .composer-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid #e7ecf0;
+    padding-top: 10px;
   }
 
-  .posts {
-    margin-bottom: 30px;
+  .attach-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #1d9bf0;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 999px;
+    transition: background 0.15s;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .attach-btn:hover {
+    background: #e8f5fd;
+  }
+
+  .post-btn {
+    padding: 8px 22px;
+    background: #1d9bf0;
+    color: white;
+    border: none;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    width: auto;
+  }
+
+  .post-btn:hover {
+    background: #1a8cd8;
+    transform: none;
+  }
+
+  /* ---- Feed ---- */
+  .feed {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
   }
 
   .post {
+    display: flex;
+    gap: 12px;
     background: white;
-    border: 1px solid #e1e5e9;
-    border-radius: 12px;
-    margin-bottom: 20px;
-    padding: 20px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-    transition: box-shadow 0.3s ease;
+    border: 1px solid #e7ecf0;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    transition: box-shadow 0.15s;
   }
 
   .post:hover {
-    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  }
+
+  .post-left {
+    flex-shrink: 0;
+  }
+
+  .post-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1d9bf0, #764ba2);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .post-right {
+    flex: 1;
+    min-width: 0;
   }
 
   .post-header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
   }
 
-  .post-meta {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  .post-author {
+    font-weight: 700;
+    color: #0f1419;
+    font-size: 15px;
   }
 
-  .privacy-badge {
-    font-size: 0.75rem;
+  .post-badge {
+    font-size: 12px;
     padding: 2px 8px;
-    border-radius: 12px;
-    background: #f0f0f0;
-    color: #555;
+    background: #f7f9fa;
+    border: 1px solid #e7ecf0;
+    border-radius: 999px;
+    color: #536471;
   }
 
-  .author {
-    color: #667eea;
-    font-size: 1.1rem;
+  .post-time {
+    font-size: 13px;
+    color: #536471;
+    margin-left: auto;
   }
 
-  .timestamp {
-    color: #6c757d;
-    font-size: 0.9rem;
-  }
-
-  .content {
+  .post-text {
+    margin: 0 0 10px 0;
+    font-size: 15px;
     line-height: 1.6;
-    margin: 0 0 15px 0;
+    color: #0f1419;
+    word-wrap: break-word;
   }
 
-  .post-image {
-    margin-top: 15px;
+  .post-img-wrap {
+    margin-bottom: 10px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #e7ecf0;
   }
 
-  .post-image img {
-    max-width: 100%;
+  .post-img-wrap img {
+    width: 100%;
     height: auto;
-    border-radius: 8px;
     display: block;
   }
 
-  .comments-section {
-    margin-top: 15px;
+  /* ---- Post Actions ---- */
+  .post-actions {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 4px;
   }
 
-  .comments-list {
-    margin: 10px 0;
+  .action-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: none;
+    border: none;
+    border-radius: 999px;
+    color: #536471;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    width: auto;
+  }
+
+  .action-btn:hover {
+    background: #e8f5fd;
+    color: #1d9bf0;
+    transform: none;
+  }
+
+  /* ---- Comments ---- */
+  .comments {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #e7ecf0;
   }
 
   .comment {
-    background: #f8f9fa;
-    padding: 10px;
-    border-radius: 6px;
-    margin-bottom: 8px;
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+    padding: 6px 0;
+    font-size: 14px;
+    flex-wrap: wrap;
   }
 
   .comment-author {
-    color: #667eea;
-    margin-right: 8px;
+    font-weight: 700;
+    color: #0f1419;
   }
 
-  .comment-content {
-    margin-left: 8px;
+  .comment-text {
+    color: #0f1419;
+    flex: 1;
+    word-wrap: break-word;
   }
 
   .comment-time {
-    color: #6c757d;
-    font-size: 0.8rem;
-    margin-left: 10px;
+    font-size: 12px;
+    color: #536471;
+    white-space: nowrap;
   }
 
-  .add-comment {
+  .comment-input-row {
     display: flex;
-    gap: 10px;
+    gap: 8px;
     margin-top: 10px;
   }
 
   .comment-input {
     flex: 1;
-    padding: 8px 12px;
-    border: 1px solid #e1e5e9;
-    border-radius: 6px;
+    padding: 9px 14px;
+    border: 1.5px solid #e7ecf0;
+    border-radius: 999px;
     font-size: 14px;
+    font-family: inherit;
+    background: #f7f9fa;
+    color: #0f1419;
+    transition: all 0.2s;
+    box-sizing: border-box;
+    margin: 0;
   }
 
   .comment-input:focus {
     outline: none;
-    border-color: #667eea;
+    border-color: #1d9bf0;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(29, 155, 240, 0.1);
   }
 
-  .small {
-    padding: 6px 12px;
-    font-size: 14px;
+  .comment-send {
+    padding: 8px 18px;
+    background: #1d9bf0;
+    color: white;
+    border: none;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    width: auto;
+    white-space: nowrap;
   }
 
-  .nav {
+  .comment-send:hover {
+    background: #1a8cd8;
+    transform: none;
+  }
+
+  /* ---- Empty ---- */
+  .empty-feed {
     text-align: center;
-  }
-
-  /* Privacy Selector */
-  .privacy-selector {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .privacy-label {
-    font-size: 0.9rem;
-    color: #555;
-    font-weight: 600;
-  }
-
-  .privacy-options {
-    display: flex;
-    gap: 8px;
-  }
-
-  .privacy-btn {
-    padding: 8px 16px;
-    border: 2px solid #e1e5e9;
-    border-radius: 20px;
+    padding: 60px 20px;
+    color: #536471;
     background: white;
-    cursor: pointer;
-    font-size: 0.85rem;
-    transition: all 0.2s ease;
+    border: 1px solid #e7ecf0;
+    border-radius: 16px;
   }
 
-  .privacy-btn:hover {
-    border-color: #667eea;
-  }
-
-  .privacy-btn.active {
-    background: #667eea;
-    color: white;
-    border-color: #667eea;
-  }
-
-  /* Viewer Picker */
-  .viewer-picker {
-    background: #f8f9fa;
-    border: 1px solid #e1e5e9;
-    border-radius: 10px;
-    padding: 15px;
-  }
-
-  .picker-title {
-    font-size: 0.9rem;
-    color: #333;
-    margin: 0 0 10px 0;
-    font-weight: 600;
-  }
-
-  .no-followers {
-    color: #999;
-    font-size: 0.85rem;
+  .empty-feed p {
     margin: 0;
-  }
-
-  .viewer-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .viewer-chip {
-    padding: 6px 14px;
-    border: 2px solid #e1e5e9;
-    border-radius: 20px;
-    background: white;
-    cursor: pointer;
-    font-size: 0.85rem;
-    transition: all 0.2s ease;
-  }
-
-  .viewer-chip:hover {
-    border-color: #667eea;
-  }
-
-  .viewer-chip.selected {
-    background: #667eea;
-    color: white;
-    border-color: #667eea;
+    font-size: 16px;
+    color: #536471;
   }
 </style>

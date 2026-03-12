@@ -104,7 +104,6 @@
     }
   }
 
-  // Invite logic
   async function loadAllUsers() {
     try {
       allUsers = await api("/users");
@@ -127,7 +126,6 @@
     }
   }
 
-  // Accept/decline join requests (creator only)
   async function respondRequest(targetId, action) {
     try {
       await api("/group-respond", {
@@ -167,35 +165,41 @@
 
 {#if group}
 <div class="group-detail">
+
+  <!-- Header -->
   <div class="group-header">
-    <div>
-      <h2>{group.title}</h2>
-      {#if group.description}
-        <p class="desc">{group.description}</p>
-      {/if}
+    <div class="header-left">
+      <div class="group-icon">{group.title.charAt(0).toUpperCase()}</div>
+      <div>
+        <h2 class="group-name">{group.title}</h2>
+        {#if group.description}
+          <p class="group-desc">{group.description}</p>
+        {/if}
+      </div>
     </div>
     <div class="header-actions">
       {#if myRole === "creator" || myRole === "member"}
-        <button on:click={() => { showInvite = !showInvite; if(showInvite) loadAllUsers(); }} class="btn secondary small">
+        <button on:click={() => { showInvite = !showInvite; if(showInvite) loadAllUsers(); }} class="btn-secondary">
           {showInvite ? "Close" : "Invite"}
         </button>
       {/if}
       {#if myRole === "member"}
-        <button on:click={leaveGroup} class="btn danger small">Leave</button>
+        <button on:click={leaveGroup} class="btn-danger">Leave</button>
       {/if}
-      <button on:click={() => dispatch("back")} class="btn secondary small">Back</button>
+      <button on:click={() => dispatch("back")} class="btn-ghost">← Back</button>
     </div>
   </div>
 
   <!-- Invite Panel -->
   {#if showInvite}
     <div class="invite-panel">
-      <h4>Invite Users</h4>
+      <h4 class="panel-title">Invite People</h4>
       <div class="invite-list">
         {#each allUsers.filter(u => !memberIds.has(u.id) && !members.some(m => m.id === u.id)) as user}
           <div class="invite-item">
-            <span>{user.firstName} {user.lastName}</span>
-            <button on:click={() => inviteUser(user.id)} class="btn primary small">Invite</button>
+            <div class="invite-avatar">{user.firstName.charAt(0).toUpperCase()}</div>
+            <span class="invite-name">{user.firstName} {user.lastName}</span>
+            <button on:click={() => inviteUser(user.id)} class="btn-invite">Invite</button>
           </div>
         {:else}
           <p class="empty-small">No users to invite.</p>
@@ -204,27 +208,28 @@
     </div>
   {/if}
 
-  <!-- Members & Requests -->
+  <!-- Members -->
   <div class="members-section">
-    <h4>Members ({members.filter(m => m.status === "accepted").length})</h4>
+    <h4 class="section-label">Members ({members.filter(m => m.status === "accepted").length})</h4>
     <div class="members-list">
       {#each members.filter(m => m.status === "accepted") as member}
-        <span class="member-chip">
-          {member.name}
+        <div class="member-chip">
+          <div class="chip-avatar">{member.name.charAt(0).toUpperCase()}</div>
+          <span class="chip-name">{member.name}</span>
           {#if member.role === "creator"}
-            <small class="role-badge">👑</small>
+            <span class="crown">👑</span>
           {/if}
-        </span>
+        </div>
       {/each}
     </div>
 
-    <!-- Pending requests (creator only) -->
     {#if myRole === "creator"}
       {#each members.filter(m => m.status === "pending") as pending}
         <div class="pending-item">
-          <span>{pending.name} wants to join</span>
-          <button on:click={() => respondRequest(pending.id, "accept")} class="btn primary small">Accept</button>
-          <button on:click={() => respondRequest(pending.id, "decline")} class="btn secondary small">Decline</button>
+          <div class="pending-avatar">{pending.name.charAt(0).toUpperCase()}</div>
+          <span class="pending-name"><strong>{pending.name}</strong> wants to join</span>
+          <button on:click={() => respondRequest(pending.id, "accept")} class="btn-accept">Accept</button>
+          <button on:click={() => respondRequest(pending.id, "decline")} class="btn-decline">Decline</button>
         </div>
       {/each}
     {/if}
@@ -233,31 +238,32 @@
   <!-- Chat -->
   {#if myRole === "creator" || myRole === "member"}
     <div class="chat-section">
-      <h4>💬 Group Chat</h4>
+      <h4 class="section-label">💬 Group Chat</h4>
       <div class="chat-box" bind:this={chatBox}>
         {#if messages.length === 0}
           <p class="empty-chat">No messages yet. Say hello! 👋</p>
         {/if}
         {#each messages as msg}
           <div class="message" class:own={msg.userId === userId}>
-            <div class="msg-header">
-              <strong class="msg-author">{msg.userName}</strong>
-              <small class="msg-time">{msg.createdAt}</small>
+            <div class="msg-meta">
+              <span class="msg-author">{msg.userName}</span>
+              <span class="msg-time">{msg.createdAt}</span>
             </div>
-            <div class="msg-content">{msg.content}</div>
+            <div class="msg-bubble">{msg.content}</div>
           </div>
         {/each}
       </div>
+
       <div class="chat-input">
         <div class="input-row">
-          <button on:click={() => (showEmoji = !showEmoji)} class="emoji-btn">😊</button>
+          <button on:click={() => (showEmoji = !showEmoji)} class="emoji-btn" title="Emoji">😊</button>
           <input
             bind:value={newMessage}
             on:keydown={handleKeydown}
-            placeholder="Type a message..."
+            placeholder="Send a message..."
             class="msg-input"
           />
-          <button on:click={sendMessage} class="btn primary small">Send</button>
+          <button on:click={sendMessage} class="send-btn">Send</button>
         </div>
         {#if showEmoji}
           <div class="emoji-picker">
@@ -269,51 +275,122 @@
       </div>
     </div>
   {/if}
+
 </div>
 {:else}
-  <p>Loading group...</p>
+  <p class="loading">Loading group...</p>
 {/if}
 
 <style>
-  .group-detail {
-    width: 100%;
-  }
+  .group-detail { width: 100%; }
 
+  /* ---- Header ---- */
   .group-header {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 20px;
+    align-items: center;
+    background: white;
+    border: 1px solid #e7ecf0;
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
   }
 
-  .group-header h2 {
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .group-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #1d9bf0, #764ba2);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .group-name {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #0f1419;
+    margin: 0 0 2px 0;
+  }
+
+  .group-desc {
+    font-size: 13px;
+    color: #536471;
     margin: 0;
-    color: #333;
-  }
-
-  .desc {
-    color: #666;
-    margin: 4px 0 0 0;
-    font-size: 0.9rem;
   }
 
   .header-actions {
     display: flex;
     gap: 8px;
+    flex-wrap: wrap;
   }
 
-  /* Invite */
+  .btn-secondary {
+    padding: 7px 16px;
+    border: 1.5px solid #1d9bf0;
+    background: none;
+    color: #1d9bf0;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    width: auto;
+  }
+  .btn-secondary:hover { background: #e8f5fd; transform: none; }
+
+  .btn-danger {
+    padding: 7px 16px;
+    border: 1.5px solid #f4212e;
+    background: none;
+    color: #f4212e;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    width: auto;
+  }
+  .btn-danger:hover { background: #fde8e8; transform: none; }
+
+  .btn-ghost {
+    padding: 7px 16px;
+    border: 1.5px solid #e7ecf0;
+    background: none;
+    color: #536471;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    width: auto;
+  }
+  .btn-ghost:hover { border-color: #536471; transform: none; }
+
+  /* ---- Invite Panel ---- */
   .invite-panel {
-    background: #f8f9fa;
-    border-radius: 10px;
-    padding: 15px;
-    margin-bottom: 15px;
+    background: white;
+    border: 1px solid #e7ecf0;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
   }
 
-  .invite-panel h4 {
-    margin: 0 0 10px 0;
+  .panel-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f1419;
+    margin: 0 0 12px 0;
   }
 
   .invite-list {
@@ -326,127 +403,236 @@
 
   .invite-item {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    padding: 6px 10px;
-    background: white;
-    border-radius: 6px;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f7f9fa;
   }
 
-  /* Members */
+  .invite-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1d9bf0, #764ba2);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .invite-name {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 500;
+    color: #0f1419;
+  }
+
+  .btn-invite {
+    padding: 5px 14px;
+    background: #1d9bf0;
+    color: white;
+    border: none;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    width: auto;
+  }
+  .btn-invite:hover { background: #1a8cd8; transform: none; }
+
+  .empty-small { color: #536471; font-size: 13px; margin: 0; }
+
+  /* ---- Members ---- */
   .members-section {
-    margin-bottom: 20px;
+    background: white;
+    border: 1px solid #e7ecf0;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
   }
 
-  .members-section h4 {
-    margin: 0 0 10px 0;
-    color: #333;
+  .section-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f1419;
+    margin: 0 0 12px 0;
   }
 
   .members-list {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
 
   .member-chip {
-    background: #e8ecf1;
-    padding: 4px 12px;
-    border-radius: 16px;
-    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px 5px 6px;
+    background: #f7f9fa;
+    border: 1px solid #e7ecf0;
+    border-radius: 999px;
+    font-size: 13px;
   }
 
-  .role-badge {
-    margin-left: 2px;
+  .chip-avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1d9bf0, #764ba2);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
   }
+
+  .chip-name { color: #0f1419; font-weight: 500; }
+  .crown { font-size: 0.8rem; }
 
   .pending-item {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 8px 12px;
-    background: #fff3cd;
-    border-radius: 8px;
+    padding: 10px 12px;
+    background: #fff8e6;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
     margin-bottom: 6px;
-    font-size: 0.9rem;
+    flex-wrap: wrap;
   }
 
-  /* Chat */
+  .pending-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #fde68a;
+    color: #b45309;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .pending-name { flex: 1; font-size: 14px; color: #0f1419; }
+
+  .btn-accept {
+    padding: 5px 14px;
+    background: #00ba7c;
+    color: white;
+    border: none;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    width: auto;
+  }
+  .btn-accept:hover { background: #009e6a; transform: none; }
+
+  .btn-decline {
+    padding: 5px 14px;
+    border: 1.5px solid #e7ecf0;
+    background: white;
+    color: #536471;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    width: auto;
+  }
+  .btn-decline:hover { border-color: #f4212e; color: #f4212e; transform: none; }
+
+  /* ---- Chat ---- */
   .chat-section {
-    border-top: 1px solid #e1e5e9;
-    padding-top: 15px;
-  }
-
-  .chat-section h4 {
-    margin: 0 0 10px 0;
+    background: white;
+    border: 1px solid #e7ecf0;
+    border-radius: 16px;
+    padding: 16px;
   }
 
   .chat-box {
-    background: #f0f2f5;
+    background: #f7f9fa;
     border-radius: 12px;
-    padding: 15px;
-    height: 350px;
+    padding: 14px;
+    height: 340px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
     margin-bottom: 12px;
+    border: 1px solid #e7ecf0;
   }
 
   .empty-chat {
     text-align: center;
-    color: #999;
+    color: #536471;
     padding: 40px 0;
+    margin: auto;
   }
 
   .message {
-    max-width: 75%;
-    padding: 8px 14px;
-    border-radius: 12px;
-    background: white;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
     align-self: flex-start;
+    max-width: 75%;
   }
 
   .message.own {
-    background: #667eea;
-    color: white;
     align-self: flex-end;
   }
 
-  .msg-header {
+  .msg-meta {
     display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 2px;
+    gap: 8px;
+    align-items: baseline;
+    margin-bottom: 3px;
+    padding: 0 4px;
   }
 
   .msg-author {
-    font-size: 0.8rem;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f1419;
   }
 
-  .message.own .msg-author {
-    color: rgba(255,255,255,0.8);
-  }
+  .message.own .msg-author { color: #536471; }
 
   .msg-time {
-    font-size: 0.7rem;
-    color: #999;
+    font-size: 11px;
+    color: #aab8c2;
   }
 
-  .message.own .msg-time {
-    color: rgba(255,255,255,0.6);
-  }
-
-  .msg-content {
-    font-size: 0.95rem;
+  .msg-bubble {
+    padding: 9px 14px;
+    border-radius: 18px;
+    background: white;
+    border: 1px solid #e7ecf0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #0f1419;
     word-wrap: break-word;
   }
 
-  .chat-input {
-    position: relative;
+  .message.own .msg-bubble {
+    background: #1d9bf0;
+    border-color: #1d9bf0;
+    color: white;
+    border-bottom-right-radius: 4px;
   }
+
+  .message:not(.own) .msg-bubble {
+    border-bottom-left-radius: 4px;
+  }
+
+  /* ---- Chat Input ---- */
+  .chat-input { position: relative; }
 
   .input-row {
     display: flex;
@@ -456,107 +642,79 @@
 
   .emoji-btn {
     background: none;
-    border: 2px solid #e1e5e9;
+    border: 1.5px solid #e7ecf0;
     border-radius: 8px;
-    padding: 8px 12px;
+    padding: 8px 10px;
     font-size: 1.2rem;
     cursor: pointer;
-    transition: border-color 0.2s;
+    transition: border-color 0.15s;
+    width: auto;
+    flex-shrink: 0;
   }
-
-  .emoji-btn:hover {
-    border-color: #667eea;
-  }
+  .emoji-btn:hover { border-color: #1d9bf0; transform: none; }
 
   .msg-input {
     flex: 1;
-    padding: 10px 14px;
-    border: 2px solid #e1e5e9;
-    border-radius: 8px;
-    font-size: 15px;
+    padding: 10px 16px;
+    border: 1.5px solid #e7ecf0;
+    border-radius: 999px;
+    font-size: 14px;
     font-family: inherit;
+    background: #f7f9fa;
+    color: #0f1419;
+    transition: all 0.2s;
+    box-sizing: border-box;
+    margin: 0;
   }
-
   .msg-input:focus {
     outline: none;
-    border-color: #667eea;
+    border-color: #1d9bf0;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(29,155,240,0.1);
   }
+
+  .send-btn {
+    padding: 9px 20px;
+    background: #1d9bf0;
+    color: white;
+    border: none;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    width: auto;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { background: #1a8cd8; transform: none; }
 
   .emoji-picker {
     position: absolute;
-    bottom: 50px;
+    bottom: 52px;
     left: 0;
     background: white;
-    border: 1px solid #e1e5e9;
-    border-radius: 12px;
+    border: 1px solid #e7ecf0;
+    border-radius: 14px;
     padding: 10px;
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
     max-width: 280px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.12);
     z-index: 10;
   }
 
   .emoji-item {
     background: none;
     border: none;
-    font-size: 1.4rem;
+    font-size: 1.3rem;
     cursor: pointer;
     padding: 4px;
     border-radius: 6px;
-    transition: background 0.2s;
+    transition: background 0.15s;
+    width: auto;
   }
+  .emoji-item:hover { background: #f0f2f5; transform: none; }
 
-  .emoji-item:hover {
-    background: #f0f0f0;
-  }
-
-  .empty-small {
-    color: #999;
-    font-size: 0.85rem;
-    margin: 0;
-  }
-
-  .btn {
-    padding: 10px 18px;
-    border: none;
-    border-radius: 8px;
-    font-size: 14px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    font-weight: 600;
-  }
-
-  .primary {
-    background: #667eea;
-    color: white;
-  }
-
-  .primary:hover {
-    background: #5a6fd8;
-  }
-
-  .secondary {
-    background: #6c757d;
-    color: white;
-  }
-
-  .secondary:hover {
-    background: #5a6268;
-  }
-
-  .danger {
-    background: #dc3545;
-    color: white;
-  }
-
-  .danger:hover {
-    background: #c82333;
-  }
-
-  .small {
-    padding: 6px 14px;
-    font-size: 13px;
-  }
+  .loading { text-align: center; color: #536471; padding: 40px; }
 </style>

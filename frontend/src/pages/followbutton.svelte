@@ -1,7 +1,7 @@
 <script>
   import { api } from "../api";
   import { onMount } from "svelte";
-  
+
   export let targetId;
   export let isFollowing = false;
   let following = isFollowing;
@@ -29,12 +29,47 @@
 </script>
 
 {#if following}
-  <button class="unfollow" on:click={unfollow}>Unfollow</button>
+  <button class="btn-unfollow" on:click={unfollow}>Following</button>
 {:else}
-  <button class="follow" on:click={follow}>Follow</button>
+  <button class="btn-follow" on:click={follow}>Follow</button>
 {/if}
 
 <style>
-.follow { background:#646cff; color:white; padding:6px 12px; }
-.unfollow { background:#ccc; }
+  .btn-follow {
+    padding: 7px 18px;
+    background: #1d9bf0;
+    color: white;
+    border: none;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    width: auto;
+  }
+
+  .btn-follow:hover {
+    background: #1a8cd8;
+    transform: none;
+  }
+
+  .btn-unfollow {
+    padding: 7px 18px;
+    background: none;
+    color: #0f1419;
+    border: 1.5px solid #cfd9de;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    width: auto;
+  }
+
+  .btn-unfollow:hover {
+    border-color: #f4212e;
+    color: #f4212e;
+    background: #fde8e8;
+    transform: none;
+  }
 </style>

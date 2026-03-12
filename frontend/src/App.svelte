@@ -11,49 +11,26 @@
   import GroupDetail from "./pages/GroupDetail.svelte";
 
   let page = "register";
-  let user = null; // will hold current user if session exists
+  let user = null;
   let activeGroupId = null;
 
   onMount(async () => {
     try {
       user = await api("/me");
-      page = "feed"; // automatically show feed when logged in
+      page = "feed";
     } catch (err) {
       page = "login";
     }
   });
 
-  function handleLogin() {
-    page = "feed";
-  }
-
-  function handleRegister() {
-    page = "login";
-  }
-
-  function switchToLogin() {
-    page = "login";
-  }
-
-  function switchToRegister() {
-    page = "register";
-  }
-
-  function handleToProfile() {
-    page = "profile";
-  }
-
-  function handleToEditProfile() {
-    page = "edit-profile";
-  }
-
-  function handleToFeed() {
-    page = "feed";
-  }
-
-  function handlePageChange(target) {
-    page = target;
-  }
+  function handleLogin() { page = "feed"; }
+  function handleRegister() { page = "login"; }
+  function switchToLogin() { page = "login"; }
+  function switchToRegister() { page = "register"; }
+  function handleToProfile() { page = "profile"; }
+  function handleToEditProfile() { page = "edit-profile"; }
+  function handleToFeed() { page = "feed"; }
+  function handlePageChange(target) { page = target; }
 
   async function handleLogout() {
     try {
@@ -67,15 +44,44 @@
 </script>
 
 <div class="app">
-  <div class="top-nav">
-    <h1>🌐 Social Network</h1>
-    {#if page !== "login" && page !== "register"}
-      <button on:click={handleLogout} class="logout-btn">Logout</button>
-    {/if}
-  </div>
+  {#if page !== "login" && page !== "register"}
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">✦ Socials</div>
 
-  <div class="card">
-   
+        <nav class="topnav">
+          <button class="nav-btn" class:active={page === "feed"} on:click={handleToFeed}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+            </svg>
+            <span class="nav-label">Home</span>
+          </button>
+          <button class="nav-btn" class:active={page === "users"} on:click={() => handlePageChange("users")}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+            </svg>
+            <span class="nav-label">Discover</span>
+          </button>
+          <button class="nav-btn" class:active={page === "groups" || page === "group-detail"} on:click={() => handlePageChange("groups")}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+            </svg>
+            <span class="nav-label">Groups</span>
+          </button>
+          <button class="nav-btn" class:active={page === "profile" || page === "edit-profile"} on:click={handleToProfile}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+            </svg>
+            <span class="nav-label">Profile</span>
+          </button>
+        </nav>
+
+        <button on:click={handleLogout} class="signout-btn">Sign out</button>
+      </div>
+    </header>
+  {/if}
+
+  <main class="content" class:auth={page === "login" || page === "register"}>
     {#if page === "login"}
       <Login on:login={handleLogin} on:switchToRegister={switchToRegister} />
     {:else if page === "register"}
@@ -85,10 +91,6 @@
     {:else if page === "edit-profile"}
       <EditProfile on:toProfile={handleToProfile} on:profileUpdated={handleToProfile} />
     {:else if page === "feed"}
-      <div class="nav-buttons" style="margin-bottom: 20px;">
-        <button on:click={() => handlePageChange("users")}>Discover</button>
-        <button on:click={() => handlePageChange("groups")}>Groups</button>
-      </div>
       <Feed on:toProfile={handleToProfile} />
     {:else if page === "users"}
       <Users on:back={handleToFeed} on:logout={() => page = "login"} />
@@ -99,74 +101,131 @@
     {:else}
       <p>Unknown page</p>
     {/if}
-  </div>
+  </main>
 </div>
 
 <style>
   :global(body) {
     margin: 0;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: #f7f9fa;
     min-height: 100vh;
-    color: #333;
+    color: #0f1419;
   }
 
   .app {
-    max-width: 800px;
+    min-height: 100vh;
+  }
+
+  /* ---- Topbar ---- */
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid #e7ecf0;
+    height: 56px;
+  }
+
+  .topbar-inner {
+    max-width: 900px;
     margin: 0 auto;
-    padding: 20px;
-  }
-
-  .top-nav {
+    padding: 0 20px;
+    height: 100%;
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 30px;
+    justify-content: space-between;
+    gap: 12px;
   }
 
-  h1 {
-    color: white;
+  .brand {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #1d9bf0;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .topnav {
+    display: flex;
+    gap: 2px;
     flex: 1;
-    text-align: center;
-    margin: 0;
-    font-size: 2.5rem;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    justify-content: center;
   }
 
-  .logout-btn {
-    background: rgba(255, 255, 255, 0.2);
-    color: white;
-    border: 2px solid white;
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
     padding: 8px 16px;
-    border-radius: 6px;
+    background: none;
+    border: none;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 500;
+    color: #536471;
     cursor: pointer;
-    font-weight: 600;
-    transition: all 0.3s ease;
+    transition: background 0.15s, color 0.15s;
+    width: auto;
   }
 
-  .logout-btn:hover {
-    background: rgba(255, 255, 255, 0.3);
-    transform: translateY(-1px);
+  .nav-btn:hover {
+    background: #e8f5fd;
+    color: #1d9bf0;
+    transform: none;
   }
 
-  .card {
-    background: white;
-    padding: 40px;
-    border-radius: 16px;
-    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-    margin-bottom: 20px;
+  .nav-btn.active {
+    color: #1d9bf0;
+    font-weight: 700;
   }
 
-  /* Responsive */
+  .signout-btn {
+    padding: 7px 18px;
+    border: 1.5px solid #1d9bf0;
+    background: none;
+    color: #1d9bf0;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+    flex-shrink: 0;
+    width: auto;
+  }
+
+  .signout-btn:hover {
+    background: #e8f5fd;
+    transform: none;
+  }
+
+  /* ---- Content ---- */
+  .content {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 72px 16px 40px;
+  }
+
+  .content.auth {
+    padding: 0;
+    max-width: 100%;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ---- Responsive ---- */
   @media (max-width: 600px) {
-    .app {
-      padding: 10px;
-    }
-    .card {
-      padding: 20px;
-    }
-    h1 {
-      font-size: 2rem;
-    }
+    .nav-label { display: none; }
+    .nav-btn { padding: 8px 10px; }
+    .topbar-inner { padding: 0 10px; }
+    .brand { font-size: 1.1rem; }
+    .content { padding: 64px 10px 32px; }
   }
 </style>

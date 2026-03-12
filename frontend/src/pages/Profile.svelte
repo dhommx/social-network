@@ -38,10 +38,9 @@
     }
   }
 
+  let stats = { followers: 0, following: 0 };
 
-let stats = { followers: 0, following: 0 };
-
-$: if (user) {
+  $: if (user) {
     (async () => {
       try {
         stats = await api("/follow-stats?id=" + user.id);
@@ -102,193 +101,359 @@ $: if (user) {
   onMount(load);
 </script>
 
-<h2>Profile</h2>
-
 {#if user}
-  <div class="profile">
-    {#if user.avatar}
-      <div class="avatar">
-        <img src={"http://localhost:8080/" + user.avatar} alt="Avatar" />
-      </div>
-    {/if}
-
-    <div class="info">
-      <div class="info-card">
-        <h3>Personal Information</h3>
-        <div class="info-row">
-          <span class="label">Email:</span>
-          <span class="value">{user.email}</span>
+  <!-- Profile Header (Instagram-style) -->
+  <div class="profile-header">
+    <div class="avatar-wrap">
+      {#if user.avatar}
+        <img src={"http://localhost:8080/" + user.avatar} alt="Avatar" class="avatar" />
+      {:else}
+        <div class="avatar avatar-placeholder">
+          {user.firstName.charAt(0).toUpperCase()}
         </div>
-        <div class="info-row">
-          <span class="label">Name:</span>
-          <span class="value">{user.firstName} {user.lastName}</span>
-        </div>
-        {#if user.nickname}
-          <div class="info-row">
-            <span class="label">Nickname:</span>
-            <span class="value">{user.nickname}</span>
-          </div>
-        {/if}
-        {#if user.about}
-          <div class="info-row">
-            <span class="label">About:</span>
-            <span class="value">{user.about}</span>
-          </div>
-        {/if}
-        <div class="info-row">
-          <span class="label">Birthday:</span>
-          <span class="value">{user.dob}</span>
-        </div>
-      </div>
-
-      <div class="stats-card">
-        <h3>Statistics</h3>
-        <div class="stats-grid">
-          <div class="stat-item">
-            <div class="stat-number">{stats.followers}</div>
-            <div class="stat-label">Followers</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-number">{stats.following}</div>
-            <div class="stat-label">Following</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="privacy-card">
-        <h3>Privacy Settings</h3>
-        <div class="privacy-options">
-          <label class="privacy-option {user.isPrivate ? '' : 'active'}">
-            <input type="radio" bind:group={user.isPrivate} value={false} on:change={(e) => updatePrivacy(false)} />
-            Public
-          </label>
-          <label class="privacy-option {user.isPrivate ? 'active' : ''}">
-            <input type="radio" bind:group={user.isPrivate} value={true} on:change={(e) => updatePrivacy(true)} />
-            Private
-          </label>
-        </div>
-      </div>
-
-      <div class="myposts-card">
-        <h3>My Posts</h3>
-        {#if myPosts.length === 0}
-          <p class="no-posts">You haven't posted anything yet.</p>
-        {:else}
-          <div class="myposts-list">
-            {#each myPosts as post}
-              <div class="post">
-                <div class="post-header">
-                  <span class="privacy-badge">
-                    {#if post.privacy === "almost_private"}🔒 Followers
-                    {:else if post.privacy === "private"}🔐 Selected
-                    {:else}🌍 Public
-                    {/if}
-                  </span>
-                  <small class="timestamp">{post.createdAt}</small>
-                </div>
-                {#if post.content}
-                  <p class="content">{post.content}</p>
-                {/if}
-                {#if post.image}
-                  <div class="post-image">
-                      <img src={"http://localhost:8080/" + post.image} alt="User post" />
-                  </div>
-                {/if}
-
-                <div class="comments-section">
-                  <button on:click={() => toggleComments(post.id)} class="btn secondary small">
-                    Comments 
-                  </button>
-                  {#if showComments[post.id]}
-                    <div class="comments-list">
-                      {#each comments[post.id] || [] as comment}
-                        <div class="comment">
-                          <strong class="comment-author">{comment.author}</strong>
-                          <span class="comment-content">{comment.content}</span>
-                          <small class="comment-time">{comment.createdAt}</small>
-                        </div>
-                      {/each}
-                    </div>
-                    <div class="add-comment">
-                      <input bind:value={newComment[post.id]} placeholder="Add a comment..." class="comment-input" />
-                      <button on:click={() => addComment(post.id)} class="btn primary small">Comment</button>
-                    </div>
-                  {/if}
-                </div>
-              </div>
-            {/each}
-          </div>
-        {/if}
-      </div>
+      {/if}
     </div>
 
-    <div class="actions">
-      <button on:click={editProfile} class="btn primary">Edit Profile</button>
-      <button on:click={toFeed} class="btn secondary">Feed</button>
-      <button on:click={logout} class="btn danger">Logout</button>
+    <div class="profile-info">
+      <div class="profile-top-row">
+        <h2 class="profile-name">{user.firstName} {user.lastName}</h2>
+        <button on:click={editProfile} class="btn-edit">Edit Profile</button>
+      </div>
+
+      {#if user.nickname}
+        <p class="profile-handle">@{user.nickname}</p>
+      {/if}
+
+      <div class="profile-stats">
+        <div class="stat">
+          <strong>{myPosts.length}</strong>
+          <span>Posts</span>
+        </div>
+        <div class="stat">
+          <strong>{stats.followers}</strong>
+          <span>Followers</span>
+        </div>
+        <div class="stat">
+          <strong>{stats.following}</strong>
+          <span>Following</span>
+        </div>
+      </div>
+
+      {#if user.about}
+        <p class="profile-bio">{user.about}</p>
+      {/if}
+
+      <div class="profile-meta">
+        {#if user.email}
+          <span class="meta-item">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+            {user.email}
+          </span>
+        {/if}
+        {#if user.dob}
+          <span class="meta-item">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>
+            {user.dob}
+          </span>
+        {/if}
+      </div>
     </div>
   </div>
+
+  <!-- Privacy Toggle -->
+  <div class="privacy-bar">
+    <span class="privacy-label">Profile visibility:</span>
+    <div class="privacy-toggle">
+      <label class="toggle-option" class:active={!user.isPrivate}>
+        <input type="radio" bind:group={user.isPrivate} value={false} on:change={() => updatePrivacy(false)} />
+        🌍 Public
+      </label>
+      <label class="toggle-option" class:active={user.isPrivate}>
+        <input type="radio" bind:group={user.isPrivate} value={true} on:change={() => updatePrivacy(true)} />
+        🔒 Private
+      </label>
+    </div>
+    <button on:click={logout} class="btn-logout">Sign out</button>
+  </div>
+
+  <!-- Posts -->
+  <div class="posts-section">
+    <h3 class="section-title">Posts</h3>
+    {#if myPosts.length === 0}
+      <div class="empty-posts">
+        <p>You haven't posted anything yet.</p>
+      </div>
+    {:else}
+      {#each myPosts as post}
+        <div class="post">
+          <div class="post-header">
+            <span class="post-badge">
+              {#if post.privacy === "almost_private"}🔒 Followers
+              {:else if post.privacy === "private"}🔐 Selected
+              {:else}🌍 Public{/if}
+            </span>
+            <small class="post-time">{post.createdAt}</small>
+          </div>
+
+          {#if post.content}
+            <p class="post-text">{post.content}</p>
+          {/if}
+
+          {#if post.image}
+            <div class="post-img-wrap">
+              <img src={"http://localhost:8080/" + post.image} alt="User post" />
+            </div>
+          {/if}
+
+          <div class="post-actions">
+            <button on:click={() => toggleComments(post.id)} class="action-btn">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                <path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/>
+              </svg>
+              Comments
+            </button>
+          </div>
+
+          {#if showComments[post.id]}
+            <div class="comments">
+              {#each comments[post.id] || [] as comment}
+                <div class="comment">
+                  <span class="comment-author">{comment.author}</span>
+                  <span class="comment-text">{comment.content}</span>
+                  <span class="comment-time">{comment.createdAt}</span>
+                </div>
+              {/each}
+              <div class="comment-input-row">
+                <input bind:value={newComment[post.id]} placeholder="Add a comment..." class="comment-input" />
+                <button on:click={() => addComment(post.id)} class="comment-send">Reply</button>
+              </div>
+            </div>
+          {/if}
+        </div>
+      {/each}
+    {/if}
+  </div>
 {:else}
-  <p class="not-logged-in">Not logged in</p>
+  <p class="not-logged">Not logged in</p>
 {/if}
 
 <style>
-  h2 {
-    margin-bottom: 30px;
-    color: #333;
-    font-size: 1.8rem;
+  /* ---- Profile Header ---- */
+  .profile-header {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    background: white;
+    border: 1px solid #e7ecf0;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 12px;
   }
 
-  .profile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+  .avatar-wrap {
+    flex-shrink: 0;
   }
 
   .avatar {
-    margin-bottom: 20px;
-  }
-
-  .avatar img {
-    width: 120px;
-    height: 120px;
+    width: 90px;
+    height: 90px;
     border-radius: 50%;
     object-fit: cover;
-    border: 4px solid #667eea;
+    border: 3px solid #e7ecf0;
+    display: block;
   }
 
-  .info {
-    width: 100%;
-    max-width: 600px;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 20px;
+  .avatar-placeholder {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1d9bf0, #764ba2);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: 700;
+    border: 3px solid #e7ecf0;
   }
 
-  .info-card, .stats-card, .privacy-card {
+  .profile-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .profile-top-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+  }
+
+  .profile-name {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #0f1419;
+    margin: 0;
+  }
+
+  .btn-edit {
+    padding: 6px 18px;
+    border: 1.5px solid #e7ecf0;
     background: white;
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    border: 1px solid #e9ecef;
+    color: #0f1419;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    width: auto;
+    white-space: nowrap;
   }
 
-  .myposts-card {
+  .btn-edit:hover {
+    border-color: #1d9bf0;
+    color: #1d9bf0;
     background: white;
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    border: 1px solid #e9ecef;
+    transform: none;
   }
 
-  .myposts-list {
-    margin-top: 10px;
+  .profile-handle {
+    color: #536471;
+    font-size: 14px;
+    margin: 0 0 12px 0;
+  }
+
+  .profile-stats {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 10px;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+  }
+
+  .stat strong {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #0f1419;
+  }
+
+  .stat span {
+    font-size: 12px;
+    color: #536471;
+  }
+
+  .profile-bio {
+    font-size: 14px;
+    color: #0f1419;
+    margin: 0 0 8px 0;
+    line-height: 1.5;
+  }
+
+  .profile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    color: #536471;
+  }
+
+  /* ---- Privacy Bar ---- */
+  .privacy-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: white;
+    border: 1px solid #e7ecf0;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .privacy-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #536471;
+  }
+
+  .privacy-toggle {
+    display: flex;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .toggle-option {
+    padding: 5px 16px;
+    border-radius: 999px;
+    border: 1.5px solid #e7ecf0;
+    background: white;
+    color: #536471;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .toggle-option.active {
+    background: #1d9bf0;
+    border-color: #1d9bf0;
+    color: white;
+  }
+
+  .toggle-option input[type="radio"] {
+    display: none;
+  }
+
+  .btn-logout {
+    padding: 6px 16px;
+    border: 1.5px solid #f4212e;
+    background: none;
+    color: #f4212e;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    width: auto;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  .btn-logout:hover {
+    background: #fde8e8;
+    transform: none;
+  }
+
+  /* ---- Posts Section ---- */
+  .posts-section {
+    margin-top: 4px;
+  }
+
+  .section-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0f1419;
+    margin: 0 0 12px 0;
+    padding-left: 4px;
   }
 
   .post {
-    background: #f8f9fa;
-    border-radius: 10px;
-    padding: 15px;
+    background: white;
+    border: 1px solid #e7ecf0;
+    border-radius: 16px;
+    padding: 16px;
     margin-bottom: 12px;
   }
 
@@ -299,218 +464,165 @@ $: if (user) {
     margin-bottom: 8px;
   }
 
-  .privacy-badge {
-    font-size: 0.75rem;
-    padding: 2px 8px;
-    border-radius: 12px;
-    background: #f0f0f0;
-    color: #555;
+  .post-badge {
+    font-size: 12px;
+    padding: 2px 10px;
+    background: #f7f9fa;
+    border: 1px solid #e7ecf0;
+    border-radius: 999px;
+    color: #536471;
   }
 
-  .timestamp {
-    color: #6c757d;
-    font-size: 0.8rem;
+  .post-time {
+    font-size: 12px;
+    color: #536471;
   }
 
-  .content {
+  .post-text {
     margin: 0 0 10px 0;
-    line-height: 1.5;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #0f1419;
   }
 
-  .post-image img {
-    max-width: 100%;
-    border-radius: 8px;
+  .post-img-wrap {
+    margin-bottom: 10px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #e7ecf0;
+  }
+
+  .post-img-wrap img {
+    width: 100%;
+    height: auto;
     display: block;
   }
 
-  .no-posts {
-    color: #6c757d;
-    font-size: 0.9rem;
+  .post-actions {
+    display: flex;
   }
 
-  .comments-section {
+  .action-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: none;
+    border: none;
+    border-radius: 999px;
+    color: #536471;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    width: auto;
+  }
+
+  .action-btn:hover {
+    background: #e8f5fd;
+    color: #1d9bf0;
+    transform: none;
+  }
+
+  .comments {
     margin-top: 10px;
-  }
-
-  .comments-list {
-    margin: 10px 0;
+    padding-top: 10px;
+    border-top: 1px solid #e7ecf0;
   }
 
   .comment {
-    background: #f8f9fa;
-    padding: 8px;
-    border-radius: 6px;
-    margin-bottom: 6px;
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+    padding: 5px 0;
+    font-size: 14px;
+    flex-wrap: wrap;
   }
 
   .comment-author {
-    color: #667eea;
-    margin-right: 8px;
+    font-weight: 700;
+    color: #0f1419;
   }
 
-  .comment-content {
-    margin-left: 4px;
+  .comment-text {
+    color: #0f1419;
+    flex: 1;
+    word-wrap: break-word;
   }
 
   .comment-time {
-    color: #6c757d;
-    font-size: 0.8rem;
-    margin-left: 8px;
+    font-size: 12px;
+    color: #536471;
   }
 
-  .add-comment {
+  .comment-input-row {
     display: flex;
-    gap: 10px;
-    margin-top: 8px;
+    gap: 8px;
+    margin-top: 10px;
   }
 
   .comment-input {
     flex: 1;
-    padding: 8px 12px;
-    border: 1px solid #e1e5e9;
-    border-radius: 6px;
+    padding: 9px 14px;
+    border: 1.5px solid #e7ecf0;
+    border-radius: 999px;
     font-size: 14px;
+    font-family: inherit;
+    background: #f7f9fa;
+    color: #0f1419;
+    transition: all 0.2s;
+    box-sizing: border-box;
+    margin: 0;
   }
 
   .comment-input:focus {
     outline: none;
-    border-color: #667eea;
+    border-color: #1d9bf0;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(29, 155, 240, 0.1);
   }
 
-  .small {
-    padding: 6px 12px;
-    font-size: 14px;
-  }
-
-  .info-card h3, .stats-card h3, .privacy-card h3 {
-    margin: 0 0 15px 0;
-    color: #333;
-    font-size: 1.2rem;
-    font-weight: 600;
-  }
-
-  .info-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 0;
-    border-bottom: 1px solid #f8f9fa;
-  }
-
-  .info-row:last-child {
-    border-bottom: none;
-  }
-
-  .label {
-    font-weight: 500;
-    color: #6c757d;
-  }
-
-  .value {
-    font-weight: 500;
-    color: #333;
-  }
-
-  .stats-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-  }
-
-  .stat-item {
-    text-align: center;
-    padding: 15px;
-    background: #f8f9fa;
-    border-radius: 8px;
-  }
-
-  .stat-number {
-    font-size: 2rem;
-    font-weight: bold;
-    color: #667eea;
-    margin-bottom: 5px;
-  }
-
-  .stat-label {
-    font-size: 0.9rem;
-    color: #6c757d;
-    font-weight: 500;
-  }
-
-  .privacy-options {
-    display: flex;
-    gap: 10px;
-  }
-
-  .privacy-option {
-    position: relative;
-    padding: 10px 20px;
-    background: #e9ecef;
-    border-radius: 25px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    color: #6c757d;
-    font-weight: 500;
-    flex: 1;
-    text-align: center;
-  }
-
-  .privacy-option.active {
-    background: #667eea;
+  .comment-send {
+    padding: 8px 18px;
+    background: #1d9bf0;
     color: white;
-    box-shadow: 0 2px 5px rgba(102, 126, 234, 0.3);
-  }
-
-  .privacy-option input[type="radio"] {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .actions {
-    display: flex;
-    gap: 10px;
-  }
-
-  .btn {
-    padding: 10px 20px;
     border: none;
-    border-radius: 8px;
-    font-size: 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: background 0.15s;
+    width: auto;
   }
 
-  .primary {
-    background: #667eea;
-    color: white;
+  .comment-send:hover {
+    background: #1a8cd8;
+    transform: none;
   }
 
-  .primary:hover {
-    background: #5a67d8;
-  }
-
-  .secondary {
-    background: #6c757d;
-    color: white;
-  }
-
-  .secondary:hover {
-    background: #5a6268;
-  }
-
-  .danger {
-    background: #dc3545;
-    color: white;
-  }
-
-  .danger:hover {
-    background: #c82333;
-  }
-
-  .not-logged-in {
+  .empty-posts {
     text-align: center;
-    color: #6c757d;
-    font-size: 1.2rem;
+    padding: 40px 20px;
+    background: white;
+    border: 1px solid #e7ecf0;
+    border-radius: 16px;
+    color: #536471;
+  }
+
+  .empty-posts p {
+    margin: 0;
+    color: #536471;
+  }
+
+  .not-logged {
+    text-align: center;
+    color: #536471;
+  }
+
+  @media (max-width: 480px) {
+    .profile-header { flex-direction: column; align-items: center; text-align: center; }
+    .profile-top-row { justify-content: center; }
+    .profile-stats { justify-content: center; }
+    .profile-meta { justify-content: center; }
   }
 </style>
