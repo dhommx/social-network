@@ -177,10 +177,32 @@ func updatePrivacy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err := db.Exec("UPDATE users SET is_private = ? WHERE id = ?", req.IsPrivate, userID)
+	var currentPrivate bool
+	err := db.QueryRow("SELECT is_private FROM users WHERE id = ?", userID).Scan(&currentPrivate)
+	if err != nil {
+		http.Error(w, "Failed to check current privacy", 500)
+		return
+	}
+
+	_, err = db.Exec("UPDATE users SET is_private = ? WHERE id = ?", req.IsPrivate, userID)
 	if err != nil {
 		http.Error(w, "Failed to update privacy", 500)
 		return
+	}
+
+	if currentPrivate && !req.IsPrivate {
+		_, err = db.Exec(`INSERT OR IGNORE INTO followers (follower_id, following_id)
+		SELECT follower_id, following_id FROM follow_requests WHERE following_id = ?`, userID)
+		if err != nil {
+			http.Error(w, "Failed to auto-approve pending follow requests", 500)
+			return
+		}
+
+		_, err = db.Exec("DELETE FROM follow_requests WHERE following_id = ?", userID)
+		if err != nil {
+			http.Error(w, "Failed to clear pending follow requests", 500)
+			return
+		}
 	}
 
 	json.NewEncoder(w).Encode(map[string]string{"message": "Privacy updated"})
