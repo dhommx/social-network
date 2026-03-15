@@ -53,6 +53,14 @@ CREATE TABLE IF NOT EXISTS followers (
     UNIQUE(follower_id, following_id)
 );
 
+CREATE TABLE IF NOT EXISTS follow_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    follower_id INTEGER,
+    following_id INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(follower_id, following_id)
+);
+
 CREATE TABLE IF NOT EXISTS groups_ (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,

@@ -39,6 +39,35 @@
   }
 
   let stats = { followers: 0, following: 0 };
+  let followRequests = [];
+
+  async function loadFollowRequests() {
+    if (!user || !user.isPrivate) {
+      followRequests = [];
+      return;
+    }
+
+    try {
+      followRequests = await api("/follow-requests");
+    } catch (e) {
+      console.error("Failed to load follow requests:", e);
+      followRequests = [];
+    }
+  }
+
+  async function respondFollowRequest(followerId, action) {
+    try {
+      await api("/follow-request/respond", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ followerId, action })
+      });
+      await loadFollowRequests();
+      stats = await api("/follow-stats?id=" + user.id);
+    } catch (e) {
+      console.error("Failed to respond to follow request:", e);
+    }
+  }
 
   $: if (user) {
     (async () => {
@@ -48,6 +77,7 @@
         console.error("Failed to load follow stats:", e);
       }
     })();
+    loadFollowRequests();
   }
 
   async function logout() {
@@ -175,6 +205,29 @@
     </div>
     <button on:click={logout} class="btn-logout">Sign out</button>
   </div>
+
+  {#if user.isPrivate}
+    <div class="follow-requests-panel">
+      <h3>Pending Follow Requests</h3>
+      {#if followRequests.length === 0}
+        <p>No follow requests at this time.</p>
+      {:else}
+        <ul class="follow-requests-list">
+          {#each followRequests as req}
+            <li class="follow-request-item">
+              <div class="request-user">
+                <span>{req.firstName} {req.lastName}{req.nickname ? ` (@${req.nickname})` : ''}</span>
+              </div>
+              <div class="request-actions">
+                <button class="btn-accept" on:click={() => respondFollowRequest(req.id, 'accept')}>Accept</button>
+                <button class="btn-reject" on:click={() => respondFollowRequest(req.id, 'reject')}>Reject</button>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+  {/if}
 
   <!-- Posts -->
   <div class="posts-section">
@@ -612,6 +665,56 @@
   .empty-posts p {
     margin: 0;
     color: #536471;
+  }
+
+  .follow-requests-panel {
+    background: white;
+    border: 1px solid #e7ecf0;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    padding: 12px;
+  }
+
+  .follow-requests-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .follow-request-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #e7ecf0;
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+
+  .request-actions button {
+    margin-left: 6px;
+  }
+
+  .btn-accept {
+    padding: 4px 10px;
+    background: #00a65a;
+    color: white;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  .btn-reject {
+    padding: 4px 10px;
+    background: #f4212e;
+    color: white;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 12px;
   }
 
   .not-logged {
