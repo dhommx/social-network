@@ -1,0 +1,272 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"time"
+
+	"golang.org/x/crypto/bcrypt"
+)
+
+func getUsers(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireUser(w, r); !ok {
+		return
+	}
+
+	rows, err := db.Query(`SELECT id, firstName, lastName, avatar FROM users`)
+	if err != nil {
+		http.Error(w, "Failed to fetch users", 500)
+		return
+	}
+	defer rows.Close()
+
+	type User struct {
+		ID          int    `json:"id"`
+		FirstName   string `json:"firstName"`
+		LastName    string `json:"lastName"`
+		Avatar      string `json:"avatar"`
+		IsFollowing bool   `json:"isFollowing"`
+	}
+
+	var users []User
+	currentUserID, _ := getUserIDFromSession(r)
+
+	for rows.Next() {
+		var u User
+		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Avatar)
+		if isSameUser(r, u.ID) {
+			continue
+		}
+		u.IsFollowing = isFollowing(currentUserID, u.ID)
+		users = append(users, u)
+	}
+
+	json.NewEncoder(w).Encode(users)
+}
+
+func register(w http.ResponseWriter, r *http.Request) {
+	r.ParseMultipartForm(10 << 20)
+
+	email := r.FormValue("email")
+	password := r.FormValue("password")
+	firstName := r.FormValue("firstName")
+	lastName := r.FormValue("lastName")
+	dob := r.FormValue("dob")
+	nickname := r.FormValue("nickname")
+	about := r.FormValue("about")
+
+	if email == "" || password == "" || firstName == "" || lastName == "" || dob == "" {
+		http.Error(w, "Missing required fields", 400)
+		return
+	}
+
+	hashedPassword, _ := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	avatarPath := ""
+
+	file, handler, err := r.FormFile("avatar")
+	if err == nil {
+		defer file.Close()
+		os.MkdirAll("uploads", os.ModePerm)
+		filename := fmt.Sprintf("./uploads/%d_%s", time.Now().Unix(), handler.Filename)
+		dst, _ := os.Create(filename)
+		defer dst.Close()
+		io.Copy(dst, file)
+		avatarPath = filename
+	}
+
+	_, err = db.Exec(`INSERT INTO users(email,password,firstName,lastName,dob,nickname,about,avatar) VALUES(?,?,?,?,?,?,?,?)`, email, string(hashedPassword), firstName, lastName, dob, nickname, about, avatarPath)
+	if err != nil {
+		http.Error(w, "User already exists", 400)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Registered successfully"})
+}
+
+func login(w http.ResponseWriter, r *http.Request) {
+	var c struct{ Email, Password string }
+	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
+		http.Error(w, "Invalid input", 400)
+		return
+	}
+
+	var userID int
+	var dbPassword string
+	row := db.QueryRow("SELECT id, password FROM users WHERE email=?", c.Email)
+	if err := row.Scan(&userID, &dbPassword); err != nil {
+		http.Error(w, "Invalid credentials", 401)
+		return
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(dbPassword), []byte(c.Password)); err != nil {
+		http.Error(w, "Invalid credentials", 401)
+		return
+	}
+
+	token := randomToken()
+	exp := time.Now().Add(24 * time.Hour)
+	_, err := db.Exec("INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)", token, userID, exp)
+	if err != nil {
+		http.Error(w, "Failed to create session", 500)
+		return
+	}
+
+	http.SetCookie(w, &http.Cookie{Name: "session", Value: token, Path: "/", HttpOnly: true, Expires: exp})
+	json.NewEncoder(w).Encode(map[string]string{"message": "Logged in"})
+}
+
+func me(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("session")
+	if err != nil {
+		http.Error(w, "Unauthorized", 401)
+		return
+	}
+
+	var u struct {
+		ID        int    `json:"id"`
+		Email     string `json:"email"`
+		FirstName string `json:"firstName"`
+		LastName  string `json:"lastName"`
+		Nickname  string `json:"nickname"`
+		About     string `json:"about"`
+		Avatar    string `json:"avatar"`
+		DOB       string `json:"dob"`
+		IsPrivate bool   `json:"isPrivate"`
+	}
+
+	row := db.QueryRow(`SELECT users.id, email, firstName, lastName, nickname, about, avatar, dob, is_private FROM users JOIN sessions ON users.id = sessions.user_id WHERE sessions.token = ? AND sessions.expires > datetime('now')`, cookie.Value)
+	if err := row.Scan(&u.ID, &u.Email, &u.FirstName, &u.LastName, &u.Nickname, &u.About, &u.Avatar, &u.DOB, &u.IsPrivate); err != nil {
+		http.Error(w, "Unauthorized", 401)
+		return
+	}
+
+	json.NewEncoder(w).Encode(u)
+}
+
+func logout(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("session")
+	if err != nil {
+		http.Error(w, "No session", 401)
+		return
+	}
+
+	_, err = db.Exec("DELETE FROM sessions WHERE token=?", cookie.Value)
+	if err != nil {
+		http.Error(w, "Failed to logout", 500)
+		return
+	}
+
+	http.SetCookie(w, &http.Cookie{Name: "session", Value: "", Path: "/", HttpOnly: true, Expires: time.Now().Add(-time.Hour)})
+	json.NewEncoder(w).Encode(map[string]string{"message": "Logged out"})
+}
+
+func updatePrivacy(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		IsPrivate bool `json:"isPrivate"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid input", 400)
+		return
+	}
+
+	_, err := db.Exec("UPDATE users SET is_private = ? WHERE id = ?", req.IsPrivate, userID)
+	if err != nil {
+		http.Error(w, "Failed to update privacy", 500)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Privacy updated"})
+}
+
+func updateProfile(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	r.ParseMultipartForm(10 << 20)
+
+	firstName := r.FormValue("firstName")
+	lastName := r.FormValue("lastName")
+	nickname := r.FormValue("nickname")
+	about := r.FormValue("about")
+	dob := r.FormValue("dob")
+
+	if firstName == "" || lastName == "" || dob == "" {
+		http.Error(w, "First name, last name, and date of birth are required", 400)
+		return
+	}
+
+	avatarPath := ""
+	file, handler, err := r.FormFile("avatar")
+	if err == nil {
+		defer file.Close()
+		os.MkdirAll("uploads", os.ModePerm)
+		filename := fmt.Sprintf("./uploads/avatar_%d_%s", time.Now().Unix(), handler.Filename)
+		dst, _ := os.Create(filename)
+		defer dst.Close()
+		io.Copy(dst, file)
+		avatarPath = filename[2:]
+	}
+
+	query := "UPDATE users SET firstName = ?, lastName = ?, nickname = ?, about = ?, dob = ?"
+	args := []interface{}{firstName, lastName, nickname, about, dob}
+
+	if avatarPath != "" {
+		query += ", avatar = ?"
+		args = append(args, avatarPath)
+	}
+
+	query += " WHERE id = ?"
+	args = append(args, userID)
+
+	_, err = db.Exec(query, args...)
+	if err != nil {
+		http.Error(w, "Failed to update profile", 500)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Profile updated"})
+}
+
+func getMyFollowers(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	rows, err := db.Query(`SELECT u.id, u.firstName, u.lastName, u.nickname, u.avatar FROM followers f JOIN users u ON f.follower_id = u.id WHERE f.following_id = ?`, userID)
+	if err != nil {
+		http.Error(w, "Failed to fetch followers", 500)
+		return
+	}
+	defer rows.Close()
+
+	type Follower struct {
+		ID        int    `json:"id"`
+		FirstName string `json:"firstName"`
+		LastName  string `json:"lastName"`
+		Nickname  string `json:"nickname"`
+		Avatar    string `json:"avatar"`
+	}
+
+	var followers []Follower
+	for rows.Next() {
+		var f Follower
+		rows.Scan(&f.ID, &f.FirstName, &f.LastName, &f.Nickname, &f.Avatar)
+		followers = append(followers, f)
+	}
+
+	if followers == nil {
+		followers = []Follower{}
+	}
+	json.NewEncoder(w).Encode(followers)
+}
