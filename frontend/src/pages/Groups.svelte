@@ -1,6 +1,6 @@
 <script>
   import { api } from "../api";
-  import { onMount } from "svelte";
+  import { onMount, onDestroy } from "svelte";
   import { createEventDispatcher } from "svelte";
 
   const dispatch = createEventDispatcher();
@@ -9,6 +9,18 @@
   let showCreate = false;
   let newTitle = "";
   let newDescription = "";
+  let ws = null;
+
+  function connectWS() {
+    ws = new WebSocket("ws://localhost:8080/ws");
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.type === "group_membership_update") {
+        loadGroups();
+      }
+    };
+    ws.onclose = () => setTimeout(connectWS, 2000);
+  }
 
   async function loadGroups() {
     try {
@@ -68,7 +80,14 @@
     dispatch("openGroup", groupId);
   }
 
-  onMount(loadGroups);
+  onMount(() => {
+    loadGroups();
+    connectWS();
+  });
+
+  onDestroy(() => {
+    if (ws) ws.close();
+  });
 </script>
 
 <div class="page">

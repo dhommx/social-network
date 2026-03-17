@@ -86,7 +86,7 @@ func getGroups(w http.ResponseWriter, r *http.Request) {
 		var g Group
 		var firstName, lastName, nickname string
 		rows.Scan(&g.ID, &g.Title, &g.Description, &g.CreatorID, &g.CreatedAt,
-			&firstName, &lastName, &nickname)
+			&firstName, &lastName, &nickname, &g.MemberCount)
 		if nickname != "" {
 			g.CreatorName = nickname
 		} else {
@@ -306,6 +306,12 @@ func respondGroupMembership(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "Failed to accept request", 500)
 				return
 			}
+			// Notify the accepted user in real-time
+			import_json, _ := json.Marshal(map[string]interface{}{
+				"type":    "group_membership_update",
+				"groupId": req.GroupID,
+			})
+			hub.sendToUser(req.TargetID, import_json)
 		}
 		json.NewEncoder(w).Encode(map[string]string{"message": "Accepted"})
 	} else {
