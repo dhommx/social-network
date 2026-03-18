@@ -4,7 +4,7 @@
 
   const dispatch = createEventDispatcher();
 
-  let email = "";
+  let emailOrNickname = "";
   let password = "";
   let msg = "";
 
@@ -12,7 +12,10 @@
     try {
       const res = await api("/login", {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ emailOrNickname, password }),
       });
 
       msg = res.message;
@@ -33,7 +36,7 @@
     <h1>Sign in to Socials</h1>
 
     <div class="fields">
-      <input type="email" placeholder="Email address" bind:value={email} class="field" />
+      <input type="text" placeholder="Email or nickname" bind:value={emailOrNickname} class="field" />
       <input type="password" placeholder="Password" bind:value={password} class="field" />
     </div>
 

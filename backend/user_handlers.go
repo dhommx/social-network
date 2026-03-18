@@ -87,34 +87,65 @@ func register(w http.ResponseWriter, r *http.Request) {
 }
 
 func login(w http.ResponseWriter, r *http.Request) {
-	var c struct{ Email, Password string }
+	var c struct {
+		EmailOrNickname string `json:"emailOrNickname"`
+		Password        string `json:"password"`
+	}
+
 	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
-		http.Error(w, "Invalid input", 400)
+		http.Error(w, "Invalid input", http.StatusBadRequest)
+		return
+	}
+
+	if c.EmailOrNickname == "" || c.Password == "" {
+		http.Error(w, "Email or nickname and password are required", http.StatusBadRequest)
 		return
 	}
 
 	var userID int
 	var dbPassword string
-	row := db.QueryRow("SELECT id, password FROM users WHERE email=?", c.Email)
+
+	row := db.QueryRow(
+		"SELECT id, password FROM users WHERE email = ? OR nickname = ?",
+		c.EmailOrNickname, c.EmailOrNickname,
+	)
+
 	if err := row.Scan(&userID, &dbPassword); err != nil {
-		http.Error(w, "Invalid credentials", 401)
+		http.Error(w, "Invalid credentials", http.StatusUnauthorized)
 		return
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(dbPassword), []byte(c.Password)); err != nil {
-		http.Error(w, "Invalid credentials", 401)
+		http.Error(w, "Invalid credentials", http.StatusUnauthorized)
 		return
 	}
 
 	token := randomToken()
 	exp := time.Now().Add(24 * time.Hour)
-	_, err := db.Exec("INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)", token, userID, exp)
+
+	_, err := db.Exec("DELETE FROM sessions WHERE user_id = ?", userID)
 	if err != nil {
-		http.Error(w, "Failed to create session", 500)
+		http.Error(w, "Failed to clear old sessions", http.StatusInternalServerError)
 		return
 	}
 
-	http.SetCookie(w, &http.Cookie{Name: "session", Value: token, Path: "/", HttpOnly: true, Expires: exp})
+	_, err = db.Exec(
+		"INSERT INTO sessions(token, user_id, expires) VALUES(?, ?, ?)",
+		token, userID, exp.Format("2006-01-02 15:04:05"),
+	)
+	if err != nil {
+		http.Error(w, "Failed to create session", http.StatusInternalServerError)
+		return
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session",
+		Value:    token,
+		Path:     "/",
+		HttpOnly: true,
+		Expires:  exp,
+	})
+
 	json.NewEncoder(w).Encode(map[string]string{"message": "Logged in"})
 }
 
