@@ -47,6 +47,14 @@ func main() {
 	http.HandleFunc("/api/group-respond", respondGroupMembership)
 	http.HandleFunc("/api/group-leave", leaveGroup)
 	http.HandleFunc("/api/group-messages", getGroupMessages)
+	http.HandleFunc("/api/group-events", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" {
+			createGroupEvent(w, r)
+		} else {
+			getGroupEvents(w, r)
+		}
+	})
+	http.HandleFunc("/api/group-event-respond", respondGroupEvent)
 
 	// WebSocket
 	http.HandleFunc("/ws", wsHandler)

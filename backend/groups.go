@@ -357,6 +357,169 @@ func leaveGroup(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]string{"message": "Left group"})
 }
 
+// ==================== Group Events ====================
+
+func createGroupEvent(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		GroupID     int    `json:"groupId"`
+		Title       string `json:"title"`
+		Description string `json:"description"`
+		EventTime   string `json:"eventTime"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid input", 400)
+		return
+	}
+	if req.Title == "" || req.EventTime == "" {
+		http.Error(w, "Title and event time are required", 400)
+		return
+	}
+
+	// Must be accepted member
+	var status string
+	err := db.QueryRow(`SELECT status FROM group_members WHERE group_id = ? AND user_id = ?`, req.GroupID, userID).Scan(&status)
+	if err != nil || status != "accepted" {
+		http.Error(w, "Not a member of this group", 403)
+		return
+	}
+
+	result, err := db.Exec(`INSERT INTO group_events(group_id, creator_id, title, description, event_time) VALUES(?, ?, ?, ?, ?)`,
+		req.GroupID, userID, req.Title, req.Description, req.EventTime)
+	if err != nil {
+		http.Error(w, "Failed to create event", 500)
+		return
+	}
+	eventID, _ := result.LastInsertId()
+
+	// Notify all group members via WS
+	notif, _ := json.Marshal(map[string]interface{}{
+		"type":    "group_event",
+		"groupId": req.GroupID,
+	})
+	hub.sendToGroup(req.GroupID, notif, -1)
+
+	json.NewEncoder(w).Encode(map[string]interface{}{"message": "Event created", "eventId": eventID})
+}
+
+func getGroupEvents(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	groupIDStr := r.URL.Query().Get("groupId")
+	if groupIDStr == "" {
+		http.Error(w, "groupId required", 400)
+		return
+	}
+	groupID, _ := strconv.Atoi(groupIDStr)
+
+	// Must be accepted member
+	var status string
+	err := db.QueryRow(`SELECT status FROM group_members WHERE group_id = ? AND user_id = ?`, groupID, userID).Scan(&status)
+	if err != nil || status != "accepted" {
+		http.Error(w, "Not a member of this group", 403)
+		return
+	}
+
+	rows, err := db.Query(`
+		SELECT e.id, e.title, e.description, e.event_time, e.created_at,
+		       u.firstName, u.lastName, u.nickname,
+		       (SELECT COUNT(*) FROM event_responses WHERE event_id = e.id AND response = 'going') as going_count,
+		       (SELECT COUNT(*) FROM event_responses WHERE event_id = e.id AND response = 'not_going') as not_going_count,
+		       COALESCE((SELECT response FROM event_responses WHERE event_id = e.id AND user_id = ?), '') as my_response
+		FROM group_events e
+		JOIN users u ON e.creator_id = u.id
+		WHERE e.group_id = ?
+		ORDER BY e.event_time ASC
+	`, userID, groupID)
+	if err != nil {
+		http.Error(w, "Failed to fetch events", 500)
+		return
+	}
+	defer rows.Close()
+
+	type Event struct {
+		ID           int    `json:"id"`
+		Title        string `json:"title"`
+		Description  string `json:"description"`
+		EventTime    string `json:"eventTime"`
+		CreatedAt    string `json:"createdAt"`
+		CreatorName  string `json:"creatorName"`
+		GoingCount   int    `json:"goingCount"`
+		NotGoingCount int   `json:"notGoingCount"`
+		MyResponse   string `json:"myResponse"`
+	}
+
+	var events []Event
+	for rows.Next() {
+		var e Event
+		var firstName, lastName, nickname string
+		rows.Scan(&e.ID, &e.Title, &e.Description, &e.EventTime, &e.CreatedAt,
+			&firstName, &lastName, &nickname,
+			&e.GoingCount, &e.NotGoingCount, &e.MyResponse)
+		if nickname != "" {
+			e.CreatorName = nickname
+		} else {
+			e.CreatorName = firstName + " " + lastName
+		}
+		events = append(events, e)
+	}
+	if events == nil {
+		events = []Event{}
+	}
+	json.NewEncoder(w).Encode(events)
+}
+
+func respondGroupEvent(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		EventID  int    `json:"eventId"`
+		Response string `json:"response"` // "going" or "not_going"
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid input", 400)
+		return
+	}
+	if req.Response != "going" && req.Response != "not_going" {
+		http.Error(w, "Response must be 'going' or 'not_going'", 400)
+		return
+	}
+
+	// Must be member of the group this event belongs to
+	var groupID int
+	err := db.QueryRow(`SELECT group_id FROM group_events WHERE id = ?`, req.EventID).Scan(&groupID)
+	if err != nil {
+		http.Error(w, "Event not found", 404)
+		return
+	}
+	var status string
+	err = db.QueryRow(`SELECT status FROM group_members WHERE group_id = ? AND user_id = ?`, groupID, userID).Scan(&status)
+	if err != nil || status != "accepted" {
+		http.Error(w, "Not a member of this group", 403)
+		return
+	}
+
+	_, err = db.Exec(`INSERT INTO event_responses(event_id, user_id, response) VALUES(?, ?, ?)
+		ON CONFLICT(event_id, user_id) DO UPDATE SET response = excluded.response`,
+		req.EventID, userID, req.Response)
+	if err != nil {
+		http.Error(w, "Failed to save response", 500)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Response saved"})
+}
+
 // ==================== Group Chat Messages (REST fallback) ====================
 
 func getGroupMessages(w http.ResponseWriter, r *http.Request) {

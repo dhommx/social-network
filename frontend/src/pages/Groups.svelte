@@ -10,6 +10,7 @@
   let newTitle = "";
   let newDescription = "";
   let ws = null;
+  let destroyed = false;
 
   function connectWS() {
     ws = new WebSocket("ws://localhost:8080/ws");
@@ -19,7 +20,9 @@
         loadGroups();
       }
     };
-    ws.onclose = () => setTimeout(connectWS, 2000);
+    ws.onclose = () => {
+      if (!destroyed) setTimeout(connectWS, 2000);
+    };
   }
 
   async function loadGroups() {
@@ -86,7 +89,11 @@
   });
 
   onDestroy(() => {
-    if (ws) ws.close();
+    destroyed = true;
+    if (ws) {
+      ws.onclose = null;
+      ws.close();
+    }
   });
 </script>
 

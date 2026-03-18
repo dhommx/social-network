@@ -25,6 +25,11 @@
   let showEmoji = false;
   const emojis = ["😀","😂","😍","🥳","😎","🤔","👍","❤️","🔥","🎉","😢","😡","🙏","💪","✨","🌟","💯","🤣","😊","🥰","😋","🤩","😭","🫡","👀","💀","🗿"];
 
+  // Events
+  let events = [];
+  let showCreateEvent = false;
+  let newEvent = { title: "", description: "", eventTime: "" };
+
   async function loadGroup() {
     try {
       const data = await api(`/group-detail?id=${groupId}`);
@@ -61,6 +66,8 @@
       if (data.type === "group_message" && data.groupId === groupId) {
         messages = [...messages, data];
         scrollToBottom();
+      } else if (data.type === "group_event" && data.groupId === groupId) {
+        loadEvents();
       }
     };
 
@@ -152,9 +159,48 @@
     }
   }
 
+  async function loadEvents() {
+    try {
+      events = await api(`/group-events?groupId=${groupId}`);
+      if (!Array.isArray(events)) events = [];
+    } catch (e) {
+      events = [];
+    }
+  }
+
+  async function createEvent() {
+    if (!newEvent.title.trim() || !newEvent.eventTime) return;
+    try {
+      await api("/group-events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ groupId, ...newEvent }),
+      });
+      newEvent = { title: "", description: "", eventTime: "" };
+      showCreateEvent = false;
+      loadEvents();
+    } catch (e) {
+      alert(e.message);
+    }
+  }
+
+  async function respondEvent(eventId, response) {
+    try {
+      await api("/group-event-respond", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId, response }),
+      });
+      loadEvents();
+    } catch (e) {
+      alert(e.message);
+    }
+  }
+
   onMount(async () => {
     await loadGroup();
     await loadMessages();
+    await loadEvents();
     connectWS();
   });
 
@@ -234,6 +280,75 @@
       {/each}
     {/if}
   </div>
+
+  <!-- Events -->
+  {#if myRole === "creator" || myRole === "member"}
+    <div class="events-section">
+      <div class="events-header">
+        <h4 class="section-label">📅 Events ({events.length})</h4>
+        <button on:click={() => (showCreateEvent = !showCreateEvent)} class="btn-secondary">
+          {showCreateEvent ? "Cancel" : "+ New Event"}
+        </button>
+      </div>
+
+      {#if showCreateEvent}
+        <div class="event-form">
+          <input
+            bind:value={newEvent.title}
+            placeholder="Event title *"
+            class="event-input"
+          />
+          <textarea
+            bind:value={newEvent.description}
+            placeholder="Description (optional)"
+            class="event-textarea"
+            rows="2"
+          ></textarea>
+          <input
+            type="datetime-local"
+            bind:value={newEvent.eventTime}
+            class="event-input"
+          />
+          <button on:click={createEvent} class="btn-create-event">Create Event</button>
+        </div>
+      {/if}
+
+      {#if events.length === 0}
+        <p class="empty-small" style="margin-top: 8px;">No events yet.</p>
+      {:else}
+        <div class="events-list">
+          {#each events as evt}
+            <div class="event-card">
+              <div class="event-info">
+                <span class="event-title">{evt.title}</span>
+                <span class="event-time">🕐 {new Date(evt.eventTime).toLocaleString()}</span>
+                {#if evt.description}
+                  <span class="event-desc">{evt.description}</span>
+                {/if}
+                <span class="event-by">by {evt.creatorName}</span>
+              </div>
+              <div class="event-actions">
+                <button
+                  on:click={() => respondEvent(evt.id, "going")}
+                  class="btn-rsvp"
+                  class:active={evt.myResponse === "going"}
+                >
+                  ✅ Going ({evt.goingCount})
+                </button>
+                <button
+                  on:click={() => respondEvent(evt.id, "not_going")}
+                  class="btn-rsvp btn-rsvp-no"
+                  class:active={evt.myResponse === "not_going"}
+                >
+                  ❌ Not Going ({evt.notGoingCount})
+                </button>
+              </div>
+            </div>
+          {/each}
+        </div>
+      {/if}
+    </div>
+  {/if}
 
   <!-- Chat -->
   {#if myRole === "creator" || myRole === "member"}
@@ -548,6 +663,145 @@
     width: auto;
   }
   .btn-decline:hover { border-color: #f4212e; color: #f4212e; transform: none; }
+
+  /* ---- Events ---- */
+  .events-section {
+    background: white;
+    border: 1px solid #e7ecf0;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .events-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .events-header .section-label { margin: 0; }
+
+  .event-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding: 14px;
+    background: #f7f9fa;
+    border-radius: 12px;
+    border: 1px solid #e7ecf0;
+  }
+
+  .event-input {
+    padding: 9px 14px;
+    border: 1.5px solid #e7ecf0;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    background: white;
+    color: #0f1419;
+  }
+  .event-input:focus { outline: none; border-color: #1d9bf0; }
+
+  .event-textarea {
+    padding: 9px 14px;
+    border: 1.5px solid #e7ecf0;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    background: white;
+    color: #0f1419;
+    resize: vertical;
+  }
+  .event-textarea:focus { outline: none; border-color: #1d9bf0; }
+
+  .btn-create-event {
+    padding: 9px 20px;
+    background: #1d9bf0;
+    color: white;
+    border: none;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    align-self: flex-start;
+    width: auto;
+  }
+  .btn-create-event:hover { background: #1a8cd8; transform: none; }
+
+  .events-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .event-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    background: #f7f9fa;
+    border: 1px solid #e7ecf0;
+    border-radius: 12px;
+    flex-wrap: wrap;
+  }
+
+  .event-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+  }
+
+  .event-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f1419;
+  }
+
+  .event-time {
+    font-size: 13px;
+    color: #1d9bf0;
+    font-weight: 500;
+  }
+
+  .event-desc {
+    font-size: 13px;
+    color: #536471;
+  }
+
+  .event-by {
+    font-size: 12px;
+    color: #aab8c2;
+  }
+
+  .event-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .btn-rsvp {
+    padding: 6px 14px;
+    border: 1.5px solid #e7ecf0;
+    background: white;
+    color: #536471;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    width: auto;
+    transition: all 0.15s;
+  }
+  .btn-rsvp:hover { border-color: #00ba7c; color: #00ba7c; transform: none; }
+  .btn-rsvp.active { background: #e6f9f2; border-color: #00ba7c; color: #00ba7c; }
+
+  .btn-rsvp-no:hover { border-color: #f4212e; color: #f4212e; transform: none; }
+  .btn-rsvp-no.active { background: #fde8e8; border-color: #f4212e; color: #f4212e; }
 
   /* ---- Chat ---- */
   .chat-section {
