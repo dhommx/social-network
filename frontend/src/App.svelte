@@ -9,6 +9,7 @@
   import Users from "./pages/users.svelte";
   import Groups from "./pages/Groups.svelte";
   import GroupDetail from "./pages/GroupDetail.svelte";
+  import Chat from "./pages/Chat.svelte";
 
   let page = "register";
   let user = null;
@@ -68,6 +69,12 @@
             </svg>
             <span class="nav-label">Groups</span>
           </button>
+          <button class="nav-btn" class:active={page === "chat"} on:click={() => handlePageChange("chat")}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+            </svg>
+            <span class="nav-label">Chat</span>
+          </button>
           <button class="nav-btn" class:active={page === "profile" || page === "edit-profile"} on:click={handleToProfile}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
               <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
@@ -81,7 +88,7 @@
     </header>
   {/if}
 
-  <main class="content" class:auth={page === "login" || page === "register"}>
+  <main class="content" class:auth={page === "login" || page === "register"} class:fullwidth={page === "chat"}>
     {#if page === "login"}
       <Login on:login={handleLogin} on:switchToRegister={switchToRegister} />
     {:else if page === "register"}
@@ -98,6 +105,8 @@
       <Groups on:back={handleToFeed} on:openGroup={(e) => { activeGroupId = e.detail; page = "group-detail"; }} />
     {:else if page === "group-detail"}
       <GroupDetail groupId={activeGroupId} on:back={() => { page = "groups"; activeGroupId = null; }} />
+    {:else if page === "chat"}
+      <Chat />
     {:else}
       <p>Unknown page</p>
     {/if}
@@ -206,9 +215,14 @@
 
   /* ---- Content ---- */
   .content {
-    max-width: 620px;
+    max-width: 700px;
     margin: 0 auto;
     padding: 72px 16px 40px;
+  }
+
+  .content.fullwidth {
+    max-width: 100%;
+    padding: 64px 0 0;
   }
 
   .content.auth {

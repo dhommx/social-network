@@ -56,6 +56,10 @@ func main() {
 	})
 	http.HandleFunc("/api/group-event-respond", respondGroupEvent)
 
+	// Direct Messages
+	http.HandleFunc("/api/dm-conversations", getDMConversations)
+	http.HandleFunc("/api/dm-messages", getDMMessages)
+
 	// WebSocket
 	http.HandleFunc("/ws", wsHandler)
 

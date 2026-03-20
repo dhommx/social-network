@@ -84,9 +84,10 @@ func (h *Hub) sendToGroup(groupID int, msg []byte, excludeUserID int) {
 // ==================== WebSocket Handler ====================
 
 type WSMessage struct {
-	Type    string `json:"type"` // "group_message", "typing", etc.
-	GroupID int    `json:"groupId"`
-	Content string `json:"content"`
+	Type       string `json:"type"` // "group_message", "direct_message"
+	GroupID    int    `json:"groupId"`
+	ReceiverID int    `json:"receiverId"`
+	Content    string `json:"content"`
 }
 
 func wsHandler(w http.ResponseWriter, r *http.Request) {
@@ -142,6 +143,8 @@ func wsHandler(w http.ResponseWriter, r *http.Request) {
 		switch wsMsg.Type {
 		case "group_message":
 			handleGroupMessage(userID, wsMsg)
+		case "direct_message":
+			handleDirectMessage(userID, wsMsg)
 		}
 	}
 }
@@ -189,4 +192,47 @@ func handleGroupMessage(userID int, msg WSMessage) {
 	})
 
 	hub.sendToGroup(msg.GroupID, broadcast, -1) // send to ALL including sender
+}
+
+func handleDirectMessage(userID int, msg WSMessage) {
+	if msg.Content == "" || msg.ReceiverID == 0 {
+		return
+	}
+
+	// Check permission
+	if !canDM(userID, msg.ReceiverID) {
+		return
+	}
+
+	// Save to DB
+	result, err := db.Exec(`INSERT INTO direct_messages(sender_id, receiver_id, content) VALUES(?, ?, ?)`,
+		userID, msg.ReceiverID, msg.Content)
+	if err != nil {
+		return
+	}
+	msgID, _ := result.LastInsertId()
+
+	// Get sender info
+	var firstName, lastName, nickname, avatar string
+	db.QueryRow(`SELECT firstName, lastName, nickname, avatar FROM users WHERE id = ?`, userID).
+		Scan(&firstName, &lastName, &nickname, &avatar)
+	name := firstName + " " + lastName
+	if nickname != "" {
+		name = nickname
+	}
+
+	payload, _ := json.Marshal(map[string]interface{}{
+		"type":       "direct_message",
+		"id":         msgID,
+		"senderId":   userID,
+		"receiverId": msg.ReceiverID,
+		"senderName": name,
+		"avatar":     avatar,
+		"content":    msg.Content,
+		"createdAt":  time.Now().Format("2006-01-02 15:04:05"),
+	})
+
+	// Send to both sender and receiver
+	hub.sendToUser(userID, payload)
+	hub.sendToUser(msg.ReceiverID, payload)
 }
