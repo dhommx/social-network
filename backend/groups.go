@@ -223,6 +223,13 @@ func requestJoinGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Notify group creator
+	var creatorID int
+	var groupTitle, actorName string
+	db.QueryRow(`SELECT creator_id, title FROM groups_ WHERE id = ?`, req.GroupID).Scan(&creatorID, &groupTitle)
+	db.QueryRow(`SELECT COALESCE(NULLIF(nickname,''), firstName || ' ' || lastName) FROM users WHERE id = ?`, userID).Scan(&actorName)
+	createNotif(creatorID, userID, "group_join_request", actorName+" wants to join "+groupTitle, req.GroupID)
+
 	json.NewEncoder(w).Encode(map[string]string{"message": "Join request sent"})
 }
 
@@ -264,6 +271,12 @@ func inviteToGroup(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to invite", 500)
 		return
 	}
+
+	// Notify invited user
+	var groupTitle2, inviterName string
+	db.QueryRow(`SELECT title FROM groups_ WHERE id = ?`, req.GroupID).Scan(&groupTitle2)
+	db.QueryRow(`SELECT COALESCE(NULLIF(nickname,''), firstName || ' ' || lastName) FROM users WHERE id = ?`, userID).Scan(&inviterName)
+	createNotif(req.TargetID, userID, "group_invite", inviterName+" invited you to join "+groupTitle2, req.GroupID)
 
 	json.NewEncoder(w).Encode(map[string]string{"message": "Invitation sent"})
 }
@@ -397,12 +410,26 @@ func createGroupEvent(w http.ResponseWriter, r *http.Request) {
 	}
 	eventID, _ := result.LastInsertId()
 
-	// Notify all group members via WS
-	notif, _ := json.Marshal(map[string]interface{}{
+	// Notify all group members via WS (for live event refresh)
+	wsNotif, _ := json.Marshal(map[string]interface{}{
 		"type":    "group_event",
 		"groupId": req.GroupID,
 	})
-	hub.sendToGroup(req.GroupID, notif, -1)
+	hub.sendToGroup(req.GroupID, wsNotif, -1)
+
+	// Persist notification for each member (except creator)
+	var groupTitle3, creatorName string
+	db.QueryRow(`SELECT title FROM groups_ WHERE id = ?`, req.GroupID).Scan(&groupTitle3)
+	db.QueryRow(`SELECT COALESCE(NULLIF(nickname,''), firstName || ' ' || lastName) FROM users WHERE id = ?`, userID).Scan(&creatorName)
+	memberRows, _ := db.Query(`SELECT user_id FROM group_members WHERE group_id = ? AND status = 'accepted' AND user_id != ?`, req.GroupID, userID)
+	if memberRows != nil {
+		defer memberRows.Close()
+		for memberRows.Next() {
+			var mid int
+			memberRows.Scan(&mid)
+			createNotif(mid, userID, "group_event", "New event in "+groupTitle3+": "+req.Title, int(eventID))
+		}
+	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{"message": "Event created", "eventId": eventID})
 }

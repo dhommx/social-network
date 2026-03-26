@@ -56,6 +56,10 @@ func main() {
 	})
 	http.HandleFunc("/api/group-event-respond", respondGroupEvent)
 
+	// Notifications
+	http.HandleFunc("/api/notifications", getNotifications)
+	http.HandleFunc("/api/notifications/read", markNotifsRead)
+
 	// Direct Messages
 	http.HandleFunc("/api/dm-conversations", getDMConversations)
 	http.HandleFunc("/api/dm-messages", getDMMessages)

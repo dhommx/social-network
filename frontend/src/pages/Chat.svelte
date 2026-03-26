@@ -1,6 +1,7 @@
 <script>
   import { onMount, onDestroy } from "svelte";
   import { api } from "../api";
+  import { onWS, sendWS } from "../ws.js";
 
   const EMOJIS = ["😀","😂","😍","🥰","😎","😭","😅","🤔","😱","🥳","❤️","👍","🔥","✨","🎉","😢","😡","🤣","😊","💪"];
 
@@ -9,27 +10,15 @@
   let messages = [];
   let newMessage = "";
   let showEmojiPicker = false;
-  let ws = null;
-  let destroyed = false;
   let messagesEnd;
   let currentUserId = null;
+  let unsubWS;
 
   onMount(async () => {
     const me = await api("/me").catch(() => null);
     if (me) currentUserId = me.id;
     await loadConversations();
-    connectWS();
-  });
-
-  onDestroy(() => {
-    destroyed = true;
-    if (ws) { ws.onclose = null; ws.close(); }
-  });
-
-  function connectWS() {
-    ws = new WebSocket("ws://localhost:8080/ws");
-    ws.onmessage = (e) => {
-      const data = JSON.parse(e.data);
+    unsubWS = onWS("chat", (data) => {
       if (data.type === "direct_message") {
         if (selectedUser && (data.senderId === selectedUser.userId || data.receiverId === selectedUser.userId)) {
           messages = [...messages, data];
@@ -37,9 +26,10 @@
         }
         loadConversations();
       }
-    };
-    ws.onclose = () => { if (!destroyed) setTimeout(connectWS, 2000); };
-  }
+    });
+  });
+
+  onDestroy(() => { if (unsubWS) unsubWS(); });
 
   async function loadConversations() {
     const res = await api("/dm-conversations").catch(() => []);
@@ -55,10 +45,9 @@
   }
 
   function sendMessage() {
-    if (!newMessage.trim() || !ws || ws.readyState !== WebSocket.OPEN || !selectedUser) return;
-    ws.send(JSON.stringify({ type: "direct_message", receiverId: selectedUser.userId, content: newMessage }));
-    newMessage = "";
-    showEmojiPicker = false;
+    if (!newMessage.trim() || !selectedUser) return;
+    const sent = sendWS({ type: "direct_message", receiverId: selectedUser.userId, content: newMessage });
+    if (sent) { newMessage = ""; showEmojiPicker = false; }
   }
 
   function handleKeydown(e) {

@@ -1,6 +1,7 @@
 <script>
-  import { onMount } from "svelte";
+  import { onMount, onDestroy } from "svelte";
   import { api } from "./api";
+  import { initWS, destroyWS, onWS } from "./ws.js";
   import Login from "./pages/Login.svelte";
   import Register from "./pages/Register.svelte";
   import Profile from "./pages/Profile.svelte";
@@ -15,16 +16,63 @@
   let user = null;
   let activeGroupId = null;
 
+  // Notifications
+  let notifications = [];
+  let showNotifs = false;
+
+  $: unreadCount = notifications.filter(n => !n.isRead).length;
+
   onMount(async () => {
     try {
       user = await api("/me");
       page = "feed";
+      loadNotifications();
+      startWS();
     } catch (err) {
       page = "login";
     }
   });
 
-  function handleLogin() { page = "feed"; }
+  onDestroy(() => destroyWS());
+
+  function startWS() {
+    initWS();
+    onWS("app-notifs", (data) => {
+      if (data.type === "notification") {
+        notifications = [{ ...data, isRead: false }, ...notifications];
+      }
+    });
+  }
+
+  async function loadNotifications() {
+    try {
+      notifications = await api("/notifications");
+    } catch {}
+  }
+
+  async function toggleNotifs() {
+    showNotifs = !showNotifs;
+    if (showNotifs && unreadCount > 0) {
+      await api("/notifications/read", { method: "POST" });
+      notifications = notifications.map(n => ({ ...n, isRead: true }));
+    }
+  }
+
+  function closeNotifs(e) {
+    if (showNotifs && !e.target.closest(".notif-wrapper")) {
+      showNotifs = false;
+    }
+  }
+
+  function notifIcon(type) {
+    if (type === "follow_request") return "👤";
+    if (type === "group_invite") return "✉️";
+    if (type === "group_join_request") return "🚪";
+    if (type === "group_event") return "📅";
+    return "🔔";
+  }
+
+  function handleLogin() { page = "feed"; loadNotifications(); startWS(); }
   function handleRegister() { page = "login"; }
   function switchToLogin() { page = "login"; }
   function switchToRegister() { page = "register"; }
@@ -34,12 +82,10 @@
   function handlePageChange(target) { page = target; }
 
   async function handleLogout() {
-    try {
-      await api("/logout");
-    } catch (err) {
-      console.error("Logout error:", err);
-    }
+    destroyWS();
+    try { await api("/logout"); } catch {}
     user = null;
+    notifications = [];
     page = "login";
   }
 </script>
@@ -83,6 +129,41 @@
           </button>
         </nav>
 
+        <div class="notif-wrapper">
+          <button class="notif-btn" on:click={toggleNotifs} aria-label="Notifications">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+              <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 002 2zm6-6V11c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 00-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
+            </svg>
+            {#if unreadCount > 0}
+              <span class="badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
+            {/if}
+          </button>
+
+          {#if showNotifs}
+            <div class="notif-dropdown">
+              <div class="notif-header">
+                <span>Notifications</span>
+                {#if unreadCount === 0}<span class="all-read">All caught up ✓</span>{/if}
+              </div>
+              <div class="notif-list">
+                {#if notifications.length === 0}
+                  <div class="notif-empty">No notifications yet</div>
+                {:else}
+                  {#each notifications as n}
+                    <div class="notif-item" class:unread={!n.isRead}>
+                      <span class="notif-icon">{notifIcon(n.notifType || n.type)}</span>
+                      <div class="notif-body">
+                        <p class="notif-msg">{n.message}</p>
+                        <span class="notif-time">{n.createdAt}</span>
+                      </div>
+                    </div>
+                  {/each}
+                {/if}
+              </div>
+            </div>
+          {/if}
+        </div>
+
         <button on:click={handleLogout} class="signout-btn">Sign out</button>
       </div>
     </header>
@@ -112,6 +193,8 @@
     {/if}
   </main>
 </div>
+
+<svelte:window on:click={closeNotifs} />
 
 <style>
   :global(body) {
@@ -212,6 +295,109 @@
     background: #e8f5fd;
     transform: none;
   }
+
+  /* ---- Notifications ---- */
+  .notif-wrapper {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .notif-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: none;
+    background: none;
+    color: #536471;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .notif-btn:hover { background: #e8f5fd; color: #1d9bf0; }
+
+  .badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: #e0245e;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 3px;
+    line-height: 1;
+  }
+
+  .notif-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 340px;
+    background: #fff;
+    border: 1px solid #e7ecf0;
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    z-index: 200;
+    overflow: hidden;
+  }
+
+  .notif-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 10px;
+    font-weight: 700;
+    font-size: 16px;
+    border-bottom: 1px solid #f0f3f5;
+  }
+
+  .all-read { font-size: 12px; color: #00ba7c; font-weight: 500; }
+
+  .notif-list { max-height: 380px; overflow-y: auto; }
+
+  .notif-empty {
+    padding: 28px 16px;
+    text-align: center;
+    color: #8899a6;
+    font-size: 14px;
+  }
+
+  .notif-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #f7f9fa;
+    transition: background 0.1s;
+    cursor: default;
+  }
+
+  .notif-item:last-child { border-bottom: none; }
+  .notif-item:hover { background: #f7f9fa; }
+  .notif-item.unread { background: #edf7ff; }
+  .notif-item.unread:hover { background: #dff0ff; }
+
+  .notif-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+
+  .notif-body { flex: 1; min-width: 0; }
+
+  .notif-msg {
+    margin: 0 0 3px;
+    font-size: 14px;
+    color: #0f1419;
+    line-height: 1.4;
+  }
+
+  .notif-time { font-size: 12px; color: #8899a6; }
 
   /* ---- Content ---- */
   .content {

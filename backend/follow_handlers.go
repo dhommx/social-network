@@ -65,6 +65,10 @@ func followUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var actorName string
+	db.QueryRow(`SELECT COALESCE(NULLIF(nickname,''), firstName || ' ' || lastName) FROM users WHERE id = ?`, userID).Scan(&actorName)
+	createNotif(targetID, userID, "follow_request", actorName+" sent you a follow request", userID)
+
 	json.NewEncoder(w).Encode(map[string]interface{}{"message": "Follow request sent", "isFollowing": false, "isRequested": true})
 }
 
