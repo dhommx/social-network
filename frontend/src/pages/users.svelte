@@ -19,6 +19,10 @@
     }
   }
 
+  function handleViewProfile(userId) {
+    dispatch("viewProfile", userId);
+  }
+
   onMount(load);
 </script>
 
@@ -30,7 +34,7 @@
 
   <div class="users-list">
     {#each users as u}
-      <div class="user-card">
+      <div class="user-card" on:click={() => handleViewProfile(u.id)}>
         <div class="user-avatar">
           {#if u.avatar}
             <img src={`http://localhost:8080/${u.avatar}`} alt={u.firstName} />
@@ -46,7 +50,7 @@
             <span class="user-handle">@{u.nickname}</span>
           {/if}
         </div>
-        <div class="user-action">
+        <div class="user-action" on:click|stopPropagation>
           <Followbutton targetId={u.id} />
         </div>
       </div>
@@ -98,6 +102,7 @@
     padding: 14px 16px;
     margin-bottom: 10px;
     transition: box-shadow 0.15s;
+    cursor: pointer;
   }
 
   .user-card:hover {

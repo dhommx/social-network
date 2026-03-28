@@ -11,10 +11,12 @@
   import Groups from "./pages/Groups.svelte";
   import GroupDetail from "./pages/GroupDetail.svelte";
   import Chat from "./pages/Chat.svelte";
+  import OtherProfile from "./pages/OtherProfile.svelte";
 
   let page = "register";
   let user = null;
   let activeGroupId = null;
+  let viewingUserId = null;
 
   // Notifications
   let notifications = [];
@@ -80,6 +82,16 @@
   function handleToEditProfile() { page = "edit-profile"; }
   function handleToFeed() { page = "feed"; }
   function handlePageChange(target) { page = target; }
+
+  function handleViewProfile(userId) {
+    viewingUserId = userId;
+    page = "other-profile";
+  }
+
+  function handleBackFromProfile() {
+    viewingUserId = null;
+    page = "users";
+  }
 
   async function handleLogout() {
     destroyWS();
@@ -181,7 +193,9 @@
     {:else if page === "feed"}
       <Feed on:toProfile={handleToProfile} />
     {:else if page === "users"}
-      <Users on:back={handleToFeed} on:logout={() => page = "login"} />
+      <Users on:back={handleToFeed} on:viewProfile={(e) => handleViewProfile(e.detail)} on:logout={() => page = "login"} />
+    {:else if page === "other-profile"}
+      <OtherProfile userId={viewingUserId} on:back={handleBackFromProfile} />
     {:else if page === "groups"}
       <Groups on:back={handleToFeed} on:openGroup={(e) => { activeGroupId = e.detail; page = "group-detail"; }} />
     {:else if page === "group-detail"}
