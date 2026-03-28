@@ -2,6 +2,7 @@
   import { api } from "../api";
   import { onMount, onDestroy } from "svelte";
   import { createEventDispatcher } from "svelte";
+  import { sendWS, onWS } from "../ws.js";
 
   const dispatch = createEventDispatcher();
 
@@ -13,8 +14,8 @@
   let userId = 0;
   let messages = [];
   let newMessage = "";
-  let ws = null;
   let chatBox;
+  let unsubWS;
 
   // Invite
   let showInvite = false;
@@ -54,43 +55,16 @@
     }
   }
 
-  function connectWS() {
-    ws = new WebSocket("ws://localhost:8080/ws");
-
-    ws.onopen = () => {
-      console.log("WebSocket connected");
-    };
-
-    ws.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      if (data.type === "group_message" && data.groupId === groupId) {
-        messages = [...messages, data];
-        scrollToBottom();
-      } else if (data.type === "group_event" && data.groupId === groupId) {
-        loadEvents();
-      }
-    };
-
-    ws.onclose = () => {
-      console.log("WebSocket disconnected, reconnecting...");
-      setTimeout(connectWS, 2000);
-    };
-
-    ws.onerror = (err) => {
-      console.error("WebSocket error:", err);
-    };
-  }
-
   function sendMessage() {
-    if (!newMessage.trim() || !ws || ws.readyState !== WebSocket.OPEN) return;
+    if (!newMessage.trim()) return;
 
-    ws.send(JSON.stringify({
+    const sent = sendWS({
       type: "group_message",
       groupId: groupId,
       content: newMessage,
-    }));
+    });
 
-    newMessage = "";
+    if (sent) newMessage = "";
   }
 
   function addEmoji(emoji) {
@@ -201,11 +175,18 @@
     await loadGroup();
     await loadMessages();
     await loadEvents();
-    connectWS();
+    unsubWS = onWS("group", (data) => {
+      if (data.type === "group_message" && data.groupId === groupId) {
+        messages = [...messages, data];
+        scrollToBottom();
+      } else if (data.type === "group_event" && data.groupId === groupId) {
+        loadEvents();
+      }
+    });
   });
 
   onDestroy(() => {
-    if (ws) ws.close();
+    if (unsubWS) unsubWS();
   });
 </script>
 
