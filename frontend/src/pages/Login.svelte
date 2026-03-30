@@ -7,8 +7,16 @@
   let emailOrNickname = "";
   let password = "";
   let msg = "";
+  let isSubmitting = false;
 
   async function login() {
+    if (!emailOrNickname.trim() || !password.trim()) {
+      msg = "Enter your account and password.";
+      return;
+    }
+
+    isSubmitting = true;
+    msg = "";
     try {
       const res = await api("/login", {
         method: "POST",
@@ -22,6 +30,8 @@
       dispatch('login');
     } catch (e) {
       msg = e.message;
+    } finally {
+      isSubmitting = false;
     }
   }
 
@@ -31,141 +41,236 @@
 </script>
 
 <div class="auth-wrap">
-  <div class="auth-card">
-    <div class="logo">✦</div>
-    <h1>Sign in to Socials</h1>
+  <section class="auth-shell">
+    <aside class="auth-brand-panel">
+      <p class="eyebrow">Welcome back</p>
+      <h1>Social Network</h1>
+      <p class="brand-copy">Sign in to your account to access your feed, groups, and messages.</p>
+      <div class="brand-quote">
+        "Stay connected with your community."
+      </div>
+    </aside>
 
-    <div class="fields">
-      <input type="text" placeholder="Email or nickname" bind:value={emailOrNickname} class="field" />
-      <input type="password" placeholder="Password" bind:value={password} class="field" />
+    <div class="auth-card">
+      <div class="logo">✦</div>
+      <h2>Login</h2>
+
+      <form class="fields" on:submit|preventDefault={login}>
+        <input type="text" placeholder="Email or username" bind:value={emailOrNickname} class="field" autocomplete="username" />
+        <input type="password" placeholder="Password" bind:value={password} class="field" autocomplete="current-password" />
+        <button type="submit" class="btn-primary" disabled={isSubmitting}>
+          {isSubmitting ? "Signing in..." : "Sign in"}
+        </button>
+      </form>
+
+      {#if msg}
+        <p class="msg" role="status" aria-live="polite">{msg}</p>
+      {/if}
+
+      <div class="divider">Don't have an account?</div>
+
+      <button type="button" on:click={switchToRegister} class="btn-outline">Create account</button>
     </div>
-
-    <button on:click={login} class="btn-primary">Sign In</button>
-
-    {#if msg}
-      <p class="msg">{msg}</p>
-    {/if}
-
-    <div class="divider">New to Socials?</div>
-
-    <button on:click={switchToRegister} class="btn-outline">Create account</button>
-  </div>
+  </section>
 </div>
 
 <style>
   .auth-wrap {
     width: 100%;
+    min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: 24px;
+  }
+
+  .auth-shell {
+    width: min(1120px, 100%);
+    display: grid;
+    grid-template-columns: 1fr 0.95fr;
+    gap: 20px;
+    align-items: stretch;
+  }
+
+  .auth-brand-panel,
+  .auth-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
+    box-shadow: var(--shadow-lg);
+  }
+
+  .auth-brand-panel {
+    padding: 44px 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .eyebrow {
+    margin: 0;
+    color: #7ca1bc;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .auth-brand-panel h1 {
+    font-size: clamp(2.2rem, 3.1vw, 3.6rem);
+    line-height: 0.95;
+    text-transform: uppercase;
+    color: #ebf5ff;
+  }
+
+  .brand-copy {
+    margin: 0;
+    color: var(--muted);
+    max-width: 42ch;
+    font-size: 14px;
+  }
+
+  .brand-quote {
+    border-left: 2px solid rgba(32, 227, 210, 0.5);
+    padding-left: 12px;
+    color: #b7cee2;
+    font-size: 13px;
+    font-style: italic;
+    max-width: 40ch;
   }
 
   .auth-card {
-    background: white;
-    border: 1px solid #e7ecf0;
-    border-radius: 16px;
-    padding: 48px 40px 36px;
+    padding: 36px 34px;
     width: 100%;
-    max-width: 400px;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+    max-width: 500px;
+    min-width: 380px;
+    justify-self: stretch;
   }
 
   .logo {
-    font-size: 2.8rem;
-    text-align: center;
-    margin-bottom: 18px;
-    color: #1d9bf0;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid rgba(32, 227, 210, 0.5);
+    color: var(--primary);
+    background: rgba(32, 227, 210, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    text-shadow: 0 0 10px rgba(32, 227, 210, 0.45);
   }
 
-  h1 {
-    margin: 0 0 28px 0;
-    font-size: 1.6rem;
-    font-weight: 800;
-    color: #0f1419;
-    text-align: center;
+  h2 {
+    margin: 0 0 18px 0;
+    font-size: 2.05rem;
+    color: #ecf6ff;
+    text-transform: uppercase;
   }
 
   .fields {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     margin-bottom: 20px;
   }
 
+  .fields :global(button) {
+    margin-top: 4px;
+  }
+
   .field {
-    width: 100%;
-    padding: 14px 16px;
-    border: 1.5px solid #e7ecf0;
-    border-radius: 8px;
-    font-size: 16px;
-    font-family: inherit;
-    color: #0f1419;
-    background: #f7f9fa;
-    transition: all 0.2s;
-    box-sizing: border-box;
-    margin: 0;
+    background: #0a121d;
+    border: 1.5px solid #20364d;
+    color: #dbedff;
+    font-size: 15px;
+    padding: 13px 14px;
   }
 
   .field:focus {
-    outline: none;
-    border-color: #1d9bf0;
-    background: white;
-    box-shadow: 0 0 0 3px rgba(29, 155, 240, 0.1);
+    border-color: var(--primary);
   }
 
   .btn-primary {
     width: 100%;
-    padding: 14px;
-    background: #1d9bf0;
-    color: white;
+    padding: 13px;
+    background: linear-gradient(90deg, var(--primary-strong), var(--primary));
+    color: #032423;
     border: none;
     border-radius: 999px;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    transition: transform 0.2s, box-shadow 0.2s;
     margin-bottom: 16px;
   }
 
   .btn-primary:hover {
-    background: #1a8cd8;
+    transform: translateY(-1px);
+    box-shadow: 0 0 18px var(--primary-glow);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
     transform: none;
+    box-shadow: none;
   }
 
   .divider {
     text-align: center;
-    color: #536471;
-    font-size: 14px;
+    color: #86a1bc;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
     margin: 8px 0 16px;
   }
 
   .btn-outline {
     width: 100%;
-    padding: 14px;
-    background: none;
-    color: #1d9bf0;
-    border: 1.5px solid #1d9bf0;
+    padding: 13px;
+    background: rgba(32, 227, 210, 0.08);
+    color: var(--primary);
+    border: 1.5px solid rgba(32, 227, 210, 0.4);
     border-radius: 999px;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 700;
-    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
     transition: background 0.2s;
   }
 
   .btn-outline:hover {
-    background: #e8f5fd;
-    transform: none;
+    background: rgba(32, 227, 210, 0.16);
   }
 
   .msg {
     padding: 10px 14px;
-    background: #fde8e8;
-    color: #c0392b;
+    background: rgba(255, 95, 103, 0.14);
+    border: 1px solid rgba(255, 95, 103, 0.4);
+    color: #ffb5ba;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
-    text-align: center;
     margin: 0 0 16px 0;
+  }
+
+  @media (max-width: 900px) {
+    .auth-shell {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .auth-brand-panel {
+      padding: 30px 24px;
+    }
+
+    .auth-card {
+      justify-self: stretch;
+      max-width: none;
+      min-width: 0;
+      padding: 24px 20px;
+    }
   }
 </style>

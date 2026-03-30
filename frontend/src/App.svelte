@@ -213,10 +213,10 @@
 <style>
   :global(body) {
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: #f7f9fa;
+    font-family: 'Sora', 'Segoe UI', sans-serif;
+    background: var(--bg);
     min-height: 100vh;
-    color: #0f1419;
+    color: var(--text);
   }
 
   .app {
@@ -230,84 +230,92 @@
     left: 0;
     right: 0;
     z-index: 100;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid #e7ecf0;
-    height: 56px;
+    background: rgba(7, 12, 20, 0.78);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(27, 47, 68, 0.95);
+    height: 64px;
   }
 
   .topbar-inner {
-    max-width: 900px;
+    max-width: 1300px;
     margin: 0 auto;
-    padding: 0 20px;
+    padding: 0 18px;
     height: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
   }
 
   .brand {
-    font-size: 1.35rem;
-    font-weight: 800;
-    color: #1d9bf0;
-    letter-spacing: -0.5px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.42rem;
+    font-weight: 700;
+    color: var(--primary);
+    letter-spacing: 0.04em;
     white-space: nowrap;
     flex-shrink: 0;
+    text-transform: uppercase;
+    text-shadow: 0 0 18px rgba(32, 227, 210, 0.24);
   }
 
   .topnav {
     display: flex;
-    gap: 2px;
+    gap: 4px;
     flex: 1;
     justify-content: center;
+    min-width: 0;
   }
 
   .nav-btn {
     display: flex;
     align-items: center;
-    gap: 7px;
-    padding: 8px 16px;
+    gap: 6px;
+    padding: 8px 14px;
     background: none;
     border: none;
+    border: 1px solid transparent;
     border-radius: 999px;
-    font-size: 15px;
-    font-weight: 500;
-    color: #536471;
+    font-size: 14px;
+    font-weight: 600;
+    color: #8ea7c0;
     cursor: pointer;
-    transition: background 0.15s, color 0.15s;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
     width: auto;
+    white-space: nowrap;
   }
 
   .nav-btn:hover {
-    background: #e8f5fd;
-    color: #1d9bf0;
-    transform: none;
+    background: rgba(32, 227, 210, 0.08);
+    border-color: rgba(32, 227, 210, 0.28);
+    color: var(--primary);
   }
 
   .nav-btn.active {
-    color: #1d9bf0;
+    color: var(--primary);
     font-weight: 700;
+    background: rgba(32, 227, 210, 0.11);
+    border-color: rgba(32, 227, 210, 0.4);
   }
 
   .signout-btn {
-    padding: 7px 18px;
-    border: 1.5px solid #1d9bf0;
-    background: none;
-    color: #1d9bf0;
+    padding: 8px 16px;
+    border: 1.5px solid rgba(255, 95, 103, 0.6);
+    background: rgba(12, 19, 30, 0.95);
+    color: #ff9ea3;
     border-radius: 999px;
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
     white-space: nowrap;
     flex-shrink: 0;
     width: auto;
   }
 
   .signout-btn:hover {
-    background: #e8f5fd;
-    transform: none;
+    background: rgba(255, 95, 103, 0.12);
+    color: #ffd5d8;
   }
 
   /* ---- Notifications ---- */
@@ -325,19 +333,19 @@
     height: 38px;
     border: none;
     background: none;
-    color: #536471;
+    color: #8ea7c0;
     border-radius: 50%;
     cursor: pointer;
     transition: background 0.15s, color 0.15s;
   }
 
-  .notif-btn:hover { background: #e8f5fd; color: #1d9bf0; }
+  .notif-btn:hover { background: rgba(32, 227, 210, 0.1); color: var(--primary); }
 
   .badge {
     position: absolute;
     top: 2px;
     right: 2px;
-    background: #e0245e;
+    background: var(--danger);
     color: #fff;
     font-size: 10px;
     font-weight: 700;
@@ -356,10 +364,10 @@
     top: calc(100% + 8px);
     right: 0;
     width: 340px;
-    background: #fff;
-    border: 1px solid #e7ecf0;
-    border-radius: 16px;
-    box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    background: rgba(10, 16, 25, 0.98);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
     z-index: 200;
     overflow: hidden;
   }
@@ -371,17 +379,17 @@
     padding: 14px 16px 10px;
     font-weight: 700;
     font-size: 16px;
-    border-bottom: 1px solid #f0f3f5;
+    border-bottom: 1px solid #1a2a3a;
   }
 
-  .all-read { font-size: 12px; color: #00ba7c; font-weight: 500; }
+  .all-read { font-size: 12px; color: var(--primary); font-weight: 600; }
 
   .notif-list { max-height: 380px; overflow-y: auto; }
 
   .notif-empty {
     padding: 28px 16px;
     text-align: center;
-    color: #8899a6;
+    color: var(--muted);
     font-size: 14px;
   }
 
@@ -390,15 +398,15 @@
     align-items: flex-start;
     gap: 12px;
     padding: 12px 16px;
-    border-bottom: 1px solid #f7f9fa;
+    border-bottom: 1px solid #142434;
     transition: background 0.1s;
     cursor: default;
   }
 
   .notif-item:last-child { border-bottom: none; }
-  .notif-item:hover { background: #f7f9fa; }
-  .notif-item.unread { background: #edf7ff; }
-  .notif-item.unread:hover { background: #dff0ff; }
+  .notif-item:hover { background: rgba(14, 28, 43, 0.9); }
+  .notif-item.unread { background: rgba(20, 44, 60, 0.5); }
+  .notif-item.unread:hover { background: rgba(25, 56, 77, 0.62); }
 
   .notif-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
 
@@ -407,22 +415,23 @@
   .notif-msg {
     margin: 0 0 3px;
     font-size: 14px;
-    color: #0f1419;
+    color: var(--text);
     line-height: 1.4;
   }
 
-  .notif-time { font-size: 12px; color: #8899a6; }
+  .notif-time { font-size: 12px; color: var(--muted); }
 
   /* ---- Content ---- */
   .content {
-    max-width: 700px;
+    max-width: 1300px;
     margin: 0 auto;
-    padding: 72px 16px 40px;
+    padding: 86px 18px 42px;
+    animation: rise-in 420ms ease-out;
   }
 
   .content.fullwidth {
     max-width: 100%;
-    padding: 64px 0 0;
+    padding: 70px 0 0;
   }
 
   .content.auth {
@@ -436,10 +445,47 @@
 
   /* ---- Responsive ---- */
   @media (max-width: 600px) {
+    .topbar {
+      height: 60px;
+    }
+
+    .topbar-inner {
+      padding: 0 10px;
+      gap: 6px;
+    }
+
+    .brand {
+      font-size: 1.08rem;
+    }
+
     .nav-label { display: none; }
-    .nav-btn { padding: 8px 10px; }
-    .topbar-inner { padding: 0 10px; }
-    .brand { font-size: 1.1rem; }
-    .content { padding: 64px 10px 32px; }
+
+    .topnav {
+      justify-content: flex-start;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .topnav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-btn {
+      padding: 8px 10px;
+      flex: 0 0 auto;
+    }
+
+    .signout-btn {
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+
+    .content { padding: 74px 10px 28px; }
+
+    .notif-dropdown {
+      right: -8px;
+      width: min(92vw, 340px);
+    }
   }
 </style>

@@ -53,13 +53,15 @@
 <style>
 
 .btn-requested {
-    padding: 7px 18px;
-    background: #e2e8f0;
-    color: #475569;
-    border: 1px solid #cfd9de;
+  padding: 7px 16px;
+  background: #0d1724;
+  color: #90abc4;
+  border: 1px solid #2a4258;
     border-radius: 999px;
-    font-size: 13px;
+  font-size: 12px;
     font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
     cursor: not-allowed;
     width: auto;
   }
@@ -69,40 +71,40 @@
   }
   
   .btn-follow {
-    padding: 7px 18px;
-    background: #1d9bf0;
-    color: white;
+    padding: 7px 16px;
+    background: rgba(32, 227, 210, 0.16);
+    color: #bbfffa;
     border: none;
     border-radius: 999px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
-    cursor: pointer;
-    transition: background 0.15s;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    transition: background 0.2s;
     width: auto;
   }
 
   .btn-follow:hover {
-    background: #1a8cd8;
-    transform: none;
+    background: rgba(32, 227, 210, 0.24);
   }
 
   .btn-unfollow {
-    padding: 7px 18px;
-    background: none;
-    color: #0f1419;
-    border: 1.5px solid #cfd9de;
+    padding: 7px 16px;
+    background: #0d1724;
+    color: #9fb8cf;
+    border: 1px solid #2a4258;
     border-radius: 999px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
-    cursor: pointer;
-    transition: all 0.15s;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
     width: auto;
   }
 
   .btn-unfollow:hover {
-    border-color: #f4212e;
-    color: #f4212e;
-    background: #fde8e8;
-    transform: none;
+    border-color: rgba(255, 95, 103, 0.5);
+    color: #ffafb4;
+    background: rgba(255, 95, 103, 0.12);
   }
 </style>

@@ -11,6 +11,9 @@
   let comments = {};
   let showComments = {};
   let newComment = {};
+  let commentSubmitting = {};
+  let feedError = "";
+  let isPosting = false;
 
   // Privacy
   let privacy = "public";
@@ -69,11 +72,19 @@
   }
 
   async function createPost() {
-    if (!newPost.trim() && !imageFile) return;
-    if (privacy === "private" && selectedViewers.length === 0) {
-      alert("Please select at least one follower who can see this post.");
+    if (isPosting) return;
+    if (!newPost.trim() && !imageFile) {
+      feedError = "Write something or attach an image before posting.";
       return;
     }
+    if (privacy === "private" && selectedViewers.length === 0) {
+      feedError = "Select at least one follower for a private post.";
+      return;
+    }
+
+    isPosting = true;
+    feedError = "";
+
     try {
       const form = new FormData();
       form.append("content", newPost);
@@ -89,9 +100,11 @@
       privacy = "public";
       selectedViewers = [];
       showViewerPicker = false;
-      loadPosts();
+      await loadPosts();
     } catch (e) {
-      alert(e.message);
+      feedError = e.message || "Failed to publish post. Please try again.";
+    } finally {
+      isPosting = false;
     }
   }
 
@@ -103,13 +116,18 @@
   }
 
   async function addComment(postId) {
-    if (!newComment[postId]?.trim()) return;
+    if (!newComment[postId]?.trim() || commentSubmitting[postId]) return;
+
+    commentSubmitting[postId] = true;
+
     try {
       await api("/comments", { method: "POST", body: JSON.stringify({ post_id: postId, content: newComment[postId] }) });
       newComment[postId] = "";
-      loadComments(postId);
+      await loadComments(postId);
     } catch (e) {
-      alert(e.message);
+      feedError = e.message || "Could not add your comment.";
+    } finally {
+      commentSubmitting[postId] = false;
     }
   }
 
@@ -177,8 +195,14 @@
         {imageFile ? imageFile.name : "Photo"}
       </label>
       <input id="post-image" type="file" accept="image/*,image/gif" on:change={handleFileChange} style="display:none" />
-      <button on:click={createPost} class="post-btn">Post</button>
+      <button on:click={createPost} class="post-btn" disabled={isPosting}>
+        {isPosting ? "Posting..." : "Post"}
+      </button>
     </div>
+
+    {#if feedError}
+      <p class="feed-error" role="alert">{feedError}</p>
+    {/if}
   </div>
 </div>
 
@@ -232,9 +256,12 @@
                 bind:value={newComment[post.id]}
                 placeholder="Add a comment..."
                 class="comment-input"
+                disabled={commentSubmitting[post.id]}
                 on:keydown={(e) => e.key === 'Enter' && addComment(post.id)}
               />
-              <button on:click={() => addComment(post.id)} class="comment-send">Reply</button>
+              <button on:click={() => addComment(post.id)} class="comment-send" disabled={commentSubmitting[post.id]}>
+                {commentSubmitting[post.id] ? "Sending..." : "Reply"}
+              </button>
             </div>
           </div>
         {/if}
@@ -250,15 +277,17 @@
 </div>
 
 <style>
-  /* ---- Composer ---- */
   .composer {
     display: flex;
-    gap: 12px;
-    background: white;
-    border: 1px solid #e7ecf0;
-    border-radius: 16px;
-    padding: 16px;
-    margin-bottom: 16px;
+    gap: 14px;
+    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    margin: 0 auto 16px;
+    width: 100%;
+    box-shadow: var(--shadow-lg);
+    animation: rise-in 340ms ease-out;
   }
 
   .composer-avatar {
@@ -266,16 +295,18 @@
   }
 
   .avatar-circle {
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    background: #e8f5fd;
-    color: #1d9bf0;
+    border: 1px solid rgba(32, 227, 210, 0.4);
+    background: rgba(32, 227, 210, 0.08);
+    color: var(--primary);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     font-weight: 700;
+    text-shadow: 0 0 10px rgba(32, 227, 210, 0.4);
   }
 
   .composer-body {
@@ -287,82 +318,80 @@
 
   .composer-textarea {
     width: 100%;
-    padding: 10px 0;
+    padding: 12px 0;
     border: none;
-    border-bottom: 1px solid #e7ecf0;
+    border-bottom: 1px solid #1d3146;
     border-radius: 0;
     font-size: 17px;
     font-family: inherit;
-    color: #0f1419;
+    color: var(--text);
     background: transparent;
     resize: none;
     outline: none;
     box-shadow: none;
-    box-sizing: border-box;
     margin: 0;
-    transition: none;
   }
 
   .composer-textarea:focus {
-    border-bottom-color: #1d9bf0;
+    border-bottom-color: var(--primary);
     box-shadow: none;
     background: transparent;
   }
 
   .composer-textarea::placeholder {
-    color: #aab8c2;
-    font-size: 17px;
+    color: #67819c;
   }
 
   .composer-privacy {
     display: flex;
-    gap: 6px;
+    gap: 8px;
     flex-wrap: wrap;
   }
 
   .priv-btn {
-    padding: 5px 14px;
-    border: 1.5px solid #e7ecf0;
+    padding: 6px 14px;
+    border: 1px solid #234057;
     border-radius: 999px;
-    background: white;
-    color: #536471;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.15s;
+    background: #0d1826;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    transition: all 0.2s;
     width: auto;
   }
 
   .priv-btn:hover {
-    border-color: #1d9bf0;
-    color: #1d9bf0;
-    transform: none;
-    background: white;
+    border-color: var(--primary);
+    color: var(--primary);
   }
 
   .priv-btn.active {
-    background: #1d9bf0;
-    border-color: #1d9bf0;
-    color: white;
+    border-color: rgba(32, 227, 210, 0.55);
+    background: rgba(32, 227, 210, 0.14);
+    color: var(--primary);
+    box-shadow: inset 0 0 0 1px rgba(32, 227, 210, 0.15);
   }
 
   .viewer-picker {
-    background: #f7f9fa;
-    border: 1px solid #e7ecf0;
-    border-radius: 10px;
+    background: #0c1522;
+    border: 1px solid #20374b;
+    border-radius: var(--radius-sm);
     padding: 12px;
   }
 
   .picker-label {
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
-    color: #0f1419;
+    color: #a7c2dd;
+    letter-spacing: 0.03em;
     margin: 0 0 8px 0;
+    text-transform: uppercase;
   }
 
   .picker-empty {
     font-size: 13px;
-    color: #536471;
+    color: var(--muted);
     margin: 0;
   }
 
@@ -373,28 +402,27 @@
   }
 
   .viewer-chip {
-    padding: 5px 12px;
-    border: 1.5px solid #e7ecf0;
+    padding: 6px 12px;
+    border: 1px solid #274157;
     border-radius: 999px;
-    background: white;
-    color: #536471;
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.15s;
+    background: #0f1b2a;
+    color: #9bb5cd;
+    font-size: 12px;
+    transition: all 0.2s;
     width: auto;
   }
 
   .viewer-chip.selected {
-    background: #1d9bf0;
-    border-color: #1d9bf0;
-    color: white;
+    background: rgba(32, 227, 210, 0.16);
+    border-color: var(--primary);
+    color: #c8fffb;
   }
 
   .composer-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-top: 1px solid #e7ecf0;
+    border-top: 1px solid #1c3044;
     padding-top: 10px;
   }
 
@@ -402,61 +430,83 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    color: #1d9bf0;
-    font-size: 14px;
-    font-weight: 500;
+    color: #8fb2ce;
+    font-size: 13px;
     cursor: pointer;
-    padding: 6px 12px;
+    padding: 7px 12px;
+    border: 1px solid transparent;
     border-radius: 999px;
-    transition: background 0.15s;
-    max-width: 160px;
+    transition: all 0.2s;
+    max-width: 170px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .attach-btn:hover {
-    background: #e8f5fd;
+    border-color: rgba(32, 227, 210, 0.32);
+    color: var(--primary);
+    background: rgba(32, 227, 210, 0.08);
   }
 
   .post-btn {
-    padding: 8px 22px;
-    background: #1d9bf0;
-    color: white;
+    padding: 9px 22px;
     border: none;
     border-radius: 999px;
-    font-size: 15px;
+    background: linear-gradient(90deg, var(--primary-strong), var(--primary));
+    color: #032423;
+    font-size: 13px;
     font-weight: 700;
-    cursor: pointer;
-    transition: background 0.15s;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transition: transform 0.2s, box-shadow 0.2s;
     width: auto;
   }
 
   .post-btn:hover {
-    background: #1a8cd8;
-    transform: none;
+    transform: translateY(-1px);
+    box-shadow: 0 0 18px var(--primary-glow);
   }
 
-  /* ---- Feed ---- */
+  .post-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .feed-error {
+    margin: 4px 0 0;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 95, 103, 0.35);
+    background: rgba(255, 95, 103, 0.12);
+    color: #ffb3b9;
+    font-size: 12px;
+  }
+
   .feed {
     display: flex;
     flex-direction: column;
     gap: 0;
+    width: 100%;
+    margin: 0 auto;
   }
 
   .post {
     display: flex;
     gap: 12px;
-    background: white;
-    border: 1px solid #e7ecf0;
-    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(15, 23, 36, 0.95), rgba(11, 18, 29, 0.95));
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
     padding: 16px;
     margin-bottom: 12px;
-    transition: box-shadow 0.15s;
+    transition: border-color 0.2s, transform 0.2s;
   }
 
   .post:hover {
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    border-color: #29526d;
+    transform: translateY(-2px);
   }
 
   .post-left {
@@ -467,8 +517,9 @@
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #1d9bf0, #764ba2);
-    color: white;
+    border: 1px solid rgba(32, 227, 210, 0.4);
+    background: rgba(32, 227, 210, 0.1);
+    color: #b9fff8;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -491,30 +542,32 @@
 
   .post-author {
     font-weight: 700;
-    color: #0f1419;
+    color: #dff1ff;
     font-size: 15px;
   }
 
   .post-badge {
-    font-size: 12px;
-    padding: 2px 8px;
-    background: #f7f9fa;
-    border: 1px solid #e7ecf0;
+    font-size: 11px;
+    padding: 3px 10px;
+    background: #0d1826;
+    border: 1px solid #274157;
     border-radius: 999px;
-    color: #536471;
+    color: #8ea7c0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
   }
 
   .post-time {
-    font-size: 13px;
-    color: #536471;
+    font-size: 12px;
+    color: var(--muted);
     margin-left: auto;
   }
 
   .post-text {
     margin: 0 0 10px 0;
-    font-size: 15px;
-    line-height: 1.6;
-    color: #0f1419;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #d6e8f7;
     word-wrap: break-word;
   }
 
@@ -522,7 +575,7 @@
     margin-bottom: 10px;
     border-radius: 12px;
     overflow: hidden;
-    border: 1px solid #e7ecf0;
+    border: 1px solid #223d53;
   }
 
   .post-img-wrap img {
@@ -531,7 +584,6 @@
     display: block;
   }
 
-  /* ---- Post Actions ---- */
   .post-actions {
     display: flex;
     gap: 4px;
@@ -542,29 +594,28 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 12px;
-    background: none;
-    border: none;
+    padding: 6px 10px;
+    border: 1px solid transparent;
     border-radius: 999px;
-    color: #536471;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.15s;
+    background: transparent;
+    color: #8ea7c0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    transition: all 0.2s;
     width: auto;
   }
 
   .action-btn:hover {
-    background: #e8f5fd;
-    color: #1d9bf0;
-    transform: none;
+    border-color: rgba(32, 227, 210, 0.32);
+    color: var(--primary);
+    background: rgba(32, 227, 210, 0.08);
   }
 
-  /* ---- Comments ---- */
   .comments {
     margin-top: 10px;
     padding-top: 10px;
-    border-top: 1px solid #e7ecf0;
+    border-top: 1px solid #1d3248;
   }
 
   .comment {
@@ -572,24 +623,24 @@
     gap: 6px;
     align-items: baseline;
     padding: 6px 0;
-    font-size: 14px;
+    font-size: 13px;
     flex-wrap: wrap;
   }
 
   .comment-author {
     font-weight: 700;
-    color: #0f1419;
+    color: #dff1ff;
   }
 
   .comment-text {
-    color: #0f1419;
+    color: #c4d9eb;
     flex: 1;
     word-wrap: break-word;
   }
 
   .comment-time {
-    font-size: 12px;
-    color: #536471;
+    font-size: 11px;
+    color: var(--muted);
     white-space: nowrap;
   }
 
@@ -601,57 +652,74 @@
 
   .comment-input {
     flex: 1;
-    padding: 9px 14px;
-    border: 1.5px solid #e7ecf0;
+    padding: 9px 12px;
+    border: 1.5px solid #1f3750;
     border-radius: 999px;
-    font-size: 14px;
-    font-family: inherit;
-    background: #f7f9fa;
-    color: #0f1419;
-    transition: all 0.2s;
-    box-sizing: border-box;
+    font-size: 13px;
+    background: #0a121d;
+    color: var(--text);
     margin: 0;
   }
 
   .comment-input:focus {
     outline: none;
-    border-color: #1d9bf0;
-    background: white;
-    box-shadow: 0 0 0 3px rgba(29, 155, 240, 0.1);
+    border-color: var(--primary);
+    box-shadow: var(--focus-ring);
   }
 
   .comment-send {
-    padding: 8px 18px;
-    background: #1d9bf0;
-    color: white;
+    padding: 8px 14px;
     border: none;
     border-radius: 999px;
-    font-size: 13px;
+    background: rgba(32, 227, 210, 0.16);
+    color: #bafffa;
+    font-size: 12px;
     font-weight: 700;
-    cursor: pointer;
-    transition: background 0.15s;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    transition: background 0.2s;
     width: auto;
     white-space: nowrap;
   }
 
   .comment-send:hover {
-    background: #1a8cd8;
-    transform: none;
+    background: rgba(32, 227, 210, 0.24);
   }
 
-  /* ---- Empty ---- */
+  .comment-send:disabled,
+  .comment-input:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
   .empty-feed {
     text-align: center;
-    padding: 60px 20px;
-    color: #536471;
-    background: white;
-    border: 1px solid #e7ecf0;
-    border-radius: 16px;
+    padding: 54px 20px;
+    color: var(--muted);
+    background: linear-gradient(180deg, rgba(15, 23, 36, 0.95), rgba(11, 18, 29, 0.95));
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
   }
 
   .empty-feed p {
     margin: 0;
-    font-size: 16px;
-    color: #536471;
+    font-size: 15px;
+  }
+
+  @media (max-width: 640px) {
+    .composer {
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .post {
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .post-btn,
+    .comment-send {
+      padding-inline: 14px;
+    }
   }
 </style>

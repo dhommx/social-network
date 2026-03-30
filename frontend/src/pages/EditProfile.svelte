@@ -143,46 +143,63 @@
 {/if}
 
 <style>
-  .edit-page { width: 100%; }
-
-  .page-header { margin-bottom: 20px; }
-
-  .page-header h2 {
-    font-size: 1.4rem;
-    font-weight: 800;
-    color: #0f1419;
-    margin: 0 0 4px 0;
+  .edit-page {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
-  .subtitle { color: #536471; font-size: 14px; margin: 0; }
+  .page-header {
+    margin-bottom: 6px;
+  }
 
-  /* ---- Avatar Card ---- */
+  .page-header h2 {
+    font-size: 2rem;
+    color: #ecf6ff;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin: 2px 0 0;
+  }
+
+  .avatar-card,
+  .form-card {
+    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+  }
+
   .avatar-card {
     display: flex;
     align-items: center;
     gap: 20px;
-    background: white;
-    border: 1px solid #e7ecf0;
-    border-radius: 16px;
-    padding: 20px;
-    margin-bottom: 12px;
+    padding: 18px;
   }
 
   .avatar-img {
-    width: 72px;
-    height: 72px;
+    width: 78px;
+    height: 78px;
     border-radius: 50%;
     object-fit: cover;
-    border: 3px solid #e7ecf0;
+    border: 2px solid rgba(32, 227, 210, 0.35);
     display: block;
   }
 
   .avatar-fallback {
-    width: 72px;
-    height: 72px;
+    width: 78px;
+    height: 78px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #1d9bf0, #764ba2);
-    color: white;
+    border: 2px solid rgba(32, 227, 210, 0.35);
+    background: rgba(32, 227, 210, 0.12);
+    color: #b9fff8;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -191,36 +208,39 @@
   }
 
   .avatar-label {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
-    color: #0f1419;
-    margin: 0 0 8px 0;
+    color: #9ab7d2;
+    margin: 0 0 8px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
   .btn-change-photo {
     display: inline-block;
-    padding: 7px 18px;
-    border: 1.5px solid #1d9bf0;
+    padding: 8px 14px;
+    border: 1.5px solid rgba(32, 227, 210, 0.35);
     border-radius: 999px;
-    color: #1d9bf0;
-    font-size: 13px;
+    color: var(--primary);
+    background: rgba(32, 227, 210, 0.07);
+    font-size: 12px;
     font-weight: 700;
+    letter-spacing: 0.04em;
     cursor: pointer;
-    transition: background 0.15s;
-    max-width: 200px;
+    transition: background 0.2s;
+    max-width: 220px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    text-transform: uppercase;
   }
 
-  .btn-change-photo:hover { background: #e8f5fd; }
+  .btn-change-photo:hover {
+    background: rgba(32, 227, 210, 0.14);
+  }
 
-  /* ---- Form Card ---- */
   .form-card {
-    background: white;
-    border: 1px solid #e7ecf0;
-    border-radius: 16px;
-    padding: 20px;
+    padding: 18px;
   }
 
   .form-row {
@@ -230,43 +250,41 @@
   }
 
   .form-group {
-    margin-bottom: 16px;
+    margin-bottom: 14px;
   }
 
   .form-group label {
     display: block;
     margin-bottom: 6px;
-    font-size: 14px;
-    font-weight: 600;
-    color: #0f1419;
+    font-size: 11px;
+    font-weight: 700;
+    color: #96b2ca;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
   .optional {
     font-weight: 400;
-    color: #536471;
-    font-size: 13px;
+    color: #6f89a3;
+    font-size: 11px;
   }
 
   .field {
     width: 100%;
-    padding: 11px 14px;
-    border: 1.5px solid #e7ecf0;
-    border-radius: 8px;
-    font-size: 15px;
-    font-family: inherit;
-    background: #f7f9fa;
-    color: #0f1419;
-    transition: all 0.2s;
-    box-sizing: border-box;
+    padding: 11px 12px;
+    border: 1.5px solid #1f3750;
+    border-radius: 9px;
+    font-size: 14px;
+    background: #0a121d;
+    color: #e4f0ff;
     margin: 0;
     resize: vertical;
   }
 
   .field:focus {
     outline: none;
-    border-color: #1d9bf0;
-    background: white;
-    box-shadow: 0 0 0 3px rgba(29, 155, 240, 0.1);
+    border-color: var(--primary);
+    box-shadow: var(--focus-ring);
   }
 
   .form-actions {
@@ -275,47 +293,65 @@
     gap: 10px;
     margin-top: 8px;
     padding-top: 16px;
-    border-top: 1px solid #e7ecf0;
+    border-top: 1px solid #1d3248;
   }
 
   .btn-cancel {
-    padding: 9px 22px;
-    border: 1.5px solid #e7ecf0;
-    background: none;
-    color: #536471;
+    padding: 9px 18px;
+    border: 1px solid #2a4258;
+    background: #0d1724;
+    color: #a6bfd5;
     border-radius: 999px;
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 700;
-    cursor: pointer;
-    transition: all 0.15s;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
     width: auto;
   }
 
-  .btn-cancel:hover { border-color: #536471; transform: none; }
+  .btn-cancel:hover {
+    border-color: #3f5d78;
+    color: #d5e9fb;
+  }
 
   .btn-save {
-    padding: 9px 24px;
-    background: #1d9bf0;
-    color: white;
+    padding: 9px 20px;
+    background: linear-gradient(90deg, var(--primary-strong), var(--primary));
+    color: #032423;
     border: none;
     border-radius: 999px;
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 700;
-    cursor: pointer;
-    transition: background 0.15s;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    transition: transform 0.2s, box-shadow 0.2s;
     width: auto;
   }
 
-  .btn-save:hover:not(:disabled) { background: #1a8cd8; transform: none; }
+  .btn-save:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 0 16px var(--primary-glow);
+  }
 
   .btn-save:disabled {
-    background: #aab8c2;
+    opacity: 0.5;
     cursor: not-allowed;
   }
 
-  .not-logged { text-align: center; color: #536471; }
+  .not-logged {
+    text-align: center;
+    color: var(--muted);
+  }
 
-  @media (max-width: 480px) {
-    .form-row { grid-template-columns: 1fr; }
+  @media (max-width: 600px) {
+    .form-row {
+      grid-template-columns: 1fr;
+    }
+
+    .avatar-card {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
   }
 </style>
