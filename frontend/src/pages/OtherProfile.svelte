@@ -461,13 +461,16 @@
     border: 1px solid #223d53;
     background: #08111c;
     width: min(100%, 420px);
-    max-height: 220px;
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .post-image img {
     width: 100%;
-    height: 220px;
-    object-fit: cover;
+    height: 100%;
+    object-fit: contain;
   }
 
   .post-actions {

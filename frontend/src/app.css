@@ -22,6 +22,13 @@
 
   --shadow-lg: 0 20px 45px rgba(0, 0, 0, 0.45);
   --focus-ring: 0 0 0 4px rgba(32, 227, 210, 0.18);
+  --input-bg: #0a121d;
+  --input-focus-bg: #0d1826;
+  --placeholder: #5f738d;
+  --body-bg:
+    radial-gradient(78rem 42rem at -6% -18%, rgba(16, 122, 113, 0.22) 0%, transparent 64%),
+    radial-gradient(64rem 36rem at 108% -15%, rgba(33, 142, 196, 0.2) 0%, transparent 58%),
+    linear-gradient(180deg, #04080e 0%, #070d15 100%);
 }
 
 * , *::before, *::after {
@@ -39,10 +46,31 @@ body {
   line-height: 1.5;
   color: var(--text);
   min-height: 100vh;
-  background:
-    radial-gradient(78rem 42rem at -6% -18%, rgba(16, 122, 113, 0.22) 0%, transparent 64%),
-    radial-gradient(64rem 36rem at 108% -15%, rgba(33, 142, 196, 0.2) 0%, transparent 58%),
-    linear-gradient(180deg, #04080e 0%, #070d15 100%);
+  background: var(--body-bg);
+}
+
+body.theme-light {
+  --bg: #f3f8ff;
+  --bg-elevated: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #eef5ff;
+  --border: #c6d8ee;
+  --text: #10243b;
+  --muted: #4b6686;
+  --primary: #0ea5a0;
+  --primary-strong: #0b8e89;
+  --primary-glow: rgba(14, 165, 160, 0.24);
+  --danger: #d84b62;
+  --warning: #b7791f;
+  --shadow-lg: 0 20px 45px rgba(9, 27, 48, 0.14);
+  --focus-ring: 0 0 0 4px rgba(14, 165, 160, 0.2);
+  --input-bg: #f7fbff;
+  --input-focus-bg: #ffffff;
+  --placeholder: #6f87a3;
+  --body-bg:
+    radial-gradient(74rem 40rem at -8% -18%, rgba(20, 158, 149, 0.12) 0%, transparent 65%),
+    radial-gradient(68rem 36rem at 110% -15%, rgba(58, 141, 206, 0.14) 0%, transparent 58%),
+    linear-gradient(180deg, #f4f9ff 0%, #eaf3ff 100%);
 }
 
 h1,
@@ -71,7 +99,7 @@ textarea {
   font-size: 14px;
   font-family: inherit;
   color: var(--text);
-  background: #0a121d;
+  background: var(--input-bg);
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
 
@@ -80,12 +108,12 @@ textarea:focus {
   outline: none;
   border-color: var(--primary);
   box-shadow: var(--focus-ring);
-  background: #0d1826;
+  background: var(--input-focus-bg);
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #5f738d;
+  color: var(--placeholder);
 }
 
 input[type="file"] {
@@ -95,7 +123,7 @@ input[type="file"] {
   border-radius: var(--radius-sm);
   font-size: 14px;
   font-family: inherit;
-  background: #0a121d;
+  background: var(--input-bg);
 }
 
 @keyframes rise-in {

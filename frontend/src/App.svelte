@@ -20,12 +20,27 @@
   // Notifications
   let notifications = [];
   let showNotifs = false;
+  let theme = "dark";
 
   $: unreadCount = notifications.filter(n => !n.isRead).length;
   $: pageTitle = page === "feed" ? "Feed" : page === "users" ? "Discover" : page === "groups" ? "Groups" : page === "group-detail" ? "Group" : page === "chat" ? "Messages" : page === "profile" || page === "edit-profile" ? "Profile" : page === "other-profile" ? "User Profile" : "Home";
   $: pageSubtitle = page === "feed" ? "Your latest updates and conversations" : page === "users" ? "Find people and grow your network" : page === "groups" ? "Create and manage communities" : page === "group-detail" ? "Group activity and members" : page === "chat" ? "Direct messages and real-time chat" : page === "profile" || page === "edit-profile" ? "Your profile and account overview" : page === "other-profile" ? "View user details and posts" : "SocialNet";
 
+  function applyTheme(nextTheme) {
+    theme = nextTheme === "light" ? "light" : "dark";
+    document.body.classList.toggle("theme-light", theme === "light");
+    localStorage.setItem("socialnet-theme", theme);
+  }
+
+  function toggleTheme() {
+    applyTheme(theme === "dark" ? "light" : "dark");
+  }
+
   onMount(async () => {
+    const savedTheme = localStorage.getItem("socialnet-theme");
+    const systemTheme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    applyTheme(savedTheme || systemTheme);
+
     try {
       user = await api("/me");
       page = "feed";
@@ -155,6 +170,9 @@
           </div>
 
           <div class="content-actions">
+            <button class="theme-top-btn" on:click={toggleTheme} aria-label="Toggle theme" title="Toggle theme">
+              <span aria-hidden="true">{theme === "dark" ? "☀" : "🌙"}</span>
+            </button>
             <div class="notif-wrapper">
               <button class="notif-btn" on:click={toggleNotifs} aria-label="Notifications">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
@@ -214,6 +232,7 @@
       </section>
     </div>
   {/if}
+
 </div>
 
 <svelte:window on:click={closeNotifs} />
@@ -359,7 +378,38 @@
 
   .content-actions {
     position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     flex-shrink: 0;
+  }
+
+  .theme-top-btn {
+    height: 42px;
+    width: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 10px;
+    border: 1px solid #2a4760;
+    background: rgba(12, 19, 30, 0.8);
+    color: #9fc0db;
+    font-size: 0;
+    font-weight: 700;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+  }
+
+  .theme-top-btn::before {
+    content: "☀";
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  .theme-top-btn:hover {
+    border-color: rgba(32, 227, 210, 0.4);
+    color: var(--primary);
+    background: rgba(32, 227, 210, 0.08);
   }
 
   /* ---- Notifications ---- */
@@ -488,6 +538,78 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  :global(body.theme-light) .leftnav {
+    background: rgba(248, 253, 255, 0.9);
+    border-right: 1px solid #cbdbef;
+  }
+
+  :global(body.theme-light) .brand {
+    color: #0ea5a0;
+    text-shadow: 0 0 0 transparent;
+  }
+
+  :global(body.theme-light) .side-link {
+    color: #365473;
+  }
+
+  :global(body.theme-light) .side-link.active {
+    color: #0b8e89;
+    background: rgba(14, 165, 160, 0.12);
+    border-color: rgba(14, 165, 160, 0.36);
+  }
+
+  :global(body.theme-light) .signout-btn {
+    background: #fff7f8;
+    border-color: rgba(216, 75, 98, 0.4);
+    color: #b13a52;
+  }
+
+  :global(body.theme-light) .content-title-wrap h1 {
+    color: #173654;
+  }
+
+  :global(body.theme-light) .content-title-wrap p {
+    color: #4f6e8f;
+  }
+
+  :global(body.theme-light) .notif-btn {
+    background: #f7fbff;
+    border-color: #c3d5eb;
+    color: #3f5e80;
+  }
+
+  :global(body.theme-light) .theme-top-btn {
+    background: #f7fbff;
+    border-color: #c3d5eb;
+    color: #2f4f70;
+  }
+
+  :global(body.theme-light) .theme-top-btn::before {
+    content: "🌙";
+  }
+
+  :global(body.theme-light) .notif-dropdown {
+    background: #ffffff;
+    border-color: #c3d5eb;
+  }
+
+  :global(body.theme-light) .notif-header {
+    border-bottom: 1px solid #d7e4f3;
+    color: #173654;
+  }
+
+  :global(body.theme-light) .notif-msg {
+    color: #173654;
+  }
+
+  :global(body.theme-light) .notif-item {
+    border-bottom: 1px solid #e3ebf5;
+  }
+
+  :global(body.theme-light) .notif-item:hover {
+    background: #f4f9ff;
   }
 
   /* ---- Responsive ---- */
