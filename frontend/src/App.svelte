@@ -5,7 +5,6 @@
   import Login from "./pages/Login.svelte";
   import Register from "./pages/Register.svelte";
   import Profile from "./pages/Profile.svelte";
-  import EditProfile from "./pages/EditProfile.svelte";
   import Feed from "./pages/Feed.svelte";
   import Users from "./pages/users.svelte";
   import Groups from "./pages/Groups.svelte";
@@ -23,6 +22,8 @@
   let showNotifs = false;
 
   $: unreadCount = notifications.filter(n => !n.isRead).length;
+  $: pageTitle = page === "feed" ? "Feed" : page === "users" ? "Discover" : page === "groups" ? "Groups" : page === "group-detail" ? "Group" : page === "chat" ? "Messages" : page === "profile" || page === "edit-profile" ? "Profile" : page === "other-profile" ? "User Profile" : "Home";
+  $: pageSubtitle = page === "feed" ? "Your latest updates and conversations" : page === "users" ? "Find people and grow your network" : page === "groups" ? "Create and manage communities" : page === "group-detail" ? "Group activity and members" : page === "chat" ? "Direct messages and real-time chat" : page === "profile" || page === "edit-profile" ? "Your profile and account overview" : page === "other-profile" ? "View user details and posts" : "SocialNet";
 
   onMount(async () => {
     try {
@@ -79,7 +80,7 @@
   function switchToLogin() { page = "login"; }
   function switchToRegister() { page = "register"; }
   function handleToProfile() { page = "profile"; }
-  function handleToEditProfile() { page = "edit-profile"; }
+  function handleToEditProfile() { page = "profile"; }
   function handleToFeed() { page = "feed"; }
   function handlePageChange(target) { page = target; }
 
@@ -103,109 +104,116 @@
 </script>
 
 <div class="app">
-  {#if page !== "login" && page !== "register"}
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="brand">✦ Socials</div>
+  {#if page === "login" || page === "register"}
+    <main class="content auth">
+      {#if page === "login"}
+        <Login on:login={handleLogin} on:switchToRegister={switchToRegister} />
+      {:else}
+        <Register on:register={handleRegister} on:switchToLogin={switchToLogin} />
+      {/if}
+    </main>
+  {:else}
+    <div class="shell">
+      <aside class="leftnav">
+        <div class="leftnav-top">
+          <button class="brand" on:click={handleToFeed}>SocialNet</button>
 
-        <nav class="topnav">
-          <button class="nav-btn" class:active={page === "feed"} on:click={handleToFeed}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-              <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-            </svg>
-            <span class="nav-label">Home</span>
-          </button>
-          <button class="nav-btn" class:active={page === "users"} on:click={() => handlePageChange("users")}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-              <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
-            </svg>
-            <span class="nav-label">Discover</span>
-          </button>
-          <button class="nav-btn" class:active={page === "groups" || page === "group-detail"} on:click={() => handlePageChange("groups")}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-              <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
-            </svg>
-            <span class="nav-label">Groups</span>
-          </button>
-          <button class="nav-btn" class:active={page === "chat"} on:click={() => handlePageChange("chat")}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-              <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
-            </svg>
-            <span class="nav-label">Chat</span>
-          </button>
-          <button class="nav-btn" class:active={page === "profile" || page === "edit-profile"} on:click={handleToProfile}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-            </svg>
-            <span class="nav-label">Profile</span>
-          </button>
-        </nav>
-
-        <div class="notif-wrapper">
-          <button class="notif-btn" on:click={toggleNotifs} aria-label="Notifications">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-              <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 002 2zm6-6V11c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 00-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
-            </svg>
-            {#if unreadCount > 0}
-              <span class="badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
-            {/if}
-          </button>
-
-          {#if showNotifs}
-            <div class="notif-dropdown">
-              <div class="notif-header">
-                <span>Notifications</span>
-                {#if unreadCount === 0}<span class="all-read">All caught up ✓</span>{/if}
-              </div>
-              <div class="notif-list">
-                {#if notifications.length === 0}
-                  <div class="notif-empty">No notifications yet</div>
-                {:else}
-                  {#each notifications as n}
-                    <div class="notif-item" class:unread={!n.isRead}>
-                      <span class="notif-icon">{notifIcon(n.notifType || n.type)}</span>
-                      <div class="notif-body">
-                        <p class="notif-msg">{n.message}</p>
-                        <span class="notif-time">{n.createdAt}</span>
-                      </div>
-                    </div>
-                  {/each}
-                {/if}
-              </div>
-            </div>
-          {/if}
+          <nav class="side-links">
+            <button class="side-link" class:active={page === "feed"} on:click={handleToFeed}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+              <span>Feed</span>
+            </button>
+            <button class="side-link" class:active={page === "users"} on:click={() => handlePageChange("users")}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+              <span>Discover</span>
+            </button>
+            <button class="side-link" class:active={page === "groups" || page === "group-detail"} on:click={() => handlePageChange("groups")}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+              <span>Groups</span>
+            </button>
+            <button class="side-link" class:active={page === "chat"} on:click={() => handlePageChange("chat")}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+              <span>Chat</span>
+            </button>
+            <button class="side-link" class:active={page === "profile" || page === "other-profile"} on:click={handleToProfile}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+              <span>Profile</span>
+            </button>
+          </nav>
         </div>
 
-        <button on:click={handleLogout} class="signout-btn">Sign out</button>
-      </div>
-    </header>
-  {/if}
+        <div class="leftnav-bottom">
+          <button on:click={handleLogout} class="signout-btn">Sign out</button>
+        </div>
+      </aside>
 
-  <main class="content" class:auth={page === "login" || page === "register"} class:fullwidth={page === "chat"}>
-    {#if page === "login"}
-      <Login on:login={handleLogin} on:switchToRegister={switchToRegister} />
-    {:else if page === "register"}
-      <Register on:register={handleRegister} on:switchToLogin={switchToLogin} />
-    {:else if page === "profile"}
-      <Profile on:logout={() => page = "login"} on:toFeed={handleToFeed} on:toEditProfile={handleToEditProfile} />
-    {:else if page === "edit-profile"}
-      <EditProfile on:toProfile={handleToProfile} on:profileUpdated={handleToProfile} />
-    {:else if page === "feed"}
-      <Feed on:toProfile={handleToProfile} />
-    {:else if page === "users"}
-      <Users on:back={handleToFeed} on:viewProfile={(e) => handleViewProfile(e.detail)} on:logout={() => page = "login"} />
-    {:else if page === "other-profile"}
-      <OtherProfile userId={viewingUserId} on:back={handleBackFromProfile} />
-    {:else if page === "groups"}
-      <Groups on:back={handleToFeed} on:openGroup={(e) => { activeGroupId = e.detail; page = "group-detail"; }} />
-    {:else if page === "group-detail"}
-      <GroupDetail groupId={activeGroupId} on:back={() => { page = "groups"; activeGroupId = null; }} />
-    {:else if page === "chat"}
-      <Chat />
-    {:else}
-      <p>Unknown page</p>
-    {/if}
-  </main>
+      <section class="content-area">
+        <div class="content-top">
+          <div class="content-title-wrap">
+            <h1>{pageTitle}</h1>
+            <p>{pageSubtitle}</p>
+          </div>
+
+          <div class="content-actions">
+            <div class="notif-wrapper">
+              <button class="notif-btn" on:click={toggleNotifs} aria-label="Notifications">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                  <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 002 2zm6-6V11c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 00-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
+                </svg>
+                {#if unreadCount > 0}
+                  <span class="badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
+                {/if}
+              </button>
+
+              {#if showNotifs}
+                <div class="notif-dropdown">
+                  <div class="notif-header">
+                    <span>Notifications</span>
+                    {#if unreadCount === 0}<span class="all-read">All caught up ✓</span>{/if}
+                  </div>
+                  <div class="notif-list">
+                    {#if notifications.length === 0}
+                      <div class="notif-empty">No notifications yet</div>
+                    {:else}
+                      {#each notifications as n}
+                        <div class="notif-item" class:unread={!n.isRead}>
+                          <span class="notif-icon">{notifIcon(n.notifType || n.type)}</span>
+                          <div class="notif-body">
+                            <p class="notif-msg">{n.message}</p>
+                            <span class="notif-time">{n.createdAt}</span>
+                          </div>
+                        </div>
+                      {/each}
+                    {/if}
+                  </div>
+                </div>
+              {/if}
+            </div>
+          </div>
+        </div>
+
+        <main class="content" class:fullwidth={page === "chat"}>
+          {#if page === "profile" || page === "edit-profile"}
+            <Profile on:logout={() => page = "login"} on:toFeed={handleToFeed} on:toEditProfile={handleToEditProfile} />
+          {:else if page === "feed"}
+            <Feed on:toProfile={handleToProfile} />
+          {:else if page === "users"}
+            <Users on:back={handleToFeed} on:viewProfile={(e) => handleViewProfile(e.detail)} on:logout={() => page = "login"} />
+          {:else if page === "other-profile"}
+            <OtherProfile userId={viewingUserId} on:back={handleBackFromProfile} />
+          {:else if page === "groups"}
+            <Groups on:back={handleToFeed} on:openGroup={(e) => { activeGroupId = e.detail; page = "group-detail"; }} />
+          {:else if page === "group-detail"}
+            <GroupDetail groupId={activeGroupId} on:back={() => { page = "groups"; activeGroupId = null; }} />
+          {:else if page === "chat"}
+            <Chat />
+          {:else}
+            <p>Unknown page</p>
+          {/if}
+        </main>
+      </section>
+    </div>
+  {/if}
 </div>
 
 <svelte:window on:click={closeNotifs} />
@@ -223,79 +231,84 @@
     min-height: 100vh;
   }
 
-  /* ---- Topbar ---- */
-  .topbar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 100;
-    background: rgba(7, 12, 20, 0.78);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(27, 47, 68, 0.95);
-    height: 64px;
+  .shell {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 220px 1fr;
   }
 
-  .topbar-inner {
-    max-width: 1300px;
-    margin: 0 auto;
-    padding: 0 18px;
-    height: 100%;
+  .leftnav {
+    position: sticky;
+    top: 0;
+    height: 100vh;
     display: flex;
-    align-items: center;
+    flex-direction: column;
     justify-content: space-between;
-    gap: 10px;
+    padding: 16px 12px;
+    border-right: 1px solid rgba(27, 47, 68, 0.95);
+    background: rgba(6, 11, 18, 0.9);
+    backdrop-filter: blur(8px);
+  }
+
+  .leftnav-top {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
   }
 
   .brand {
+    border: none;
+    background: transparent;
+    padding: 8px 10px;
+    text-align: left;
     font-family: 'Rajdhani', sans-serif;
-    font-size: 1.42rem;
+    font-size: 1.36rem;
     font-weight: 700;
     color: var(--primary);
     letter-spacing: 0.04em;
-    white-space: nowrap;
-    flex-shrink: 0;
     text-transform: uppercase;
     text-shadow: 0 0 18px rgba(32, 227, 210, 0.24);
   }
 
-  .topnav {
+  .side-links {
     display: flex;
-    gap: 4px;
-    flex: 1;
-    justify-content: center;
-    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
   }
 
-  .nav-btn {
+  .side-link {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 8px 14px;
-    background: none;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    background: transparent;
     border: none;
     border: 1px solid transparent;
-    border-radius: 999px;
+    border-radius: 10px;
     font-size: 14px;
     font-weight: 600;
     color: #8ea7c0;
-    cursor: pointer;
-    transition: background 0.2s, color 0.2s, transform 0.2s;
-    width: auto;
-    white-space: nowrap;
+    justify-content: flex-start;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
   }
 
-  .nav-btn:hover {
+  .side-link:hover {
     background: rgba(32, 227, 210, 0.08);
     border-color: rgba(32, 227, 210, 0.28);
     color: var(--primary);
   }
 
-  .nav-btn.active {
+  .side-link.active {
     color: var(--primary);
     font-weight: 700;
     background: rgba(32, 227, 210, 0.11);
     border-color: rgba(32, 227, 210, 0.4);
+  }
+
+  .leftnav-bottom {
+    display: flex;
+    padding: 8px 4px;
   }
 
   .signout-btn {
@@ -303,14 +316,11 @@
     border: 1.5px solid rgba(255, 95, 103, 0.6);
     background: rgba(12, 19, 30, 0.95);
     color: #ff9ea3;
-    border-radius: 999px;
+    border-radius: 10px;
     font-size: 14px;
     font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s, color 0.2s, transform 0.2s;
-    white-space: nowrap;
-    flex-shrink: 0;
-    width: auto;
+    width: 100%;
+    transition: background 0.2s, color 0.2s;
   }
 
   .signout-btn:hover {
@@ -318,10 +328,43 @@
     color: #ffd5d8;
   }
 
+  .content-area {
+    min-width: 0;
+    padding: 26px 24px 30px;
+  }
+
+  .content-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .content-title-wrap h1 {
+    margin: 0;
+    font-size: 1.9rem;
+    color: #eaf5ff;
+    line-height: 1.1;
+  }
+
+  .content-title-wrap p {
+    margin: 4px 0 0;
+    color: #6f88a4;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .content-actions {
+    position: relative;
+    flex-shrink: 0;
+  }
+
   /* ---- Notifications ---- */
   .notif-wrapper {
     position: relative;
-    flex-shrink: 0;
   }
 
   .notif-btn {
@@ -329,17 +372,21 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
-    border: none;
-    background: none;
+    width: 42px;
+    height: 42px;
+    border: 1px solid #274257;
+    background: rgba(12, 19, 30, 0.8);
     color: #8ea7c0;
-    border-radius: 50%;
+    border-radius: 10px;
     cursor: pointer;
-    transition: background 0.15s, color 0.15s;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
   }
 
-  .notif-btn:hover { background: rgba(32, 227, 210, 0.1); color: var(--primary); }
+  .notif-btn:hover {
+    background: rgba(32, 227, 210, 0.1);
+    border-color: rgba(32, 227, 210, 0.35);
+    color: var(--primary);
+  }
 
   .badge {
     position: absolute;
@@ -423,15 +470,15 @@
 
   /* ---- Content ---- */
   .content {
-    max-width: 1300px;
-    margin: 0 auto;
-    padding: 86px 18px 42px;
+    width: 100%;
+    max-width: 1480px;
+    padding: 8px 0 24px;
     animation: rise-in 420ms ease-out;
   }
 
   .content.fullwidth {
     max-width: 100%;
-    padding: 70px 0 0;
+    padding-top: 8px;
   }
 
   .content.auth {
@@ -444,48 +491,97 @@
   }
 
   /* ---- Responsive ---- */
-  @media (max-width: 600px) {
-    .topbar {
-      height: 60px;
+  @media (max-width: 980px) {
+    .shell {
+      grid-template-columns: 84px 1fr;
     }
 
-    .topbar-inner {
-      padding: 0 10px;
-      gap: 6px;
+    .leftnav {
+      padding: 14px 8px;
     }
 
     .brand {
-      font-size: 1.08rem;
+      font-size: 0;
+      line-height: 1;
+      text-align: center;
     }
 
-    .nav-label { display: none; }
-
-    .topnav {
-      justify-content: flex-start;
-      overflow-x: auto;
-      scrollbar-width: none;
-      padding-bottom: 2px;
+    .brand::before {
+      content: "SN";
+      font-size: 1rem;
     }
 
-    .topnav::-webkit-scrollbar {
+    .side-link {
+      justify-content: center;
+      padding: 11px 8px;
+    }
+
+    .side-link span {
       display: none;
     }
 
-    .nav-btn {
-      padding: 8px 10px;
-      flex: 0 0 auto;
+    .content-area {
+      padding: 20px 14px 26px;
     }
 
-    .signout-btn {
-      padding: 7px 12px;
-      font-size: 13px;
+    .content-title-wrap h1 {
+      font-size: 1.5rem;
     }
-
-    .content { padding: 74px 10px 28px; }
 
     .notif-dropdown {
-      right: -8px;
-      width: min(92vw, 340px);
+      right: 0;
+      width: min(90vw, 340px);
+    }
+  }
+
+  @media (max-width: 680px) {
+    .shell {
+      grid-template-columns: 1fr;
+    }
+
+    .leftnav {
+      position: static;
+      height: auto;
+      border-right: none;
+      border-bottom: 1px solid rgba(27, 47, 68, 0.95);
+      padding: 10px;
+    }
+
+    .leftnav-top {
+      gap: 8px;
+    }
+
+    .brand {
+      font-size: 1.05rem;
+      text-align: left;
+    }
+
+    .brand::before {
+      content: "";
+      font-size: 0;
+    }
+
+    .side-links {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .side-link {
+      justify-content: center;
+      padding: 9px;
+    }
+
+    .leftnav-bottom {
+      padding: 0;
+      margin-top: 8px;
+    }
+
+    .content-top {
+      align-items: center;
+    }
+
+    .content-title-wrap p {
+      display: none;
     }
   }
 </style>

@@ -459,11 +459,14 @@
     border-radius: 8px;
     overflow: hidden;
     border: 1px solid #223d53;
+    background: #08111c;
+    width: min(100%, 420px);
+    max-height: 220px;
   }
 
   .post-image img {
     width: 100%;
-    max-height: 400px;
+    height: 220px;
     object-fit: cover;
   }
 

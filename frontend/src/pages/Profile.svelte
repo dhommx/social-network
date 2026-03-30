@@ -2,6 +2,7 @@
   import { createEventDispatcher } from 'svelte';
   import { api } from "../api";
   import { onMount } from "svelte";
+  import EditProfile from "./EditProfile.svelte";
 
   const dispatch = createEventDispatcher();
 
@@ -10,6 +11,7 @@
   let comments = {};
   let showComments = {};
   let newComment = {};
+  let showEditor = false;
 
   async function load() {
     try {
@@ -104,7 +106,12 @@
   }
 
   function editProfile() {
-    dispatch('toEditProfile');
+    showEditor = true;
+  }
+
+  async function closeEditorAndRefresh() {
+    showEditor = false;
+    await load();
   }
 
   function toggleComments(postId) {
@@ -132,160 +139,164 @@
 </script>
 
 {#if user}
-  <!-- Profile Header (Instagram-style) -->
-  <div class="profile-header">
-    <div class="avatar-wrap">
-      {#if user.avatar}
-        <img src={"http://localhost:8080/" + user.avatar} alt="Avatar" class="avatar" />
-      {:else}
-        <div class="avatar avatar-placeholder">
-          {user.firstName.charAt(0).toUpperCase()}
-        </div>
-      {/if}
-    </div>
-
-    <div class="profile-info">
-      <div class="profile-top-row">
-        <h2 class="profile-name">{user.firstName} {user.lastName}</h2>
-        <button on:click={editProfile} class="btn-edit">Edit Profile</button>
-      </div>
-
-      {#if user.nickname}
-        <p class="profile-handle">@{user.nickname}</p>
-      {/if}
-
-      <div class="profile-stats">
-        <div class="stat">
-          <strong>{myPosts.length}</strong>
-          <span>Posts</span>
-        </div>
-        <div class="stat">
-          <strong>{stats.followers}</strong>
-          <span>Followers</span>
-        </div>
-        <div class="stat">
-          <strong>{stats.following}</strong>
-          <span>Following</span>
-        </div>
-      </div>
-
-      {#if user.about}
-        <p class="profile-bio">{user.about}</p>
-      {/if}
-
-      <div class="profile-meta">
-        {#if user.email}
-          <span class="meta-item">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-            {user.email}
-          </span>
-        {/if}
-        {#if user.dob}
-          <span class="meta-item">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>
-            {user.dob}
-          </span>
+  {#if showEditor}
+    <EditProfile on:toProfile={closeEditorAndRefresh} on:profileUpdated={closeEditorAndRefresh} />
+  {:else}
+    <!-- Profile Header (Instagram-style) -->
+    <div class="profile-header">
+      <div class="avatar-wrap">
+        {#if user.avatar}
+          <img src={"http://localhost:8080/" + user.avatar} alt="Avatar" class="avatar" />
+        {:else}
+          <div class="avatar avatar-placeholder">
+            {user.firstName.charAt(0).toUpperCase()}
+          </div>
         {/if}
       </div>
-    </div>
-  </div>
 
-  <!-- Privacy Toggle -->
-  <div class="privacy-bar">
-    <span class="privacy-label">Profile visibility:</span>
-    <div class="privacy-toggle">
-      <label class="toggle-option" class:active={!user.isPrivate}>
-        <input type="radio" bind:group={user.isPrivate} value={false} on:change={() => updatePrivacy(false)} />
-        🌍 Public
-      </label>
-      <label class="toggle-option" class:active={user.isPrivate}>
-        <input type="radio" bind:group={user.isPrivate} value={true} on:change={() => updatePrivacy(true)} />
-        🔒 Private
-      </label>
-    </div>
-    <button on:click={logout} class="btn-logout">Sign out</button>
-  </div>
+      <div class="profile-info">
+        <div class="profile-top-row">
+          <h2 class="profile-name">{user.firstName} {user.lastName}</h2>
+          <button on:click={editProfile} class="btn-edit">Edit Profile</button>
+        </div>
 
-  {#if user.isPrivate}
-    <div class="follow-requests-panel">
-      <h3>Pending Follow Requests</h3>
-      {#if followRequests.length === 0}
-        <p>No follow requests at this time.</p>
+        {#if user.nickname}
+          <p class="profile-handle">@{user.nickname}</p>
+        {/if}
+
+        <div class="profile-stats">
+          <div class="stat">
+            <strong>{myPosts.length}</strong>
+            <span>Posts</span>
+          </div>
+          <div class="stat">
+            <strong>{stats.followers}</strong>
+            <span>Followers</span>
+          </div>
+          <div class="stat">
+            <strong>{stats.following}</strong>
+            <span>Following</span>
+          </div>
+        </div>
+
+        {#if user.about}
+          <p class="profile-bio">{user.about}</p>
+        {/if}
+
+        <div class="profile-meta">
+          {#if user.email}
+            <span class="meta-item">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+              {user.email}
+            </span>
+          {/if}
+          {#if user.dob}
+            <span class="meta-item">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>
+              {user.dob}
+            </span>
+          {/if}
+        </div>
+      </div>
+    </div>
+
+    <!-- Privacy Toggle -->
+    <div class="privacy-bar">
+      <span class="privacy-label">Profile visibility:</span>
+      <div class="privacy-toggle">
+        <label class="toggle-option" class:active={!user.isPrivate}>
+          <input type="radio" bind:group={user.isPrivate} value={false} on:change={() => updatePrivacy(false)} />
+          🌍 Public
+        </label>
+        <label class="toggle-option" class:active={user.isPrivate}>
+          <input type="radio" bind:group={user.isPrivate} value={true} on:change={() => updatePrivacy(true)} />
+          🔒 Private
+        </label>
+      </div>
+      <button on:click={logout} class="btn-logout">Sign out</button>
+    </div>
+
+    {#if user.isPrivate}
+      <div class="follow-requests-panel">
+        <h3>Pending Follow Requests</h3>
+        {#if followRequests.length === 0}
+          <p>No follow requests at this time.</p>
+        {:else}
+          <ul class="follow-requests-list">
+            {#each followRequests as req}
+              <li class="follow-request-item">
+                <div class="request-user">
+                  <span>{req.firstName} {req.lastName}{req.nickname ? ` (@${req.nickname})` : ''}</span>
+                </div>
+                <div class="request-actions">
+                  <button class="btn-accept" on:click={() => respondFollowRequest(req.id, 'accept')}>Accept</button>
+                  <button class="btn-reject" on:click={() => respondFollowRequest(req.id, 'reject')}>Reject</button>
+                </div>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
+    {/if}
+
+    <!-- Posts -->
+    <div class="posts-section">
+      <h3 class="section-title">Posts</h3>
+      {#if myPosts.length === 0}
+        <div class="empty-posts">
+          <p>You haven't posted anything yet.</p>
+        </div>
       {:else}
-        <ul class="follow-requests-list">
-          {#each followRequests as req}
-            <li class="follow-request-item">
-              <div class="request-user">
-                <span>{req.firstName} {req.lastName}{req.nickname ? ` (@${req.nickname})` : ''}</span>
+        {#each myPosts as post}
+          <div class="post">
+            <div class="post-header">
+              <span class="post-badge">
+                {#if post.privacy === "almost_private"}🔒 Followers
+                {:else if post.privacy === "private"}🔐 Selected
+                {:else}🌍 Public{/if}
+              </span>
+              <small class="post-time">{post.createdAt}</small>
+            </div>
+
+            {#if post.content}
+              <p class="post-text">{post.content}</p>
+            {/if}
+
+            {#if post.image}
+              <div class="post-img-wrap">
+                <img src={"http://localhost:8080/" + post.image} alt="User post" />
               </div>
-              <div class="request-actions">
-                <button class="btn-accept" on:click={() => respondFollowRequest(req.id, 'accept')}>Accept</button>
-                <button class="btn-reject" on:click={() => respondFollowRequest(req.id, 'reject')}>Reject</button>
+            {/if}
+
+            <div class="post-actions">
+              <button on:click={() => toggleComments(post.id)} class="action-btn">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/>
+                </svg>
+                Comments
+              </button>
+            </div>
+
+            {#if showComments[post.id]}
+              <div class="comments">
+                {#each comments[post.id] || [] as comment}
+                  <div class="comment">
+                    <span class="comment-author">{comment.author}</span>
+                    <span class="comment-text">{comment.content}</span>
+                    <span class="comment-time">{comment.createdAt}</span>
+                  </div>
+                {/each}
+                <div class="comment-input-row">
+                  <input bind:value={newComment[post.id]} placeholder="Add a comment..." class="comment-input" />
+                  <button on:click={() => addComment(post.id)} class="comment-send">Reply</button>
+                </div>
               </div>
-            </li>
-          {/each}
-        </ul>
+            {/if}
+          </div>
+        {/each}
       {/if}
     </div>
   {/if}
-
-  <!-- Posts -->
-  <div class="posts-section">
-    <h3 class="section-title">Posts</h3>
-    {#if myPosts.length === 0}
-      <div class="empty-posts">
-        <p>You haven't posted anything yet.</p>
-      </div>
-    {:else}
-      {#each myPosts as post}
-        <div class="post">
-          <div class="post-header">
-            <span class="post-badge">
-              {#if post.privacy === "almost_private"}🔒 Followers
-              {:else if post.privacy === "private"}🔐 Selected
-              {:else}🌍 Public{/if}
-            </span>
-            <small class="post-time">{post.createdAt}</small>
-          </div>
-
-          {#if post.content}
-            <p class="post-text">{post.content}</p>
-          {/if}
-
-          {#if post.image}
-            <div class="post-img-wrap">
-              <img src={"http://localhost:8080/" + post.image} alt="User post" />
-            </div>
-          {/if}
-
-          <div class="post-actions">
-            <button on:click={() => toggleComments(post.id)} class="action-btn">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                <path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/>
-              </svg>
-              Comments
-            </button>
-          </div>
-
-          {#if showComments[post.id]}
-            <div class="comments">
-              {#each comments[post.id] || [] as comment}
-                <div class="comment">
-                  <span class="comment-author">{comment.author}</span>
-                  <span class="comment-text">{comment.content}</span>
-                  <span class="comment-time">{comment.createdAt}</span>
-                </div>
-              {/each}
-              <div class="comment-input-row">
-                <input bind:value={newComment[post.id]} placeholder="Add a comment..." class="comment-input" />
-                <button on:click={() => addComment(post.id)} class="comment-send">Reply</button>
-              </div>
-            </div>
-          {/if}
-        </div>
-      {/each}
-    {/if}
-  </div>
 {:else}
   <p class="not-logged">Not logged in</p>
 {/if}
@@ -530,10 +541,15 @@
     border-radius: 12px;
     overflow: hidden;
     border: 1px solid #223d53;
+    background: #08111c;
+    width: min(100%, 420px);
+    max-height: 220px;
   }
 
   .post-img-wrap img {
     width: 100%;
+    height: 220px;
+    object-fit: cover;
     display: block;
   }
 
