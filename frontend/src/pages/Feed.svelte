@@ -1,6 +1,6 @@
 <script>
   import { api } from "../api";
-  import { onMount } from "svelte";
+  import { onMount, onDestroy } from "svelte";
   import { createEventDispatcher } from 'svelte';
 
   const dispatch = createEventDispatcher();
@@ -14,6 +14,20 @@
   let commentSubmitting = {};
   let feedError = "";
   let isPosting = false;
+  let focusedImage = null;
+  let focusedImageScale = 1;
+  let copyButtonLabel = "Copy";
+  let detailsPopupText = "";
+  let copyLabelResetTimer;
+  let detailsPopupTimer;
+  let isDraggingImage = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let panStartX = 0;
+  let panStartY = 0;
+  let panX = 0;
+  let panY = 0;
+  let imageStageEl;
 
   // Privacy
   let privacy = "public";
@@ -137,7 +151,224 @@
     return "🌍 Public";
   }
 
-  onMount(loadPosts);
+  function extractFileName(src) {
+    const cleanPath = src.split("?")[0] || "";
+    const rawName = cleanPath.substring(cleanPath.lastIndexOf("/") + 1) || "image";
+    return decodeURIComponent(rawName);
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return "Unknown";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  async function loadFocusedImageMeta(src) {
+    let width = 0;
+    let height = 0;
+    let bytes = 0;
+
+    try {
+      const image = new Image();
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = reject;
+        image.src = src;
+      });
+      width = image.naturalWidth;
+      height = image.naturalHeight;
+    } catch (e) {
+      console.error("Could not read image dimensions:", e);
+    }
+
+    try {
+      const response = await fetch(src);
+      if (response.ok) {
+        const blob = await response.blob();
+        bytes = blob.size;
+      }
+    } catch (e) {
+      console.error("Could not read image file size:", e);
+    }
+
+    if (!focusedImage || focusedImage.src !== src) return;
+    focusedImage = { ...focusedImage, width, height, bytes };
+    requestAnimationFrame(() => {
+      applyZoom(focusedImageScale);
+    });
+  }
+
+  function getPanBounds(scale) {
+    if (!imageStageEl || !focusedImage?.width || !focusedImage?.height) {
+      return { maxX: 0, maxY: 0 };
+    }
+
+    const stageW = imageStageEl.clientWidth;
+    const stageH = imageStageEl.clientHeight;
+    if (!stageW || !stageH) return { maxX: 0, maxY: 0 };
+
+    const fitScale = Math.min(stageW / focusedImage.width, stageH / focusedImage.height, 1);
+    const baseW = focusedImage.width * fitScale;
+    const baseH = focusedImage.height * fitScale;
+    const scaledW = baseW * scale;
+    const scaledH = baseH * scale;
+
+    return {
+      maxX: Math.max(0, (scaledW - stageW) / 2),
+      maxY: Math.max(0, (scaledH - stageH) / 2)
+    };
+  }
+
+  function clampPan(x, y, scale = focusedImageScale) {
+    const { maxX, maxY } = getPanBounds(scale);
+    return {
+      x: Math.min(maxX, Math.max(-maxX, x)),
+      y: Math.min(maxY, Math.max(-maxY, y))
+    };
+  }
+
+  function applyZoom(nextScale) {
+    const safeScale = Math.max(1, Math.min(3, +nextScale.toFixed(2)));
+    focusedImageScale = safeScale;
+
+    if (safeScale <= 1) {
+      panX = 0;
+      panY = 0;
+      isDraggingImage = false;
+      return;
+    }
+
+    const clamped = clampPan(panX, panY, safeScale);
+    panX = clamped.x;
+    panY = clamped.y;
+  }
+
+  function setBodyScrollLock(locked) {
+    if (typeof document === "undefined") return;
+    document.body.style.overflow = locked ? "hidden" : "";
+  }
+
+  function showDetailsPopup() {
+    if (!focusedImage) return;
+    const details = `${focusedImage.fileName} • ${focusedImage.width || "Unknown"} x ${focusedImage.height || "Unknown"} • ${formatBytes(focusedImage.bytes)}`;
+    detailsPopupText = details;
+    clearTimeout(detailsPopupTimer);
+    detailsPopupTimer = setTimeout(() => {
+      detailsPopupText = "";
+    }, 2200);
+  }
+
+  function openFocusedImage(src) {
+    focusedImage = {
+      src,
+      fileName: extractFileName(src),
+      width: 0,
+      height: 0,
+      bytes: 0
+    };
+    focusedImageScale = 1;
+    copyButtonLabel = "Copy";
+    detailsPopupText = "";
+    panX = 0;
+    panY = 0;
+    isDraggingImage = false;
+    setBodyScrollLock(true);
+    loadFocusedImageMeta(src);
+  }
+
+  function closeFocusedImage() {
+    focusedImage = null;
+    focusedImageScale = 1;
+    copyButtonLabel = "Copy";
+    detailsPopupText = "";
+    panX = 0;
+    panY = 0;
+    isDraggingImage = false;
+    clearTimeout(copyLabelResetTimer);
+    clearTimeout(detailsPopupTimer);
+    setBodyScrollLock(false);
+  }
+
+  function zoomIn() {
+    applyZoom(focusedImageScale + 0.25);
+  }
+
+  function zoomOut() {
+    applyZoom(focusedImageScale - 0.25);
+  }
+
+  async function copyFocusedImage() {
+    if (!focusedImage) return;
+
+    try {
+      const response = await fetch(focusedImage.src);
+      if (!response.ok) throw new Error("Image fetch failed");
+      const blob = await response.blob();
+      await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+      copyButtonLabel = "Copied";
+      clearTimeout(copyLabelResetTimer);
+      copyLabelResetTimer = setTimeout(() => {
+        copyButtonLabel = "Copy";
+      }, 1400);
+    } catch (e) {
+      console.error("Copy image failed:", e);
+    }
+  }
+
+  function onPanStart(event) {
+    if (!focusedImage || event.button !== 0 || focusedImageScale <= 1) return;
+    isDraggingImage = true;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    panStartX = panX;
+    panStartY = panY;
+    event.preventDefault();
+  }
+
+  function onPanMove(event) {
+    if (!isDraggingImage) return;
+    const nextX = panStartX + (event.clientX - dragStartX);
+    const nextY = panStartY + (event.clientY - dragStartY);
+    const clamped = clampPan(nextX, nextY);
+    panX = clamped.x;
+    panY = clamped.y;
+    event.preventDefault();
+  }
+
+  function onPanEnd() {
+    isDraggingImage = false;
+  }
+
+  function onStageWheel(event) {
+    event.preventDefault();
+    if (!focusedImage) return;
+    const zoomDelta = event.deltaY < 0 ? 0.12 : -0.12;
+    applyZoom(focusedImageScale + zoomDelta);
+  }
+
+  function onWindowResize() {
+    applyZoom(focusedImageScale);
+  }
+
+  onDestroy(() => {
+    clearTimeout(copyLabelResetTimer);
+    clearTimeout(detailsPopupTimer);
+    onPanEnd();
+    setBodyScrollLock(false);
+  });
+
+  onMount(() => {
+    loadPosts();
+    window.addEventListener("mousemove", onPanMove);
+    window.addEventListener("mouseup", onPanEnd);
+    window.addEventListener("resize", onWindowResize);
+    return () => {
+      window.removeEventListener("mousemove", onPanMove);
+      window.removeEventListener("mouseup", onPanEnd);
+      window.removeEventListener("resize", onWindowResize);
+    };
+  });
 </script>
 
 <!-- Composer -->
@@ -228,7 +459,14 @@
 
         {#if post.image}
           <div class="post-img-wrap">
-            <img src={"http://localhost:8080/" + post.image} alt="Post" />
+            <button
+              type="button"
+              class="img-focus-btn"
+              on:click={() => openFocusedImage("http://localhost:8080/" + post.image)}
+              aria-label="Open image"
+            >
+              <img src={"http://localhost:8080/" + post.image} alt="Post" />
+            </button>
           </div>
         {/if}
 
@@ -275,6 +513,56 @@
     </div>
   {/if}
 </div>
+
+{#if focusedImage}
+  <div class="image-lightbox">
+    <button type="button" class="image-lightbox-backdrop" on:click={closeFocusedImage} aria-label="Close image"></button>
+    <div class="image-lightbox-panel" role="dialog" aria-modal="true" aria-label="Focused image" tabindex="-1">
+      <div class="image-lightbox-toolbar">
+        <button type="button" class="tool-btn" on:click={zoomIn} aria-label="Zoom in" title="Zoom in">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M15 11h-2V9a1 1 0 0 0-2 0v2H9a1 1 0 0 0 0 2h2v2a1 1 0 0 0 2 0v-2h2a1 1 0 1 0 0-2z"/><path d="M11 2a9 9 0 0 1 7.03 14.62l3.17 3.18a1 1 0 0 1-1.41 1.41l-3.18-3.17A9 9 0 1 1 11 2zm0 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg>
+          <span>Zoom In</span>
+        </button>
+        <button type="button" class="tool-btn" on:click={zoomOut} disabled={focusedImageScale <= 1} aria-label="Zoom out" title="Zoom out">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 11h6a1 1 0 0 1 0 2H9a1 1 0 1 1 0-2z"/><path d="M11 2a9 9 0 0 1 7.03 14.62l3.17 3.18a1 1 0 0 1-1.41 1.41l-3.18-3.17A9 9 0 1 1 11 2zm0 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg>
+          <span>Zoom Out</span>
+        </button>
+        <button type="button" class="tool-btn" on:click={showDetailsPopup} aria-label="View details" title="View details">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M11 17h2v-6h-2v6zm0-8h2V7h-2v2zm1 13C6.48 22 2 17.52 2 12S6.48 2 12 2s10 4.48 10 10-4.48 10-10 10z"/></svg>
+          <span>Details</span>
+        </button>
+        <a class="tool-btn" href={focusedImage.src} download={focusedImage.fileName} aria-label="Save image" title="Save image">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M5 20h14v-2H5v2zm7-18-5.5 5.5 1.41 1.41L11 6.83V16h2V6.83l3.09 3.08 1.41-1.41L12 2z"/></svg>
+          <span>Save</span>
+        </a>
+        <button type="button" class="tool-btn" on:click={copyFocusedImage} aria-label="Copy image" title="Copy image">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v12h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+          <span>{copyButtonLabel}</span>
+        </button>
+        <button type="button" class="image-lightbox-close" on:click={closeFocusedImage} aria-label="Close image" title="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.41L10.59 13.4 4.29 19.7 2.88 18.29 9.17 12 2.88 5.71 4.29 4.3l6.3 6.29 6.29-6.3z"/></svg>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="image-stage"
+        class:panning={isDraggingImage}
+        class:zoomable={focusedImageScale > 1}
+        bind:this={imageStageEl}
+        aria-label="Draggable image stage"
+        on:mousedown={onPanStart}
+        on:wheel={onStageWheel}
+      >
+        <img src={focusedImage.src} alt="Focused post" draggable="false" style={`transform: translate(${panX}px, ${panY}px) scale(${focusedImageScale});`} />
+      </button>
+
+      {#if detailsPopupText}
+        <p class="image-mini-popup">{detailsPopupText}</p>
+      {/if}
+    </div>
+  </div>
+{/if}
 
 <style>
   .composer {
@@ -584,11 +872,157 @@
     justify-content: center;
   }
 
+  .img-focus-btn {
+    border: none;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    display: block;
+  }
+
   .post-img-wrap img {
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
     display: block;
+    cursor: pointer;
+  }
+
+  .image-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px;
+    overflow: auto;
+  }
+
+  .image-lightbox-backdrop {
+    position: fixed;
+    inset: 0;
+    border: none;
+    background: rgba(2, 8, 15, 0.65);
+    backdrop-filter: blur(10px);
+    padding: 0;
+    margin: 0;
+  }
+
+  .image-lightbox-panel {
+    position: relative;
+    z-index: 1;
+    width: min(96vw, 1120px);
+    margin: 0 auto;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .image-lightbox img {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 14px;
+    border: none;
+    object-fit: contain;
+    transition: transform 0s;
+    transform-origin: center center;
+    pointer-events: none;
+    display: block;
+  }
+
+  .image-stage {
+    overflow: hidden;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    width: 100%;
+    height: min(78vh, calc(100vh - 190px));
+    padding: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    box-sizing: border-box;
+  }
+
+  .image-stage.zoomable {
+    cursor: grab;
+  }
+
+  .image-stage.panning {
+    cursor: grabbing;
+  }
+
+  .image-lightbox-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .tool-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border: 1px solid #2a465b;
+    background: rgba(11, 24, 38, 0.95);
+    border-radius: 999px;
+    color: #c8def1;
+    font-size: 12px;
+    text-decoration: none;
+  }
+
+  .tool-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .tool-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .image-lightbox-close {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid #2b4c63;
+    background: rgba(8, 17, 28, 0.92);
+    color: #d9edff;
+    font-size: 22px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    margin-left: auto;
+  }
+
+  .image-lightbox-close:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .image-mini-popup {
+    margin: 10px auto 0;
+    width: fit-content;
+    max-width: min(92vw, 860px);
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid #2a465b;
+    background: rgba(8, 17, 28, 0.9);
+    color: #d5ebff;
+    font-size: 12px;
+    text-align: center;
   }
 
   .post-actions {
