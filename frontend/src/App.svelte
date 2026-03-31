@@ -11,6 +11,7 @@
   import GroupDetail from "./pages/GroupDetail.svelte";
   import Chat from "./pages/Chat.svelte";
   import OtherProfile from "./pages/OtherProfile.svelte";
+  import EditProfile from "./pages/EditProfile.svelte";
 
   let page = "register";
   let user = null;
@@ -23,8 +24,8 @@
   let theme = "dark";
 
   $: unreadCount = notifications.filter(n => !n.isRead).length;
-  $: pageTitle = page === "feed" ? "Feed" : page === "users" ? "Discover" : page === "groups" ? "Groups" : page === "group-detail" ? "Group" : page === "chat" ? "Messages" : page === "profile" || page === "edit-profile" ? "Profile" : page === "other-profile" ? "User Profile" : "Home";
-  $: pageSubtitle = page === "feed" ? "Your latest updates and conversations" : page === "users" ? "Find people and grow your network" : page === "groups" ? "Create and manage communities" : page === "group-detail" ? "Group activity and members" : page === "chat" ? "Direct messages and real-time chat" : page === "profile" || page === "edit-profile" ? "Your profile and account overview" : page === "other-profile" ? "View user details and posts" : "SocialNet";
+  $: pageTitle = page === "feed" ? "Feed" : page === "users" ? "Search" : page === "groups" ? "Groups" : page === "group-detail" ? "Group" : page === "chat" ? "Chat" : page === "settings" ? "Settings" : page === "profile" || page === "edit-profile" ? "Profile" : page === "other-profile" ? "User Profile" : "Home";
+  $: pageSubtitle = page === "feed" ? "Your latest updates and conversations" : page === "users" ? "Find people and grow your network" : page === "groups" ? "Create and manage communities" : page === "group-detail" ? "Group activity and members" : page === "chat" ? "Direct messages and real-time chat" : page === "settings" ? "Manage your account settings" : page === "profile" || page === "edit-profile" ? "Your profile and account overview" : page === "other-profile" ? "View user details and posts" : "SocialNet";
 
   function applyTheme(nextTheme) {
     theme = nextTheme === "light" ? "light" : "dark";
@@ -95,7 +96,7 @@
   function switchToLogin() { page = "login"; }
   function switchToRegister() { page = "register"; }
   function handleToProfile() { page = "profile"; }
-  function handleToEditProfile() { page = "profile"; }
+  function handleToEditProfile() { page = "settings"; }
   function handleToFeed() { page = "feed"; }
   function handlePageChange(target) { page = target; }
 
@@ -140,7 +141,13 @@
             </button>
             <button class="side-link" class:active={page === "users"} on:click={() => handlePageChange("users")}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-              <span>Discover</span>
+              <span>Search</span>
+            </button>
+            <button class="side-link" class:active={showNotifs} on:click={toggleNotifs}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 002 2zm6-6V11c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 00-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
+              </svg>
+              <span>Notifications</span>
             </button>
             <button class="side-link" class:active={page === "groups" || page === "group-detail"} on:click={() => handlePageChange("groups")}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
@@ -154,6 +161,10 @@
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
               <span>Profile</span>
             </button>
+            <button class="side-link" class:active={page === "settings" || page === "edit-profile"} on:click={() => handlePageChange("settings")}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19.14,12.94a7.43,7.43,0,0,0,.05-.94,7.43,7.43,0,0,0-.05-.94l2.11-1.65a.5.5,0,0,0,.12-.64l-2-3.46a.5.5,0,0,0-.6-.22l-2.49,1a7.28,7.28,0,0,0-1.63-.94l-.38-2.65A.5.5,0,0,0,13.78,2H10.22a.5.5,0,0,0-.49.42L9.35,5.07a7.28,7.28,0,0,0-1.63.94l-2.49-1a.5.5,0,0,0-.6.22l-2,3.46a.5.5,0,0,0,.12.64l2.11,1.65a7.43,7.43,0,0,0-.05.94,7.43,7.43,0,0,0,.05.94L2.75,14.59a.5.5,0,0,0-.12.64l2,3.46a.5.5,0,0,0,.6.22l2.49-1a7.28,7.28,0,0,0,1.63.94l.38,2.65a.5.5,0,0,0,.49.42h3.56a.5.5,0,0,0,.49-.42l.38-2.65a7.28,7.28,0,0,0,1.63-.94l2.49,1a.5.5,0,0,0,.6-.22l2-3.46a.5.5,0,0,0-.12-.64ZM12,15.5A3.5,3.5,0,1,1,15.5,12,3.5,3.5,0,0,1,12,15.5Z"/></svg>
+              <span>Settings</span>
+            </button>
           </nav>
         </div>
 
@@ -163,52 +174,54 @@
       </aside>
 
       <section class="content-area">
-        <div class="content-top">
-          <div class="content-title-wrap">
-            <h1>{pageTitle}</h1>
-            <p>{pageSubtitle}</p>
-          </div>
+        {#if page !== "settings"}
+          <div class="content-top">
+            <div class="content-title-wrap">
+              <h1>{pageTitle}</h1>
+              <p>{pageSubtitle}</p>
+            </div>
 
-          <div class="content-actions">
-            <button class="theme-top-btn" on:click={toggleTheme} aria-label="Toggle theme" title="Toggle theme">
-              <span aria-hidden="true">{theme === "dark" ? "☀" : "🌙"}</span>
-            </button>
-            <div class="notif-wrapper">
-              <button class="notif-btn" on:click={toggleNotifs} aria-label="Notifications">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                  <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 002 2zm6-6V11c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 00-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
-                </svg>
-                {#if unreadCount > 0}
-                  <span class="badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
-                {/if}
+            <div class="content-actions">
+              <button class="theme-top-btn" on:click={toggleTheme} aria-label="Toggle theme" title="Toggle theme">
+                <span aria-hidden="true">{theme === "dark" ? "☀" : "🌙"}</span>
               </button>
+              <div class="notif-wrapper">
+                <button class="notif-btn" on:click={toggleNotifs} aria-label="Notifications">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                    <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 002 2zm6-6V11c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 00-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
+                  </svg>
+                  {#if unreadCount > 0}
+                    <span class="badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
+                  {/if}
+                </button>
 
-              {#if showNotifs}
-                <div class="notif-dropdown">
-                  <div class="notif-header">
-                    <span>Notifications</span>
-                    {#if unreadCount === 0}<span class="all-read">All caught up ✓</span>{/if}
-                  </div>
-                  <div class="notif-list">
-                    {#if notifications.length === 0}
-                      <div class="notif-empty">No notifications yet</div>
-                    {:else}
-                      {#each notifications as n}
-                        <div class="notif-item" class:unread={!n.isRead}>
-                          <span class="notif-icon">{notifIcon(n.notifType || n.type)}</span>
-                          <div class="notif-body">
-                            <p class="notif-msg">{n.message}</p>
-                            <span class="notif-time">{n.createdAt}</span>
+                {#if showNotifs}
+                  <div class="notif-dropdown">
+                    <div class="notif-header">
+                      <span>Notifications</span>
+                      {#if unreadCount === 0}<span class="all-read">All caught up ✓</span>{/if}
+                    </div>
+                    <div class="notif-list">
+                      {#if notifications.length === 0}
+                        <div class="notif-empty">No notifications yet</div>
+                      {:else}
+                        {#each notifications as n}
+                          <div class="notif-item" class:unread={!n.isRead}>
+                            <span class="notif-icon">{notifIcon(n.notifType || n.type)}</span>
+                            <div class="notif-body">
+                              <p class="notif-msg">{n.message}</p>
+                              <span class="notif-time">{n.createdAt}</span>
+                            </div>
                           </div>
-                        </div>
-                      {/each}
-                    {/if}
+                        {/each}
+                      {/if}
+                    </div>
                   </div>
-                </div>
-              {/if}
+                {/if}
+              </div>
             </div>
           </div>
-        </div>
+        {/if}
 
         <main class="content" class:fullwidth={page === "chat"}>
           {#if page === "profile" || page === "edit-profile"}
@@ -225,6 +238,8 @@
             <GroupDetail groupId={activeGroupId} on:back={() => { page = "groups"; activeGroupId = null; }} />
           {:else if page === "chat"}
             <Chat />
+          {:else if page === "settings"}
+            <EditProfile on:toProfile={() => page = "profile"} on:profileUpdated={() => page = "profile"} />
           {:else}
             <p>Unknown page</p>
           {/if}
@@ -264,10 +279,9 @@
     flex-direction: column;
     justify-content: space-between;
     padding: 16px 12px;
-    border-right: 1px solid rgba(120, 160, 255, 0.12);
-    background: linear-gradient(180deg, rgba(4, 9, 16, 0.98), rgba(4, 9, 16, 0.95));
-    backdrop-filter: blur(12px) saturate(120%);
-    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.04), 8px 0 26px rgba(0, 0, 0, 0.28);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    background: linear-gradient(180deg, rgba(4, 7, 11, 1), rgba(4, 7, 11, 0.98));
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.03), 8px 0 26px rgba(0, 0, 0, 0.24);
   }
 
   .leftnav-top {
@@ -287,7 +301,7 @@
     color: var(--primary);
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    text-shadow: 0 0 20px rgba(47, 107, 255, 0.3);
+    text-shadow: 0 0 20px rgba(12, 194, 173, 0.34);
   }
 
   .side-links {
@@ -302,31 +316,31 @@
     gap: 10px;
     width: 100%;
     padding: 11px 13px;
-    background: rgba(8, 15, 26, 0.62);
+    background: transparent;
     border: none;
     border: 1px solid transparent;
     border-radius: 14px;
     font-size: 14px;
     font-weight: 600;
-    color: #9AA4AF;
+    color: #95a0ac;
     justify-content: flex-start;
     transition: background 0.24s ease, color 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease, transform 0.24s ease;
   }
 
   .side-link:hover {
-    background: rgba(47, 107, 255, 0.14);
-    border-color: rgba(120, 160, 255, 0.24);
+    background: rgba(8, 15, 26, 0.85);
+    border-color: rgba(255, 255, 255, 0.06);
     color: var(--primary);
-    box-shadow: 0 8px 20px rgba(47, 107, 255, 0.15);
+    box-shadow: none;
     transform: translateY(-1px);
   }
 
   .side-link.active {
     color: var(--primary);
     font-weight: 700;
-    background: linear-gradient(120deg, rgba(47, 107, 255, 0.2), rgba(29, 78, 216, 0.16));
-    border-color: rgba(120, 160, 255, 0.36);
-    box-shadow: 0 0 0 1px rgba(120, 160, 255, 0.2) inset, 0 10px 22px rgba(47, 107, 255, 0.14);
+    background: rgba(7, 151, 133, 0.22);
+    border-color: rgba(12, 194, 173, 0.26);
+    box-shadow: 0 0 0 1px rgba(12, 194, 173, 0.14) inset;
   }
 
   .leftnav-bottom {
@@ -362,13 +376,12 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 18px;
-    background: linear-gradient(180deg, rgba(11, 21, 35, 0.88), rgba(8, 16, 28, 0.88));
-    border: 1px solid rgba(120, 160, 255, 0.12);
-    border-radius: 18px;
-    box-shadow: var(--card-shadow);
-    backdrop-filter: blur(10px);
-    padding: 14px 16px;
+    margin-bottom: 10px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
   }
 
   .content-title-wrap h1 {
@@ -403,8 +416,8 @@
     justify-content: center;
     padding: 0;
     border-radius: 12px;
-    border: 1px solid rgba(120, 160, 255, 0.15);
-    background: rgba(8, 15, 26, 0.82);
+    border: 1px solid rgba(12, 194, 173, 0.18);
+    background: #060b12;
     color: var(--text);
     font-size: 16px;
     font-weight: 700;
@@ -412,9 +425,9 @@
   }
 
   .theme-top-btn:hover {
-    border-color: rgba(59, 130, 246, 0.5);
+    border-color: rgba(12, 194, 173, 0.5);
     color: var(--primary);
-    background: rgba(59, 130, 246, 0.1);
+    background: rgba(12, 194, 173, 0.12);
     box-shadow: var(--shadow-neon);
   }
 
@@ -430,8 +443,8 @@
     justify-content: center;
     width: 42px;
     height: 42px;
-    border: 1px solid rgba(120, 160, 255, 0.15);
-    background: rgba(8, 15, 26, 0.82);
+    border: 1px solid rgba(12, 194, 173, 0.18);
+    background: #060b12;
     color: var(--muted);
     border-radius: 12px;
     cursor: pointer;
@@ -439,8 +452,8 @@
   }
 
   .notif-btn:hover {
-    background: rgba(59, 130, 246, 0.1);
-    border-color: rgba(59, 130, 246, 0.48);
+    background: rgba(12, 194, 173, 0.12);
+    border-color: rgba(12, 194, 173, 0.5);
     color: var(--primary);
     box-shadow: var(--shadow-neon);
   }
@@ -468,8 +481,8 @@
     top: calc(100% + 8px);
     right: 0;
     width: 340px;
-    background: linear-gradient(180deg, rgba(11, 21, 35, 0.96), rgba(8, 16, 28, 0.96));
-    border: 1px solid rgba(120, 160, 255, 0.12);
+    background: linear-gradient(180deg, rgba(11, 16, 24, 0.98), rgba(8, 12, 18, 0.98));
+    border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
     z-index: 200;
@@ -508,9 +521,9 @@
   }
 
   .notif-item:last-child { border-bottom: none; }
-  .notif-item:hover { background: rgba(47, 107, 255, 0.1); }
-  .notif-item.unread { background: rgba(47, 107, 255, 0.12); }
-  .notif-item.unread:hover { background: rgba(47, 107, 255, 0.16); }
+  .notif-item:hover { background: rgba(12, 194, 173, 0.12); }
+  .notif-item.unread { background: rgba(12, 194, 173, 0.14); }
+  .notif-item.unread:hover { background: rgba(12, 194, 173, 0.18); }
 
   .notif-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
 

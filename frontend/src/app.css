@@ -2,26 +2,26 @@
 
 /* ===== Design Tokens ===== */
 :root {
-  --bg: #05070a;
-  --bg-elevated: #0b1220;
-  --surface: #0f172a;
-  --surface-2: rgba(11, 18, 32, 0.85);
-  --sidebar-bg: #040910;
-  --card-bg: linear-gradient(180deg, rgba(10, 18, 30, 0.96), rgba(7, 13, 24, 0.96));
-  --card-hover: linear-gradient(180deg, rgba(12, 21, 35, 0.96), rgba(9, 16, 28, 0.96));
+  --bg: #02050a;
+  --bg-elevated: #070b11;
+  --surface: #090e15;
+  --surface-2: rgba(8, 12, 18, 0.92);
+  --sidebar-bg: #04070b;
+  --card-bg: linear-gradient(180deg, rgba(9, 13, 20, 0.98), rgba(7, 11, 17, 0.98));
+  --card-hover: linear-gradient(180deg, rgba(11, 16, 24, 0.98), rgba(8, 12, 19, 0.98));
   --border: rgba(255, 255, 255, 0.06);
   --text: #e6edf3;
   --muted: #9aa4af;
   --muted-2: #6b7280;
 
-  --primary: #3b82f6;
-  --primary-strong: #2563eb;
-  --primary-active: #1d4ed8;
-  --primary-glow: rgba(59, 130, 246, 0.35);
-  --glass-bg: rgba(11, 18, 32, 0.85);
-  --glass-border: rgba(255, 255, 255, 0.06);
+  --primary: #0cc2ad;
+  --primary-strong: #09b19d;
+  --primary-active: #079785;
+  --primary-glow: rgba(12, 194, 173, 0.35);
+  --glass-bg: rgba(8, 12, 18, 0.9);
+  --glass-border: rgba(255, 255, 255, 0.07);
   --glass-highlight: rgba(255, 255, 255, 0.04);
-  --shadow-neon: 0 0 22px rgba(47, 107, 255, 0.22);
+  --shadow-neon: 0 0 22px rgba(12, 194, 173, 0.24);
   --danger: #ef4444;
   --warning: #f59e0b;
   --success: #22c55e;
@@ -36,10 +36,7 @@
   --input-bg: #0f172a;
   --input-focus-bg: #0f172a;
   --placeholder: #9aa4af;
-  --body-bg:
-    radial-gradient(62rem 30rem at -6% -14%, rgba(59, 130, 246, 0.16) 0%, transparent 62%),
-    radial-gradient(58rem 30rem at 108% -12%, rgba(37, 99, 235, 0.12) 0%, transparent 58%),
-    linear-gradient(to bottom, #05070a, #070f1a);
+  --body-bg: linear-gradient(to bottom, #02050a, #03070d);
 }
 
 * , *::before, *::after {
