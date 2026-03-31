@@ -184,7 +184,7 @@ func getComments(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := db.Query(`SELECT c.id, c.content, c.created_at, u.firstName, u.lastName, u.nickname FROM comments c JOIN users u ON c.user_id = u.id WHERE c.post_id = ? ORDER BY c.created_at ASC`, postID)
+	rows, err := db.Query(`SELECT c.id, c.content, COALESCE(c.image,''), c.created_at, u.firstName, u.lastName, u.nickname FROM comments c JOIN users u ON c.user_id = u.id WHERE c.post_id = ? ORDER BY c.created_at ASC`, postID)
 	if err != nil {
 		http.Error(w, "Failed to fetch comments", 500)
 		return
@@ -194,8 +194,8 @@ func getComments(w http.ResponseWriter, r *http.Request) {
 	var comments []map[string]interface{}
 	for rows.Next() {
 		var id int
-		var content, createdAt, firstName, lastName, nickname string
-		err := rows.Scan(&id, &content, &createdAt, &firstName, &lastName, &nickname)
+		var content, image, createdAt, firstName, lastName, nickname string
+		err := rows.Scan(&id, &content, &image, &createdAt, &firstName, &lastName, &nickname)
 		if err != nil {
 			continue
 		}
@@ -203,7 +203,7 @@ func getComments(w http.ResponseWriter, r *http.Request) {
 		if nickname != "" {
 			name = nickname
 		}
-		comments = append(comments, map[string]interface{}{"id": id, "content": content, "createdAt": createdAt, "author": name})
+		comments = append(comments, map[string]interface{}{"id": id, "content": content, "image": image, "createdAt": createdAt, "author": name})
 	}
 
 	json.NewEncoder(w).Encode(comments)
@@ -215,21 +215,38 @@ func createComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var c struct {
-		PostID  int    `json:"post_id"`
-		Content string `json:"content"`
+	r.ParseMultipartForm(10 << 20)
+	postIDStr := r.FormValue("post_id")
+	content := r.FormValue("content")
+
+	if postIDStr == "" {
+		http.Error(w, "post_id required", 400)
+		return
 	}
-	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
-		http.Error(w, "Invalid input", 400)
+	postID, err := strconv.Atoi(postIDStr)
+	if err != nil {
+		http.Error(w, "Invalid post_id", 400)
 		return
 	}
 
-	if c.Content == "" {
-		http.Error(w, "Content required", 400)
+	imagePath := ""
+	file, handler, ferr := r.FormFile("image")
+	if ferr == nil {
+		defer file.Close()
+		os.MkdirAll("uploads", os.ModePerm)
+		filename := fmt.Sprintf("./uploads/comment_%d_%s", time.Now().Unix(), handler.Filename)
+		dst, _ := os.Create(filename)
+		defer dst.Close()
+		io.Copy(dst, file)
+		imagePath = filename
+	}
+
+	if content == "" && imagePath == "" {
+		http.Error(w, "Content or image required", 400)
 		return
 	}
 
-	_, err := db.Exec("INSERT INTO comments(post_id, user_id, content) VALUES(?, ?, ?)", c.PostID, userID, c.Content)
+	_, err = db.Exec("INSERT INTO comments(post_id, user_id, content, image) VALUES(?, ?, ?, ?)", postID, userID, content, imagePath)
 	if err != nil {
 		http.Error(w, "Failed to create comment", 500)
 		return

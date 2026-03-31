@@ -124,6 +124,11 @@ func migrate() {
 		log.Fatal("Failed to alter posts table (privacy):", err)
 	}
 
+	_, err = db.Exec("ALTER TABLE comments ADD COLUMN image TEXT DEFAULT '';")
+	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
+		log.Fatal("Failed to alter comments table:", err)
+	}
+
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS post_viewers (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		post_id INTEGER,

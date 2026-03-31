@@ -11,6 +11,7 @@
   let comments = {};
   let showComments = {};
   let newComment = {};
+  let commentImage = {};
   let commentSubmitting = {};
   let feedError = "";
   let isPosting = false;
@@ -130,13 +131,18 @@
   }
 
   async function addComment(postId) {
-    if (!newComment[postId]?.trim() || commentSubmitting[postId]) return;
+    if ((!newComment[postId]?.trim() && !commentImage[postId]) || commentSubmitting[postId]) return;
 
     commentSubmitting[postId] = true;
 
     try {
-      await api("/comments", { method: "POST", body: JSON.stringify({ post_id: postId, content: newComment[postId] }) });
+      const form = new FormData();
+      form.append("post_id", String(postId));
+      form.append("content", newComment[postId] || "");
+      if (commentImage[postId]) form.append("image", commentImage[postId]);
+      await api("/comments", { method: "POST", body: form });
       newComment[postId] = "";
+      commentImage[postId] = null;
       await loadComments(postId);
     } catch (e) {
       feedError = e.message || "Could not add your comment.";
@@ -484,12 +490,31 @@
             {#each comments[post.id] || [] as comment}
               <div class="comment">
                 <span class="comment-author">{comment.author}</span>
-                <span class="comment-text">{comment.content}</span>
+                {#if comment.content}<span class="comment-text">{comment.content}</span>{/if}
+                {#if comment.image}
+                  <button type="button" class="comment-img-btn" on:click={() => openFocusedImage("http://localhost:8080/" + comment.image)}>
+                    <img src={"http://localhost:8080/" + comment.image} alt="comment attachment" class="comment-img" />
+                  </button>
+                {/if}
                 <span class="comment-time">{comment.createdAt}</span>
               </div>
             {/each}
 
+            {#if commentImage[post.id]}
+              <div class="comment-img-preview">
+                <img src={URL.createObjectURL(commentImage[post.id])} alt="preview" />
+                <button class="remove-preview" on:click={() => commentImage[post.id] = null}>✕</button>
+              </div>
+            {/if}
+
             <div class="comment-input-row">
+              <label class="comment-attach" for="cimg-{post.id}" title="Attach image/GIF">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+                </svg>
+              </label>
+              <input id="cimg-{post.id}" type="file" accept="image/*,image/gif" style="display:none"
+                on:change={(e) => { const t = /** @type {HTMLInputElement} */ (e.target); commentImage[post.id] = t.files[0]; t.value = ''; }} />
               <input
                 bind:value={newComment[post.id]}
                 placeholder="Add a comment..."
@@ -1077,7 +1102,7 @@
   .comment {
     display: flex;
     gap: 6px;
-    align-items: baseline;
+    align-items: flex-start;
     padding: 6px 0;
     font-size: 13px;
     flex-wrap: wrap;
@@ -1146,6 +1171,75 @@
   .comment-input:disabled {
     opacity: 0.65;
     cursor: not-allowed;
+  }
+
+  .comment-attach {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: rgba(59, 130, 246, 0.1);
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    color: var(--primary);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .comment-attach:hover {
+    background: rgba(59, 130, 246, 0.2);
+  }
+
+  .comment-img-preview {
+    position: relative;
+    display: inline-block;
+    margin: 6px 0 4px;
+  }
+
+  .comment-img-preview img {
+    max-height: 120px;
+    max-width: 220px;
+    border-radius: 8px;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    display: block;
+  }
+
+  .remove-preview {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #e53e3e;
+    color: #fff;
+    border: none;
+    font-size: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .comment-img-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: block;
+    width: 100%;
+  }
+
+  .comment-img {
+    max-height: 160px;
+    max-width: 280px;
+    border-radius: 8px;
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    margin: 4px 0;
+    display: block;
   }
 
   .empty-feed {
