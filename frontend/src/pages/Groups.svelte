@@ -169,7 +169,7 @@
 
   .page-header h2 {
     font-size: 1.7rem;
-    color: #ecf6ff;
+    color: #E6EDF3;
     margin: 0 0 4px 0;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -203,7 +203,7 @@
   .btn-new:hover { transform: translateY(-1px); box-shadow: 0 0 16px var(--primary-glow); }
 
   .create-card {
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
+    background: var(--glass-bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     padding: 20px;
@@ -224,11 +224,11 @@
   .field {
     width: 100%;
     padding: 12px 16px;
-    border: 1.5px solid #1f3750;
+    border: 1.5px solid rgba(255,255,255,0.06);
     border-radius: 8px;
     font-size: 15px;
     font-family: inherit;
-    background: #0a121d;
+    background: #0F141B;
     color: #e4f0ff;
     transition: all 0.2s;
     box-sizing: border-box;
@@ -246,8 +246,8 @@
   .btn-create {
     align-self: flex-end;
     padding: 9px 24px;
-    background: rgba(32, 227, 210, 0.16);
-    color: #bbfffa;
+    background: rgba(59, 130, 246, 0.16);
+    color: var(--text);
     border: none;
     border-radius: 999px;
     font-size: 12px;
@@ -259,7 +259,7 @@
     width: auto;
   }
 
-  .btn-create:hover { background: rgba(32, 227, 210, 0.24); }
+  .btn-create:hover { background: rgba(59, 130, 246, 0.24); }
 
   .groups-list { display: flex; flex-direction: column; gap: 10px; }
 
@@ -267,7 +267,7 @@
     display: flex;
     align-items: center;
     gap: 14px;
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
+    background: var(--glass-bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     padding: 16px;
@@ -280,9 +280,9 @@
     width: 48px;
     height: 48px;
     border-radius: 12px;
-    border: 1px solid rgba(32, 227, 210, 0.4);
-    background: rgba(32, 227, 210, 0.12);
-    color: #b9fff8;
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    background: rgba(59, 130, 246, 0.12);
+    color: #E6EDF3;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -318,8 +318,8 @@
 
   .btn-open {
     padding: 7px 18px;
-    background: rgba(32, 227, 210, 0.16);
-    color: #bbfffa;
+    background: rgba(59, 130, 246, 0.16);
+    color: var(--text);
     border: none;
     border-radius: 999px;
     font-size: 13px;
@@ -329,12 +329,12 @@
     width: auto;
   }
 
-  .btn-open:hover { background: rgba(32, 227, 210, 0.24); }
+  .btn-open:hover { background: rgba(59, 130, 246, 0.24); }
 
   .btn-join {
     padding: 7px 18px;
-    border: 1px solid rgba(32, 227, 210, 0.4);
-    background: rgba(32, 227, 210, 0.07);
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    background: rgba(59, 130, 246, 0.07);
     color: var(--primary);
     border-radius: 999px;
     font-size: 13px;
@@ -344,12 +344,12 @@
     width: auto;
   }
 
-  .btn-join:hover { background: rgba(32, 227, 210, 0.16); }
+  .btn-join:hover { background: rgba(59, 130, 246, 0.16); }
 
   .btn-accept {
     padding: 7px 14px;
-    background: rgba(32, 227, 210, 0.18);
-    color: #bafffa;
+    background: rgba(59, 130, 246, 0.18);
+    color: #E6EDF3;
     border: none;
     border-radius: 999px;
     font-size: 13px;
@@ -358,13 +358,13 @@
     width: auto;
   }
 
-  .btn-accept:hover { background: rgba(32, 227, 210, 0.26); }
+  .btn-accept:hover { background: rgba(59, 130, 246, 0.26); }
 
   .btn-decline {
     padding: 7px 14px;
-    border: 1px solid #2a4258;
-    background: #0d1724;
-    color: #9db7d0;
+    border: 1px solid rgba(255,255,255,0.06);
+    background: #0F141B;
+    color: var(--muted);
     border-radius: 999px;
     font-size: 13px;
     font-weight: 600;
@@ -387,7 +387,7 @@
   .empty {
     text-align: center;
     padding: 60px 20px;
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
+    background: var(--glass-bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
   }

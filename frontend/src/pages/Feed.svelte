@@ -568,13 +568,13 @@
   .composer {
     display: flex;
     gap: 14px;
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
-    border: 1px solid var(--border);
+    background: var(--card-bg);
+    border: 1px solid rgba(120, 160, 255, 0.1);
     border-radius: var(--radius-lg);
-    padding: 18px;
-    margin: 0 auto 16px;
+    padding: 20px;
+    margin: 0 auto 18px;
     width: 100%;
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--card-shadow);
     animation: rise-in 340ms ease-out;
   }
 
@@ -586,15 +586,15 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    border: 1px solid rgba(32, 227, 210, 0.4);
-    background: rgba(32, 227, 210, 0.08);
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    background: rgba(59, 130, 246, 0.08);
     color: var(--primary);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.05rem;
     font-weight: 700;
-    text-shadow: 0 0 10px rgba(32, 227, 210, 0.4);
+    text-shadow: 0 0 10px rgba(59, 130, 246, 0.4);
   }
 
   .composer-body {
@@ -640,7 +640,7 @@
     padding: 6px 14px;
     border: 1px solid #234057;
     border-radius: 999px;
-    background: #0d1826;
+    background: #0F141B;
     color: var(--muted);
     font-size: 12px;
     font-weight: 600;
@@ -655,10 +655,10 @@
   }
 
   .priv-btn.active {
-    border-color: rgba(32, 227, 210, 0.55);
-    background: rgba(32, 227, 210, 0.14);
+    border-color: rgba(59, 130, 246, 0.55);
+    background: rgba(59, 130, 246, 0.14);
     color: var(--primary);
-    box-shadow: inset 0 0 0 1px rgba(32, 227, 210, 0.15);
+    box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.15);
   }
 
   .viewer-picker {
@@ -691,7 +691,7 @@
 
   .viewer-chip {
     padding: 6px 12px;
-    border: 1px solid #274157;
+    border: 1px solid rgba(255,255,255,0.06);
     border-radius: 999px;
     background: #0f1b2a;
     color: #9bb5cd;
@@ -701,7 +701,7 @@
   }
 
   .viewer-chip.selected {
-    background: rgba(32, 227, 210, 0.16);
+    background: rgba(59, 130, 246, 0.16);
     border-color: var(--primary);
     color: #c8fffb;
   }
@@ -732,9 +732,9 @@
   }
 
   .attach-btn:hover {
-    border-color: rgba(32, 227, 210, 0.32);
+    border-color: rgba(59, 130, 246, 0.32);
     color: var(--primary);
-    background: rgba(32, 227, 210, 0.08);
+    background: rgba(59, 130, 246, 0.08);
   }
 
   .post-btn {
@@ -784,16 +784,18 @@
   .post {
     display: flex;
     gap: 12px;
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.95), rgba(11, 18, 29, 0.95));
-    border: 1px solid var(--border);
+    background: var(--card-bg);
+    border: 1px solid rgba(120, 160, 255, 0.1);
     border-radius: var(--radius-md);
-    padding: 16px;
-    margin-bottom: 12px;
+    padding: 18px;
+    margin-bottom: 14px;
     transition: border-color 0.2s, transform 0.2s;
+    box-shadow: var(--card-shadow);
   }
 
   .post:hover {
-    border-color: #29526d;
+    border-color: rgba(120, 160, 255, 0.26);
+    box-shadow: var(--card-shadow), 0 0 0 1px rgba(120, 160, 255, 0.14) inset;
     transform: translateY(-2px);
   }
 
@@ -805,9 +807,9 @@
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    border: 1px solid rgba(32, 227, 210, 0.4);
-    background: rgba(32, 227, 210, 0.1);
-    color: #b9fff8;
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    background: rgba(59, 130, 246, 0.1);
+    color: #E6EDF3;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -830,19 +832,31 @@
 
   .post-author {
     font-weight: 700;
-    color: #dff1ff;
+    color: #E6EDF3;
     font-size: 15px;
   }
 
   .post-badge {
     font-size: 11px;
-    padding: 3px 10px;
-    background: #0d1826;
-    border: 1px solid #274157;
+    padding: 3px 10px 3px 8px;
+    background: rgba(47, 107, 255, 0.1);
+    border: 1px solid rgba(120, 160, 255, 0.2);
     border-radius: 999px;
-    color: #8ea7c0;
+    color: #9AA4AF;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .post-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #5EA2FF;
+    box-shadow: 0 0 8px rgba(47, 107, 255, 0.4);
   }
 
   .post-time {
@@ -861,15 +875,16 @@
 
   .post-img-wrap {
     margin-bottom: 10px;
-    border-radius: 12px;
+    border-radius: 14px;
     overflow: hidden;
-    border: 1px solid #223d53;
+    border: 1px solid rgba(120, 160, 255, 0.1);
     background: #08111c;
     width: min(100%, 420px);
     height: 220px;
     display: flex;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
   }
 
   .img-focus-btn {
@@ -976,7 +991,7 @@
     border: 1px solid #2a465b;
     background: rgba(11, 24, 38, 0.95);
     border-radius: 999px;
-    color: #c8def1;
+    color: #E6EDF3;
     font-size: 12px;
     text-decoration: none;
   }
@@ -1039,7 +1054,7 @@
     border: 1px solid transparent;
     border-radius: 999px;
     background: transparent;
-    color: #8ea7c0;
+    color: #9AA4AF;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.03em;
@@ -1048,9 +1063,9 @@
   }
 
   .action-btn:hover {
-    border-color: rgba(32, 227, 210, 0.32);
+    border-color: rgba(59, 130, 246, 0.32);
     color: var(--primary);
-    background: rgba(32, 227, 210, 0.08);
+    background: rgba(59, 130, 246, 0.08);
   }
 
   .comments {
@@ -1070,7 +1085,7 @@
 
   .comment-author {
     font-weight: 700;
-    color: #dff1ff;
+    color: #E6EDF3;
   }
 
   .comment-text {
@@ -1094,10 +1109,10 @@
   .comment-input {
     flex: 1;
     padding: 9px 12px;
-    border: 1.5px solid #1f3750;
+    border: 1.5px solid rgba(255,255,255,0.06);
     border-radius: 999px;
     font-size: 13px;
-    background: #0a121d;
+    background: #0F141B;
     color: var(--text);
     margin: 0;
   }
@@ -1112,8 +1127,8 @@
     padding: 8px 14px;
     border: none;
     border-radius: 999px;
-    background: rgba(32, 227, 210, 0.16);
-    color: #bafffa;
+    background: rgba(59, 130, 246, 0.16);
+    color: #E6EDF3;
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
@@ -1124,7 +1139,7 @@
   }
 
   .comment-send:hover {
-    background: rgba(32, 227, 210, 0.24);
+    background: rgba(59, 130, 246, 0.24);
   }
 
   .comment-send:disabled,
@@ -1135,11 +1150,12 @@
 
   .empty-feed {
     text-align: center;
-    padding: 54px 20px;
+    padding: 56px 22px;
     color: var(--muted);
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.95), rgba(11, 18, 29, 0.95));
-    border: 1px solid var(--border);
+    background: var(--card-bg);
+    border: 1px solid rgba(120, 160, 255, 0.1);
     border-radius: var(--radius-md);
+    box-shadow: var(--card-shadow);
   }
 
   .empty-feed p {

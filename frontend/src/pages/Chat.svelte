@@ -190,7 +190,7 @@
     height: calc(100vh - 78px);
     border-radius: var(--radius-md);
     overflow: hidden;
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
+    background: var(--glass-bg);
     border: 1px solid var(--border);
     box-shadow: var(--shadow-lg);
   }
@@ -214,7 +214,7 @@
     font-size: 1.2rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #e8f4ff;
+    color: #E6EDF3;
   }
 
   .conv-list {
@@ -246,12 +246,12 @@
 
   .conv-row:hover {
     border-color: #254862;
-    background: rgba(32, 227, 210, 0.08);
+    background: rgba(59, 130, 246, 0.08);
   }
 
   .conv-row.active {
-    border-color: rgba(32, 227, 210, 0.42);
-    background: rgba(32, 227, 210, 0.14);
+    border-color: rgba(59, 130, 246, 0.42);
+    background: rgba(59, 130, 246, 0.14);
   }
 
   .conv-text {
@@ -282,9 +282,9 @@
 
   .av {
     border-radius: 50%;
-    border: 1px solid rgba(32, 227, 210, 0.4);
-    background: rgba(32, 227, 210, 0.12);
-    color: #bbfffa;
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    background: rgba(59, 130, 246, 0.12);
+    color: var(--text);
     font-weight: 700;
     display: flex;
     align-items: center;
@@ -330,7 +330,7 @@
 
   .empty-state strong {
     font-size: 18px;
-    color: #e8f4ff;
+    color: #E6EDF3;
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
@@ -416,9 +416,9 @@
   }
 
   .msg.own .bubble {
-    background: rgba(32, 227, 210, 0.16);
-    border-color: rgba(32, 227, 210, 0.4);
-    color: #c6fffb;
+    background: rgba(59, 130, 246, 0.16);
+    border-color: rgba(59, 130, 246, 0.4);
+    color: var(--text);
     border-radius: 16px 16px 5px 16px;
   }
 
@@ -448,7 +448,7 @@
   }
 
   .emoji-toggle {
-    background: rgba(32, 227, 210, 0.1);
+    background: rgba(59, 130, 246, 0.1);
     border: 1px solid #24445c;
     color: var(--primary);
     font-size: 18px;
@@ -460,7 +460,7 @@
   }
 
   .emoji-toggle:hover {
-    background: rgba(32, 227, 210, 0.18);
+    background: rgba(59, 130, 246, 0.18);
   }
 
   .emoji-box {
@@ -489,7 +489,7 @@
   }
 
   .emoji-box button:hover {
-    background: rgba(32, 227, 210, 0.12);
+    background: rgba(59, 130, 246, 0.12);
   }
 
   .composer-input {
@@ -499,8 +499,8 @@
     border-radius: 10px;
     outline: none;
     font-size: 14px;
-    color: #dff1ff;
-    background: #0a121d;
+    color: #E6EDF3;
+    background: #0F141B;
     padding: 11px 12px;
     transition: border-color 0.15s;
   }

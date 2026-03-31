@@ -123,7 +123,7 @@
   .auth-card {
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
+    background: var(--glass-bg);
     box-shadow: var(--shadow-lg);
   }
 
@@ -137,14 +137,14 @@
 
   .eyebrow {
     margin: 0;
-    color: #7ca1bc;
+    color: #9AA4AF;
     font-size: 11px;
     letter-spacing: 0.15em;
     text-transform: uppercase;
   }
 
   .auth-brand-panel h1 {
-    color: #ecf6ff;
+    color: #E6EDF3;
     font-size: clamp(2.2rem, 3vw, 3.4rem);
     line-height: 0.95;
     text-transform: uppercase;
@@ -169,9 +169,9 @@
     width: 42px;
     height: 42px;
     border-radius: 12px;
-    border: 1px solid rgba(32, 227, 210, 0.5);
+    border: 1px solid rgba(59, 130, 246, 0.5);
     color: var(--primary);
-    background: rgba(32, 227, 210, 0.08);
+    background: rgba(59, 130, 246, 0.08);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -181,7 +181,7 @@
   h2 {
     margin: 0 0 18px 0;
     font-size: 2rem;
-    color: #ecf6ff;
+    color: #E6EDF3;
     text-transform: uppercase;
   }
 
@@ -193,7 +193,7 @@
   }
 
   .field {
-    background: #0a121d;
+    background: #0F141B;
     border: 1.5px solid #20364d;
     color: #dbedff;
     font-size: 15px;
@@ -220,7 +220,7 @@
     padding: 11px 14px;
     border: 1.5px dashed #29445b;
     border-radius: 8px;
-    background: #0a121d;
+    background: #0F141B;
     color: #9ab7d2;
     cursor: pointer;
     font-size: 13px;
@@ -273,9 +273,9 @@
   .btn-outline {
     width: 100%;
     padding: 13px;
-    background: rgba(32, 227, 210, 0.08);
+    background: rgba(59, 130, 246, 0.08);
     color: var(--primary);
-    border: 1.5px solid rgba(32, 227, 210, 0.4);
+    border: 1.5px solid rgba(59, 130, 246, 0.4);
     border-radius: 999px;
     font-size: 14px;
     font-weight: 700;
@@ -285,13 +285,13 @@
   }
 
   .btn-outline:hover {
-    background: rgba(32, 227, 210, 0.16);
+    background: rgba(59, 130, 246, 0.16);
   }
 
   .msg {
     padding: 10px 14px;
-    background: rgba(32, 227, 210, 0.14);
-    border: 1px solid rgba(32, 227, 210, 0.34);
+    background: rgba(59, 130, 246, 0.14);
+    border: 1px solid rgba(59, 130, 246, 0.34);
     color: #bffdf7;
     border-radius: 8px;
     font-size: 13px;

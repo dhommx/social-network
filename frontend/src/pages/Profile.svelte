@@ -595,17 +595,17 @@
   .post,
   .follow-requests-panel,
   .empty-posts {
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-lg);
+    background: var(--card-bg);
+    border: 1px solid rgba(120, 160, 255, 0.1);
+    box-shadow: var(--card-shadow);
   }
 
   .profile-header {
     display: flex;
     gap: 24px;
     align-items: flex-start;
-    border-radius: var(--radius-md);
-    padding: 22px;
+    border-radius: var(--radius-lg);
+    padding: 24px;
     margin-bottom: 12px;
   }
 
@@ -614,7 +614,7 @@
     height: 90px;
     border-radius: 50%;
     object-fit: cover;
-    border: 2px solid rgba(32, 227, 210, 0.35);
+    border: 2px solid rgba(59, 130, 246, 0.35);
     display: block;
   }
 
@@ -622,9 +622,9 @@
     width: 90px;
     height: 90px;
     border-radius: 50%;
-    border: 2px solid rgba(32, 227, 210, 0.35);
-    background: rgba(32, 227, 210, 0.12);
-    color: #b9fff8;
+    border: 2px solid rgba(59, 130, 246, 0.35);
+    background: rgba(59, 130, 246, 0.12);
+    color: #E6EDF3;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -647,7 +647,7 @@
 
   .profile-name {
     font-size: 1.5rem;
-    color: #ecf6ff;
+    color: #E6EDF3;
     margin: 0;
     text-transform: uppercase;
     letter-spacing: 0.03em;
@@ -655,8 +655,8 @@
 
   .btn-edit {
     padding: 7px 14px;
-    border: 1px solid rgba(32, 227, 210, 0.36);
-    background: rgba(32, 227, 210, 0.08);
+    border: 1px solid rgba(59, 130, 246, 0.36);
+    background: rgba(59, 130, 246, 0.08);
     color: var(--primary);
     border-radius: 999px;
     font-size: 12px;
@@ -667,7 +667,7 @@
   }
 
   .btn-edit:hover {
-    background: rgba(32, 227, 210, 0.16);
+    background: rgba(59, 130, 246, 0.16);
   }
 
   .profile-handle,
@@ -724,9 +724,9 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    border-radius: 12px;
-    padding: 12px 16px;
-    margin-bottom: 12px;
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    margin-bottom: 14px;
     flex-wrap: wrap;
   }
 
@@ -749,14 +749,14 @@
     border-radius: 999px;
     border: 1px solid #234057;
     background: #0c1522;
-    color: #8ea7c0;
+    color: #9AA4AF;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
   }
 
   .toggle-option.active {
-    background: rgba(32, 227, 210, 0.14);
+    background: rgba(59, 130, 246, 0.14);
     border-color: var(--primary);
     color: var(--primary);
   }
@@ -795,8 +795,8 @@
 
   .post {
     border-radius: var(--radius-md);
-    padding: 16px;
-    margin-bottom: 12px;
+    padding: 18px;
+    margin-bottom: 14px;
   }
 
   .post-header {
@@ -808,13 +808,25 @@
 
   .post-badge {
     font-size: 11px;
-    padding: 3px 10px;
-    background: #0d1826;
-    border: 1px solid #274157;
+    padding: 3px 10px 3px 8px;
+    background: rgba(47, 107, 255, 0.1);
+    border: 1px solid rgba(120, 160, 255, 0.2);
     border-radius: 999px;
-    color: #8ea7c0;
+    color: #9AA4AF;
     letter-spacing: 0.05em;
     text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .post-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #5EA2FF;
+    box-shadow: 0 0 8px rgba(47, 107, 255, 0.4);
   }
 
   .post-text {
@@ -828,7 +840,7 @@
     margin-bottom: 10px;
     border-radius: 12px;
     overflow: hidden;
-    border: 1px solid #223d53;
+    border: 1px solid rgba(255,255,255,0.06);
     background: #08111c;
     width: min(100%, 420px);
     height: 220px;
@@ -941,7 +953,7 @@
     border: 1px solid #2a465b;
     background: rgba(11, 24, 38, 0.95);
     border-radius: 999px;
-    color: #c8def1;
+    color: #E6EDF3;
     font-size: 12px;
     text-decoration: none;
   }
@@ -998,7 +1010,7 @@
     border: 1px solid transparent;
     border-radius: 999px;
     background: transparent;
-    color: #8ea7c0;
+    color: #9AA4AF;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.03em;
@@ -1006,9 +1018,9 @@
   }
 
   .action-btn:hover {
-    border-color: rgba(32, 227, 210, 0.32);
+    border-color: rgba(59, 130, 246, 0.32);
     color: var(--primary);
-    background: rgba(32, 227, 210, 0.08);
+    background: rgba(59, 130, 246, 0.08);
   }
 
   .comments {
@@ -1040,10 +1052,10 @@
   .comment-input {
     flex: 1;
     padding: 9px 12px;
-    border: 1.5px solid #1f3750;
+    border: 1.5px solid rgba(255,255,255,0.06);
     border-radius: 999px;
     font-size: 13px;
-    background: #0a121d;
+    background: #0F141B;
     color: #e4f0ff;
     margin: 0;
   }
@@ -1056,8 +1068,8 @@
 
   .comment-send {
     padding: 8px 14px;
-    background: rgba(32, 227, 210, 0.16);
-    color: #bafffa;
+    background: rgba(59, 130, 246, 0.16);
+    color: #E6EDF3;
     border: none;
     border-radius: 999px;
     font-size: 12px;
@@ -1068,7 +1080,7 @@
   }
 
   .comment-send:hover {
-    background: rgba(32, 227, 210, 0.24);
+    background: rgba(59, 130, 246, 0.24);
   }
 
   .empty-posts {
@@ -1109,7 +1121,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border: 1px solid #1f3750;
+    border: 1px solid rgba(255,255,255,0.06);
     border-radius: 10px;
     padding: 8px 10px;
     color: #c5dcf0;
@@ -1133,8 +1145,8 @@
   }
 
   .btn-accept {
-    background: rgba(32, 227, 210, 0.18);
-    color: #bafffa;
+    background: rgba(59, 130, 246, 0.18);
+    color: #E6EDF3;
   }
 
   .btn-reject {

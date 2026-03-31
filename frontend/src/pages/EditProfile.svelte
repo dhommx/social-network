@@ -168,7 +168,7 @@
 
   .page-header h2 {
     font-size: 2.05rem;
-    color: #ecf6ff;
+    color: #E6EDF3;
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
@@ -202,22 +202,22 @@
   .avatar-card,
   .form-card,
   .danger-card {
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
-    border: 1px solid var(--border);
+    background: var(--card-bg);
+    border: 1px solid rgba(120, 160, 255, 0.1);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--card-shadow);
   }
 
   .form-card {
-    padding: 18px;
+    padding: 20px;
   }
 
   .section-title {
     font-size: 14px;
-    color: #d6ebff;
-    margin-bottom: 14px;
+    color: var(--text);
+    margin-bottom: 16px;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
     font-weight: 700;
   }
 
@@ -250,11 +250,11 @@
   .field {
     width: 100%;
     padding: 11px 12px;
-    border: 1.5px solid #1f3750;
-    border-radius: 9px;
+    border: 1.5px solid rgba(255,255,255,0.06);
+    border-radius: 12px;
     font-size: 14px;
-    background: #0a121d;
-    color: #e4f0ff;
+    background: #0F141B;
+    color: var(--text);
     margin: 0;
     resize: vertical;
   }
@@ -276,10 +276,10 @@
 
   .btn-cancel {
     padding: 9px 18px;
-    border: 1px solid #2a4258;
-    background: #0d1724;
+    border: 1px solid rgba(255,255,255,0.06);
+    background: #0F141B;
     color: #a6bfd5;
-    border-radius: 999px;
+    border-radius: 12px;
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
@@ -294,10 +294,10 @@
 
   .btn-save {
     padding: 9px 20px;
-    background: linear-gradient(90deg, var(--primary-strong), var(--primary));
-    color: #032423;
+    background: linear-gradient(90deg, var(--primary), var(--primary-strong));
+    color: #ffffff;
     border: none;
-    border-radius: 999px;
+    border-radius: 12px;
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
@@ -308,7 +308,7 @@
 
   .btn-save:hover:not(:disabled) {
     transform: translateY(-1px);
-    box-shadow: 0 0 16px var(--primary-glow);
+    box-shadow: 0 0 18px var(--primary-glow);
   }
 
   .btn-save:disabled {
@@ -339,7 +339,7 @@
     height: 118px;
     border-radius: 50%;
     object-fit: cover;
-    border: 2px solid rgba(32, 227, 210, 0.35);
+    border: 2px solid rgba(59, 130, 246, 0.35);
     display: block;
   }
 
@@ -347,9 +347,9 @@
     width: 118px;
     height: 118px;
     border-radius: 50%;
-    border: 2px solid rgba(32, 227, 210, 0.35);
-    background: rgba(32, 227, 210, 0.12);
-    color: #b9fff8;
+    border: 2px solid rgba(59, 130, 246, 0.35);
+    background: rgba(59, 130, 246, 0.12);
+    color: #E6EDF3;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -360,10 +360,10 @@
   .btn-change-photo {
     display: inline-block;
     padding: 8px 14px;
-    border: 1.5px solid rgba(32, 227, 210, 0.35);
+    border: 1.5px solid rgba(59, 130, 246, 0.35);
     border-radius: 999px;
     color: var(--primary);
-    background: rgba(32, 227, 210, 0.07);
+    background: rgba(59, 130, 246, 0.07);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -378,18 +378,19 @@
   }
 
   .btn-change-photo:hover {
-    background: rgba(32, 227, 210, 0.14);
+    background: rgba(59, 130, 246, 0.14);
   }
 
   .danger-card {
     padding: 14px;
-    border-color: rgba(255, 95, 103, 0.32);
-    background: linear-gradient(180deg, rgba(46, 12, 18, 0.86), rgba(37, 9, 14, 0.86));
+    border-color: rgba(220, 38, 38, 0.24);
+    background: linear-gradient(180deg, rgba(32, 10, 14, 0.88), rgba(24, 8, 12, 0.88));
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(220, 38, 38, 0.1) inset;
   }
 
   .danger-title {
     margin: 0;
-    color: #ff9ea3;
+    color: #EF4444;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     font-size: 11px;
@@ -405,8 +406,8 @@
 
   .danger-btn {
     width: 100%;
-    border: 1px solid rgba(255, 95, 103, 0.42);
-    background: rgba(255, 95, 103, 0.14);
+    border: 1px solid rgba(220, 38, 38, 0.35);
+    background: #A12828;
     color: #ffb3b8;
     padding: 8px 10px;
     border-radius: 10px;

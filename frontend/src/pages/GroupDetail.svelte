@@ -388,7 +388,7 @@
   .events-section,
   .chat-section,
   .event-card {
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
+    background: var(--glass-bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
@@ -414,9 +414,9 @@
     width: 48px;
     height: 48px;
     border-radius: 12px;
-    border: 1px solid rgba(32, 227, 210, 0.4);
-    background: rgba(32, 227, 210, 0.12);
-    color: #b9fff8;
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    background: rgba(59, 130, 246, 0.12);
+    color: #E6EDF3;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -427,7 +427,7 @@
 
   .group-name {
     font-size: 1.2rem;
-    color: #e8f4ff;
+    color: #E6EDF3;
     margin: 0 0 2px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -461,13 +461,13 @@
   }
 
   .btn-secondary {
-    border: 1px solid rgba(32, 227, 210, 0.38);
-    background: rgba(32, 227, 210, 0.08);
+    border: 1px solid rgba(59, 130, 246, 0.38);
+    background: rgba(59, 130, 246, 0.08);
     color: var(--primary);
   }
 
   .btn-secondary:hover {
-    background: rgba(32, 227, 210, 0.16);
+    background: rgba(59, 130, 246, 0.16);
   }
 
   .btn-danger {
@@ -488,14 +488,14 @@
   }
 
   .btn-ghost {
-    border: 1px solid #2a4258;
-    background: #0d1724;
+    border: 1px solid rgba(255,255,255,0.06);
+    background: #0F141B;
     color: #a6bfd5;
   }
 
   .btn-ghost:hover {
     border-color: #3e5d77;
-    color: #d4e7f7;
+    color: #E6EDF3;
   }
 
   .invite-panel,
@@ -535,9 +535,9 @@
   .chip-avatar,
   .pending-avatar {
     border-radius: 50%;
-    border: 1px solid rgba(32, 227, 210, 0.35);
-    background: rgba(32, 227, 210, 0.12);
-    color: #b9fff8;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    background: rgba(59, 130, 246, 0.12);
+    color: #E6EDF3;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -562,7 +562,7 @@
   .chip-name,
   .pending-name,
   .event-title {
-    color: #dff1ff;
+    color: #E6EDF3;
   }
 
   .invite-name {
@@ -575,8 +575,8 @@
   .btn-create-event,
   .send-btn {
     padding: 7px 14px;
-    background: rgba(32, 227, 210, 0.16);
-    color: #bafffa;
+    background: rgba(59, 130, 246, 0.16);
+    color: #E6EDF3;
     border: none;
     border-radius: 999px;
     font-size: 12px;
@@ -590,7 +590,7 @@
   .btn-accept:hover,
   .btn-create-event:hover,
   .send-btn:hover {
-    background: rgba(32, 227, 210, 0.24);
+    background: rgba(59, 130, 246, 0.24);
   }
 
   .empty-small {
@@ -611,8 +611,8 @@
     align-items: center;
     gap: 6px;
     padding: 5px 12px 5px 6px;
-    background: #0d1826;
-    border: 1px solid #274157;
+    background: #0F141B;
+    border: 1px solid rgba(255,255,255,0.06);
     border-radius: 999px;
     font-size: 13px;
   }
@@ -639,9 +639,9 @@
   }
 
   .btn-decline {
-    border: 1px solid #2a4258;
-    background: #0d1724;
-    color: #9db7d0;
+    border: 1px solid rgba(255,255,255,0.06);
+    background: #0F141B;
+    color: var(--muted);
   }
 
   .btn-decline:hover {
@@ -666,21 +666,21 @@
     gap: 8px;
     margin-bottom: 14px;
     padding: 14px;
-    background: #0d1826;
+    background: #0F141B;
     border-radius: 12px;
-    border: 1px solid #274157;
+    border: 1px solid rgba(255,255,255,0.06);
   }
 
   .event-input,
   .event-textarea,
   .msg-input {
     padding: 9px 12px;
-    border: 1.5px solid #1f3750;
+    border: 1.5px solid rgba(255,255,255,0.06);
     border-radius: 10px;
     font-size: 13px;
     font-family: inherit;
-    background: #0a121d;
-    color: #dff1ff;
+    background: #0F141B;
+    color: #E6EDF3;
   }
 
   .event-textarea {
@@ -751,16 +751,16 @@
   }
 
   .btn-rsvp {
-    border: 1px solid #2a4258;
-    background: #0d1724;
-    color: #9db7d0;
+    border: 1px solid rgba(255,255,255,0.06);
+    background: #0F141B;
+    color: var(--muted);
   }
 
   .btn-rsvp:hover,
   .btn-rsvp.active {
-    border-color: rgba(32, 227, 210, 0.5);
-    color: #bafffa;
-    background: rgba(32, 227, 210, 0.14);
+    border-color: rgba(59, 130, 246, 0.5);
+    color: #E6EDF3;
+    background: rgba(59, 130, 246, 0.14);
   }
 
   .btn-rsvp-no:hover,
@@ -779,7 +779,7 @@
     flex-direction: column;
     gap: 10px;
     margin-bottom: 12px;
-    border: 1px solid #223d53;
+    border: 1px solid rgba(255,255,255,0.06);
     background:
       radial-gradient(55rem 24rem at 0% -10%, rgba(16, 116, 131, 0.15) 0%, transparent 60%),
       linear-gradient(180deg, rgba(9, 15, 24, 0.95), rgba(7, 12, 20, 0.95));
@@ -814,11 +814,11 @@
   .msg-author {
     font-size: 11px;
     font-weight: 700;
-    color: #dff1ff;
+    color: #E6EDF3;
   }
 
   .message.own .msg-author {
-    color: #aac4d9;
+    color: #9AA4AF;
   }
 
   .msg-time {
@@ -838,9 +838,9 @@
   }
 
   .message.own .msg-bubble {
-    background: rgba(32, 227, 210, 0.16);
-    border-color: rgba(32, 227, 210, 0.4);
-    color: #c6fffb;
+    background: rgba(59, 130, 246, 0.16);
+    border-color: rgba(59, 130, 246, 0.4);
+    color: var(--text);
     border-bottom-right-radius: 4px;
   }
 
@@ -859,7 +859,7 @@
   }
 
   .emoji-btn {
-    background: rgba(32, 227, 210, 0.1);
+    background: rgba(59, 130, 246, 0.1);
     border: 1px solid #24445c;
     color: var(--primary);
     border-radius: 8px;
@@ -871,7 +871,7 @@
   }
 
   .emoji-btn:hover {
-    background: rgba(32, 227, 210, 0.18);
+    background: rgba(59, 130, 246, 0.18);
   }
 
   .msg-input {
@@ -912,7 +912,7 @@
   }
 
   .emoji-item:hover {
-    background: rgba(32, 227, 210, 0.12);
+    background: rgba(59, 130, 246, 0.12);
   }
 
   .loading {

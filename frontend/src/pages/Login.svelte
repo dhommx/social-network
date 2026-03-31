@@ -96,7 +96,7 @@
   .auth-card {
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
+    background: var(--glass-bg);
     box-shadow: var(--shadow-lg);
   }
 
@@ -110,7 +110,7 @@
 
   .eyebrow {
     margin: 0;
-    color: #7ca1bc;
+    color: #9AA4AF;
     font-size: 11px;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -131,7 +131,7 @@
   }
 
   .brand-quote {
-    border-left: 2px solid rgba(32, 227, 210, 0.5);
+    border-left: 2px solid rgba(59, 130, 246, 0.5);
     padding-left: 12px;
     color: #b7cee2;
     font-size: 13px;
@@ -151,20 +151,20 @@
     width: 44px;
     height: 44px;
     border-radius: 12px;
-    border: 1px solid rgba(32, 227, 210, 0.5);
+    border: 1px solid rgba(59, 130, 246, 0.5);
     color: var(--primary);
-    background: rgba(32, 227, 210, 0.08);
+    background: rgba(59, 130, 246, 0.08);
     display: flex;
     align-items: center;
     justify-content: center;
     margin-bottom: 16px;
-    text-shadow: 0 0 10px rgba(32, 227, 210, 0.45);
+    text-shadow: 0 0 10px rgba(59, 130, 246, 0.45);
   }
 
   h2 {
     margin: 0 0 18px 0;
     font-size: 2.05rem;
-    color: #ecf6ff;
+    color: #E6EDF3;
     text-transform: uppercase;
   }
 
@@ -180,7 +180,7 @@
   }
 
   .field {
-    background: #0a121d;
+    background: #0F141B;
     border: 1.5px solid #20364d;
     color: #dbedff;
     font-size: 15px;
@@ -230,9 +230,9 @@
   .btn-outline {
     width: 100%;
     padding: 13px;
-    background: rgba(32, 227, 210, 0.08);
+    background: rgba(59, 130, 246, 0.08);
     color: var(--primary);
-    border: 1.5px solid rgba(32, 227, 210, 0.4);
+    border: 1.5px solid rgba(59, 130, 246, 0.4);
     border-radius: 999px;
     font-size: 14px;
     font-weight: 700;
@@ -242,7 +242,7 @@
   }
 
   .btn-outline:hover {
-    background: rgba(32, 227, 210, 0.16);
+    background: rgba(59, 130, 246, 0.16);
   }
 
   .msg {

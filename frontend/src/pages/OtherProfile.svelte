@@ -507,7 +507,7 @@
   .posts-section,
   .post-card,
   .comment {
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
+    background: var(--glass-bg);
     border: 1px solid var(--border);
     box-shadow: var(--shadow-lg);
   }
@@ -532,8 +532,8 @@
 
   .btn-back {
     padding: 8px 14px;
-    border: 1px solid rgba(32, 227, 210, 0.36);
-    background: rgba(32, 227, 210, 0.09);
+    border: 1px solid rgba(59, 130, 246, 0.36);
+    background: rgba(59, 130, 246, 0.09);
     color: var(--primary);
     border-radius: 999px;
     cursor: pointer;
@@ -544,7 +544,7 @@
   }
 
   .btn-back:hover {
-    background: rgba(32, 227, 210, 0.16);
+    background: rgba(59, 130, 246, 0.16);
   }
 
   .profile-header {
@@ -569,8 +569,8 @@
     border-radius: 50%;
     overflow: hidden;
     flex-shrink: 0;
-    border: 2px solid rgba(32, 227, 210, 0.35);
-    background: rgba(32, 227, 210, 0.12);
+    border: 2px solid rgba(59, 130, 246, 0.35);
+    background: rgba(59, 130, 246, 0.12);
   }
 
   .avatar img {
@@ -585,7 +585,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #b9fff8;
+    color: #E6EDF3;
     font-size: 2rem;
     font-weight: 700;
   }
@@ -597,7 +597,7 @@
   .name {
     margin: 0 0 4px;
     font-size: 1.45rem;
-    color: #e8f4ff;
+    color: #E6EDF3;
     text-transform: uppercase;
     letter-spacing: 0.03em;
   }
@@ -610,7 +610,7 @@
 
   .bio {
     margin: 0;
-    color: #d4e7f7;
+    color: #E6EDF3;
     font-size: 14px;
     line-height: 1.5;
   }
@@ -657,7 +657,7 @@
   .posts-section h3 {
     margin: 0 0 14px;
     font-size: 1.05rem;
-    color: #e8f4ff;
+    color: #E6EDF3;
     text-transform: uppercase;
     letter-spacing: 0.07em;
   }
@@ -682,7 +682,7 @@
   .msg-title {
     font-size: 1.05rem;
     font-weight: 700;
-    color: #e8f4ff;
+    color: #E6EDF3;
     margin: 0 0 8px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -715,16 +715,16 @@
 
   .post-author {
     font-weight: 700;
-    color: #e8f4ff;
+    color: #E6EDF3;
   }
 
   .post-privacy-badge {
-    background: #0d1826;
-    border: 1px solid #274157;
+    background: #0F141B;
+    border: 1px solid rgba(255,255,255,0.06);
     padding: 2px 8px;
     border-radius: 12px;
     font-size: 11px;
-    color: #8ea7c0;
+    color: #9AA4AF;
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
@@ -737,7 +737,7 @@
 
   .post-content {
     margin: 0 0 12px;
-    color: #d4e7f7;
+    color: #E6EDF3;
     line-height: 1.5;
     font-size: 14px;
   }
@@ -746,7 +746,7 @@
     margin: 12px 0;
     border-radius: 8px;
     overflow: hidden;
-    border: 1px solid #223d53;
+    border: 1px solid rgba(255,255,255,0.06);
     background: #08111c;
     width: min(100%, 420px);
     height: 220px;
@@ -858,7 +858,7 @@
     border: 1px solid #2a465b;
     background: rgba(11, 24, 38, 0.95);
     border-radius: 999px;
-    color: #c8def1;
+    color: #E6EDF3;
     font-size: 12px;
     text-decoration: none;
   }
@@ -916,7 +916,7 @@
   .action-btn {
     padding: 6px 12px;
     background: transparent;
-    border: 1px solid #274157;
+    border: 1px solid rgba(255,255,255,0.06);
     border-radius: 20px;
     cursor: pointer;
     font-size: 12px;
@@ -925,9 +925,9 @@
   }
 
   .action-btn:hover {
-    border-color: rgba(32, 227, 210, 0.36);
+    border-color: rgba(59, 130, 246, 0.36);
     color: var(--primary);
-    background: rgba(32, 227, 210, 0.08);
+    background: rgba(59, 130, 246, 0.08);
   }
 
   .comments-section {
@@ -952,7 +952,7 @@
   .comment-author {
     font-weight: 600;
     font-size: 12px;
-    color: #e8f4ff;
+    color: #E6EDF3;
   }
 
   .comment-text {
@@ -968,12 +968,12 @@
   .comment-input {
     flex: 1;
     padding: 8px 12px;
-    border: 1.5px solid #1f3750;
+    border: 1.5px solid rgba(255,255,255,0.06);
     border-radius: 20px;
     font-size: 13px;
     outline: none;
-    background: #0a121d;
-    color: #dff1ff;
+    background: #0F141B;
+    color: #E6EDF3;
   }
 
   .comment-input:focus {
@@ -983,8 +983,8 @@
 
   .comment-btn {
     padding: 8px 14px;
-    background: rgba(32, 227, 210, 0.16);
-    color: #bafffa;
+    background: rgba(59, 130, 246, 0.16);
+    color: #E6EDF3;
     border: none;
     border-radius: 20px;
     cursor: pointer;
@@ -995,7 +995,7 @@
   }
 
   .comment-btn:hover {
-    background: rgba(32, 227, 210, 0.24);
+    background: rgba(59, 130, 246, 0.24);
   }
 
   @media (max-width: 700px) {

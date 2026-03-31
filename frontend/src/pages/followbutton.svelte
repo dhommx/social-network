@@ -54,9 +54,9 @@
 
 .btn-requested {
   padding: 7px 16px;
-  background: #0d1724;
+  background: #0F141B;
   color: #90abc4;
-  border: 1px solid #2a4258;
+  border: 1px solid rgba(255,255,255,0.06);
     border-radius: 999px;
   font-size: 12px;
     font-weight: 700;
@@ -72,8 +72,8 @@
   
   .btn-follow {
     padding: 7px 16px;
-    background: rgba(32, 227, 210, 0.16);
-    color: #bbfffa;
+    background: rgba(59, 130, 246, 0.16);
+    color: var(--text);
     border: none;
     border-radius: 999px;
     font-size: 12px;
@@ -85,14 +85,14 @@
   }
 
   .btn-follow:hover {
-    background: rgba(32, 227, 210, 0.24);
+    background: rgba(59, 130, 246, 0.24);
   }
 
   .btn-unfollow {
     padding: 7px 16px;
-    background: #0d1724;
+    background: #0F141B;
     color: #9fb8cf;
-    border: 1px solid #2a4258;
+    border: 1px solid rgba(255,255,255,0.06);
     border-radius: 999px;
     font-size: 12px;
     font-weight: 700;

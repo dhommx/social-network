@@ -106,7 +106,7 @@
 
   .page-header h2 {
     font-size: 1.7rem;
-    color: #ecf6ff;
+    color: #E6EDF3;
     margin: 0 0 4px 0;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -130,7 +130,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
+    background: var(--glass-bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     padding: 14px 16px;
@@ -159,16 +159,16 @@
     border-radius: 50%;
     object-fit: cover;
     display: block;
-    border: 2px solid rgba(32, 227, 210, 0.35);
+    border: 2px solid rgba(59, 130, 246, 0.35);
   }
 
   .avatar-fallback {
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    border: 2px solid rgba(32, 227, 210, 0.35);
-    background: rgba(32, 227, 210, 0.12);
-    color: #b9fff8;
+    border: 2px solid rgba(59, 130, 246, 0.35);
+    background: rgba(59, 130, 246, 0.12);
+    color: #E6EDF3;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -205,7 +205,7 @@
   .empty {
     text-align: center;
     padding: 60px 20px;
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
+    background: var(--glass-bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
   }
@@ -221,7 +221,7 @@
 
   .state-card {
     color: var(--muted);
-    background: linear-gradient(180deg, rgba(15, 23, 36, 0.96), rgba(10, 16, 27, 0.95));
+    background: var(--glass-bg);
     border: 1px solid var(--border);
   }
 
