@@ -15,6 +15,17 @@
   let newComment = {};
   let stats = { followers: 0, following: 0 };
   let isLoading = true;
+  let userListModal = null;
+
+  async function openFollowersList() {
+    const list = await api("/followers-list?id=" + userId);
+    userListModal = { title: "Followers", users: list };
+  }
+
+  async function openFollowingList() {
+    const list = await api("/following-list?id=" + userId);
+    userListModal = { title: "Following", users: list };
+  }
   let postsError = "";
   let focusedImage = null;
   let focusedImageScale = 1;
@@ -358,14 +369,14 @@
         <strong>{posts.length}</strong>
         <span>Posts</span>
       </div>
-      <div class="stat">
+      <button class="stat stat-btn" on:click={openFollowersList}>
         <strong>{stats.followers}</strong>
         <span>Followers</span>
-      </div>
-      <div class="stat">
+      </button>
+      <button class="stat stat-btn" on:click={openFollowingList}>
         <strong>{stats.following}</strong>
         <span>Following</span>
-      </div>
+      </button>
     </div>
 
     <!-- Posts -->
@@ -438,6 +449,37 @@
             </div>
           {/each}
         </div>
+      {/if}
+    </div>
+  </div>
+{/if}
+
+{#if userListModal}
+  <button class="user-list-backdrop" on:click={() => userListModal = null} aria-label="Close"></button>
+  <div class="user-list-modal" role="dialog" aria-modal="true">
+    <div class="user-list-header">
+      <span>{userListModal.title}</span>
+      <button class="user-list-close" on:click={() => userListModal = null}>✕</button>
+    </div>
+    <div class="user-list-body">
+      {#if userListModal.users.length === 0}
+        <p class="user-list-empty">No users yet.</p>
+      {:else}
+        {#each userListModal.users as u}
+          <button class="user-list-item" on:click={() => { dispatch('openProfile', { userId: u.id }); userListModal = null; }}>
+            <div class="uli-avatar">
+              {#if u.avatar}
+                <img src={"http://localhost:8080/" + u.avatar} alt="avatar" />
+              {:else}
+                {u.firstName.charAt(0).toUpperCase()}
+              {/if}
+            </div>
+            <div class="uli-name">
+              {u.firstName} {u.lastName}
+              {#if u.nickname}<span class="uli-nick">@{u.nickname}</span>{/if}
+            </div>
+          </button>
+        {/each}
       {/if}
     </div>
   </div>
@@ -1015,4 +1057,118 @@
       flex-wrap: wrap;
     }
   }
+
+  .stat-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transition: opacity 0.15s;
+  }
+  .stat-btn:hover { opacity: 0.75; }
+
+  .user-list-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 200;
+    border: none;
+    cursor: default;
+  }
+
+  .user-list-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 201;
+    width: 340px;
+    max-width: 95vw;
+    background: var(--card-bg);
+    border: 1px solid rgba(120,160,255,0.15);
+    border-radius: 14px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    overflow: hidden;
+  }
+
+  .user-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    font-weight: 700;
+    font-size: 15px;
+    border-bottom: 1px solid rgba(120,160,255,0.1);
+    color: var(--text);
+  }
+
+  .user-list-close {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 16px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 2px 6px;
+  }
+  .user-list-close:hover { color: var(--text); }
+
+  .user-list-body {
+    max-height: 380px;
+    overflow-y: auto;
+    padding: 8px 0;
+  }
+
+  .user-list-empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 24px;
+    font-size: 14px;
+  }
+
+  .user-list-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 18px;
+    background: none;
+    border: none;
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s;
+  }
+  .user-list-item:hover { background: rgba(59,130,246,0.08); }
+
+  .uli-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(59,130,246,0.15);
+    color: var(--primary);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .uli-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  .uli-name {
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .uli-nick { font-size: 12px; color: var(--muted); font-weight: 400; }
 </style>

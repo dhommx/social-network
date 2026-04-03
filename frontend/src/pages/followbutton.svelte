@@ -1,10 +1,12 @@
 <script>
   import { api } from "../api";
-  import { onMount } from "svelte";
+  import { onMount, onDestroy } from "svelte";
+  import { onWS } from "../ws.js";
 
   export let targetId;
   export let isFollowing = false;
   let status = isFollowing ? "following" : "none";
+  let unsubWS;
 
   onMount(async () => {
     try {
@@ -19,6 +21,16 @@
     } catch (error) {
       console.error("Failed to fetch follow status:", error);
     }
+
+    unsubWS = onWS("followbtn-" + targetId, (msg) => {
+      if (msg.type === "follow_accepted" && msg.byUserId === targetId) {
+        status = "following";
+      }
+    });
+  });
+
+  onDestroy(() => {
+    if (unsubWS) unsubWS();
   });
 
   $: if (isFollowing && status === "none") {

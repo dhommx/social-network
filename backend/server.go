@@ -32,6 +32,8 @@ func main() {
 	http.HandleFunc("/api/my-followers", getMyFollowers)
 	http.HandleFunc("/api/follow-requests", getFollowRequests)
 	http.HandleFunc("/api/follow-request/respond", respondFollowRequest)
+	http.HandleFunc("/api/followers-list", getFollowersList)
+	http.HandleFunc("/api/following-list", getFollowingList)
 
 	// Groups
 	http.HandleFunc("/api/groups", func(w http.ResponseWriter, r *http.Request) {

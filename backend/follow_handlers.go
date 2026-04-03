@@ -218,6 +218,13 @@ func respondFollowRequest(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Failed to accept follow request", 500)
 			return
 		}
+		// Notify the requester in real-time so their Follow button updates
+		if notif, err2 := json.Marshal(map[string]interface{}{
+			"type":      "follow_accepted",
+			"byUserId":  userID,
+		}); err2 == nil {
+			hub.sendToUser(req.FollowerID, notif)
+		}
 	}
 
 	_, err = db.Exec(`DELETE FROM follow_requests WHERE follower_id = ? AND following_id = ?`, req.FollowerID, userID)
@@ -227,4 +234,74 @@ func respondFollowRequest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(map[string]string{"message": "Request processed"})
+}
+
+func getFollowersList(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireUser(w, r); !ok {
+		return
+	}
+	id := r.URL.Query().Get("id")
+	if id == "" {
+		http.Error(w, "id required", 400)
+		return
+	}
+	rows, err := db.Query(`SELECT u.id, u.firstName, u.lastName, u.nickname, u.avatar FROM followers f JOIN users u ON f.follower_id = u.id WHERE f.following_id = ?`, id)
+	if err != nil {
+		http.Error(w, "Failed to fetch followers", 500)
+		return
+	}
+	defer rows.Close()
+
+	type User struct {
+		ID        int    `json:"id"`
+		FirstName string `json:"firstName"`
+		LastName  string `json:"lastName"`
+		Nickname  string `json:"nickname"`
+		Avatar    string `json:"avatar"`
+	}
+	var list []User
+	for rows.Next() {
+		var u User
+		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Nickname, &u.Avatar)
+		list = append(list, u)
+	}
+	if list == nil {
+		list = []User{}
+	}
+	json.NewEncoder(w).Encode(list)
+}
+
+func getFollowingList(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireUser(w, r); !ok {
+		return
+	}
+	id := r.URL.Query().Get("id")
+	if id == "" {
+		http.Error(w, "id required", 400)
+		return
+	}
+	rows, err := db.Query(`SELECT u.id, u.firstName, u.lastName, u.nickname, u.avatar FROM followers f JOIN users u ON f.following_id = u.id WHERE f.follower_id = ?`, id)
+	if err != nil {
+		http.Error(w, "Failed to fetch following", 500)
+		return
+	}
+	defer rows.Close()
+
+	type User struct {
+		ID        int    `json:"id"`
+		FirstName string `json:"firstName"`
+		LastName  string `json:"lastName"`
+		Nickname  string `json:"nickname"`
+		Avatar    string `json:"avatar"`
+	}
+	var list []User
+	for rows.Next() {
+		var u User
+		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Nickname, &u.Avatar)
+		list = append(list, u)
+	}
+	if list == nil {
+		list = []User{}
+	}
+	json.NewEncoder(w).Encode(list)
 }
