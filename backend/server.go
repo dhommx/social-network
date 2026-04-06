@@ -57,6 +57,20 @@ func main() {
 		}
 	})
 	http.HandleFunc("/api/group-event-respond", respondGroupEvent)
+	http.HandleFunc("/api/group-posts", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" {
+			createGroupPost(w, r)
+		} else {
+			getGroupPosts(w, r)
+		}
+	})
+	http.HandleFunc("/api/group-post-comments", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" {
+			createGroupPostComment(w, r)
+		} else {
+			getGroupPostComments(w, r)
+		}
+	})
 
 	// Notifications
 	http.HandleFunc("/api/notifications", getNotifications)
@@ -130,6 +144,16 @@ func migrate() {
 	_, err = db.Exec("ALTER TABLE comments ADD COLUMN image TEXT DEFAULT '';")
 	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
 		log.Fatal("Failed to alter comments table:", err)
+	}
+
+	_, err = db.Exec("ALTER TABLE group_posts ADD COLUMN image TEXT DEFAULT '';")
+	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
+		log.Fatal("Failed to alter group_posts table:", err)
+	}
+
+	_, err = db.Exec("ALTER TABLE group_post_comments ADD COLUMN image TEXT DEFAULT '';")
+	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
+		log.Fatal("Failed to alter group_post_comments table:", err)
 	}
 
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS post_viewers (

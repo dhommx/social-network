@@ -220,8 +220,8 @@ func respondFollowRequest(w http.ResponseWriter, r *http.Request) {
 		}
 		// Notify the requester in real-time so their Follow button updates
 		if notif, err2 := json.Marshal(map[string]interface{}{
-			"type":      "follow_accepted",
-			"byUserId":  userID,
+			"type":     "follow_accepted",
+			"byUserId": userID,
 		}); err2 == nil {
 			hub.sendToUser(req.FollowerID, notif)
 		}
@@ -237,7 +237,8 @@ func respondFollowRequest(w http.ResponseWriter, r *http.Request) {
 }
 
 func getFollowersList(w http.ResponseWriter, r *http.Request) {
-	if _, ok := requireUser(w, r); !ok {
+	viewerID, ok := requireUser(w, r)
+	if !ok {
 		return
 	}
 	id := r.URL.Query().Get("id")
@@ -245,7 +246,26 @@ func getFollowersList(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "id required", 400)
 		return
 	}
-	rows, err := db.Query(`SELECT u.id, u.firstName, u.lastName, u.nickname, u.avatar FROM followers f JOIN users u ON f.follower_id = u.id WHERE f.following_id = ?`, id)
+	targetID, err := strconv.Atoi(id)
+	if err != nil || targetID <= 0 {
+		http.Error(w, "Invalid id", 400)
+		return
+	}
+
+	if targetID != viewerID {
+		var isPrivate bool
+		err = db.QueryRow("SELECT is_private FROM users WHERE id = ?", targetID).Scan(&isPrivate)
+		if err != nil {
+			http.Error(w, "User not found", 404)
+			return
+		}
+		if isPrivate && !isFollowing(viewerID, targetID) {
+			http.Error(w, "This profile is private", http.StatusForbidden)
+			return
+		}
+	}
+
+	rows, err := db.Query(`SELECT u.id, u.firstName, u.lastName, u.nickname, u.avatar FROM followers f JOIN users u ON f.follower_id = u.id WHERE f.following_id = ?`, targetID)
 	if err != nil {
 		http.Error(w, "Failed to fetch followers", 500)
 		return
@@ -272,7 +292,8 @@ func getFollowersList(w http.ResponseWriter, r *http.Request) {
 }
 
 func getFollowingList(w http.ResponseWriter, r *http.Request) {
-	if _, ok := requireUser(w, r); !ok {
+	viewerID, ok := requireUser(w, r)
+	if !ok {
 		return
 	}
 	id := r.URL.Query().Get("id")
@@ -280,7 +301,26 @@ func getFollowingList(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "id required", 400)
 		return
 	}
-	rows, err := db.Query(`SELECT u.id, u.firstName, u.lastName, u.nickname, u.avatar FROM followers f JOIN users u ON f.following_id = u.id WHERE f.follower_id = ?`, id)
+	targetID, err := strconv.Atoi(id)
+	if err != nil || targetID <= 0 {
+		http.Error(w, "Invalid id", 400)
+		return
+	}
+
+	if targetID != viewerID {
+		var isPrivate bool
+		err = db.QueryRow("SELECT is_private FROM users WHERE id = ?", targetID).Scan(&isPrivate)
+		if err != nil {
+			http.Error(w, "User not found", 404)
+			return
+		}
+		if isPrivate && !isFollowing(viewerID, targetID) {
+			http.Error(w, "This profile is private", http.StatusForbidden)
+			return
+		}
+	}
+
+	rows, err := db.Query(`SELECT u.id, u.firstName, u.lastName, u.nickname, u.avatar FROM followers f JOIN users u ON f.following_id = u.id WHERE f.follower_id = ?`, targetID)
 	if err != nil {
 		http.Error(w, "Failed to fetch following", 500)
 		return
