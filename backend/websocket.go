@@ -52,6 +52,13 @@ func (h *Hub) unregister(userID int) {
 	}
 }
 
+func (h *Hub) isOnline(userID int) bool {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	_, ok := h.clients[userID]
+	return ok
+}
+
 func (h *Hub) sendToUser(userID int, msg []byte) {
 	h.mu.RLock()
 	defer h.mu.RUnlock()

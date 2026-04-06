@@ -13,6 +13,9 @@
   let messagesEnd;
   let currentUserId = null;
   let unsubWS;
+  let presence = null;
+  let presenceTimer;
+  let presenceText = "";
 
   onMount(async () => {
     const me = await api("/me").catch(() => null);
@@ -29,7 +32,10 @@
     });
   });
 
-  onDestroy(() => { if (unsubWS) unsubWS(); });
+  onDestroy(() => {
+    if (unsubWS) unsubWS();
+    if (presenceTimer) clearInterval(presenceTimer);
+  });
 
   async function loadConversations() {
     const res = await api("/dm-conversations").catch(() => []);
@@ -39,6 +45,10 @@
   async function openConversation(user) {
     selectedUser = user;
     showEmojiPicker = false;
+    presence = null;
+    await loadPresence(user.userId);
+    if (presenceTimer) clearInterval(presenceTimer);
+    presenceTimer = setInterval(() => loadPresence(user.userId), 15000);
     const res = await api(`/dm-messages?userId=${user.userId}`).catch(() => []);
     messages = Array.isArray(res) ? res : [];
     scrollToBottom();
@@ -65,6 +75,20 @@
     return new Date(ts.includes("T") ? ts : ts + "Z")
       .toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
+
+  async function loadPresence(userId) {
+    const res = await api(`/presence?userId=${userId}`).catch(() => null);
+    presence = res && typeof res === "object" ? res : null;
+  }
+
+  function getPresenceText(user, status) {
+    if (!user) return "";
+    if (!status) return "";
+    if (status.online) return "Active now";
+    return "Offline";
+  }
+
+  $: presenceText = getPresenceText(selectedUser, presence);
 </script>
 
 <div class="chat-wrap">
@@ -121,7 +145,7 @@
         </div>
         <div>
           <div class="thread-name">{selectedUser.name}</div>
-          <div class="thread-sub">Active now</div>
+          <div class="thread-sub">{presenceText}</div>
         </div>
       </div>
 

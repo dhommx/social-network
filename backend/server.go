@@ -65,6 +65,7 @@ func main() {
 	// Direct Messages
 	http.HandleFunc("/api/dm-conversations", getDMConversations)
 	http.HandleFunc("/api/dm-messages", getDMMessages)
+	http.HandleFunc("/api/presence", presenceHandler)
 
 	// WebSocket
 	http.HandleFunc("/ws", wsHandler)
