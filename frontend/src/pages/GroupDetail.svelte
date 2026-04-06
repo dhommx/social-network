@@ -3,6 +3,7 @@
   import { onMount, onDestroy } from "svelte";
   import { createEventDispatcher } from "svelte";
   import { sendWS, onWS } from "../ws.js";
+  import GroupPosts from "../components/GroupPosts.svelte";
 
   const dispatch = createEventDispatcher();
 
@@ -30,6 +31,7 @@
   let events = [];
   let showCreateEvent = false;
   let newEvent = { title: "", description: "", eventTime: "" };
+
 
   async function loadGroup() {
     try {
@@ -71,6 +73,7 @@
     newMessage += emoji;
     showEmoji = false;
   }
+
 
   function scrollToBottom() {
     setTimeout(() => {
@@ -171,6 +174,7 @@
     }
   }
 
+
   onMount(async () => {
     await loadGroup();
     await loadMessages();
@@ -262,6 +266,15 @@
     {/if}
   </div>
 
+  <!-- Group Posts -->
+  <GroupPosts
+    groupId={groupId}
+    groupTitle={group.title}
+    members={members}
+    userId={userId}
+    myRole={myRole}
+  />
+
   <!-- Events -->
   {#if myRole === "creator" || myRole === "member"}
     <div class="events-section">
@@ -293,6 +306,7 @@
           <button on:click={createEvent} class="btn-create-event">Create Event</button>
         </div>
       {/if}
+
 
       {#if events.length === 0}
         <p class="empty-small" style="margin-top: 8px;">No events yet.</p>
@@ -573,6 +587,7 @@
   .btn-invite,
   .btn-accept,
   .btn-create-event,
+  .btn-create-post,
   .send-btn {
     padding: 7px 14px;
     background: rgba(59, 130, 246, 0.16);
@@ -589,6 +604,7 @@
   .btn-invite:hover,
   .btn-accept:hover,
   .btn-create-event:hover,
+  .btn-create-post:hover,
   .send-btn:hover {
     background: rgba(59, 130, 246, 0.24);
   }
@@ -673,7 +689,8 @@
 
   .event-input,
   .event-textarea,
-  .msg-input {
+  .msg-input,
+  .comment-input {
     padding: 9px 12px;
     border: 1.5px solid rgba(255,255,255,0.06);
     border-radius: 10px;
@@ -689,7 +706,8 @@
 
   .event-input:focus,
   .event-textarea:focus,
-  .msg-input:focus {
+  .msg-input:focus,
+  .comment-input:focus {
     outline: none;
     border-color: var(--primary);
     box-shadow: var(--focus-ring);
@@ -879,6 +897,19 @@
     border-radius: 999px;
     box-sizing: border-box;
     margin: 0;
+  }
+
+  .comment-input {
+    flex: 1;
+    border-radius: 999px;
+    box-sizing: border-box;
+    margin: 0;
+  }
+
+  .btn-create-post:disabled,
+  .comment-input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 
   .send-btn {

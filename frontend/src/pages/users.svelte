@@ -1,6 +1,6 @@
 <script>
   import { onMount, createEventDispatcher } from "svelte";
-  import { api } from "../api";
+  import { api, fileUrl } from "../api";
   import Followbutton from "./followbutton.svelte";
 
   const dispatch = createEventDispatcher();
@@ -67,7 +67,7 @@
       >
         <div class="user-avatar">
           {#if u.avatar}
-            <img src={`http://localhost:8080/${u.avatar}`} alt={u.firstName} />
+            <img src={fileUrl(u.avatar)} alt={u.firstName} />
           {:else}
             <div class="avatar-fallback">
               {u.firstName.charAt(0).toUpperCase()}

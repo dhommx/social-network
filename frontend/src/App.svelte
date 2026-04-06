@@ -22,6 +22,20 @@
   let notifications = [];
   let showNotifs = false;
   let theme = "dark";
+  let hasRestored = false;
+
+  const NAV_KEY = "socialnet-nav";
+  const ALLOWED_PAGES = new Set([
+    "feed",
+    "users",
+    "groups",
+    "group-detail",
+    "chat",
+    "profile",
+    "other-profile",
+    "settings",
+    "edit-profile",
+  ]);
 
   $: unreadCount = notifications.filter(n => !n.isRead).length;
   $: pageTitle = page === "feed" ? "Feed" : page === "users" ? "Search" : page === "groups" ? "Groups" : page === "group-detail" ? "Group" : page === "chat" ? "Chat" : page === "settings" ? "Settings" : page === "profile" || page === "edit-profile" ? "Profile" : page === "other-profile" ? "User Profile" : "Home";
@@ -37,6 +51,48 @@
     applyTheme(theme === "dark" ? "light" : "dark");
   }
 
+  function persistNav() {
+    const state = {
+      page,
+      activeGroupId,
+      viewingUserId,
+    };
+    try {
+      localStorage.setItem(NAV_KEY, JSON.stringify(state));
+    } catch {}
+  }
+
+  function restoreNav() {
+    const raw = localStorage.getItem(NAV_KEY);
+    if (!raw) return false;
+    try {
+      const state = JSON.parse(raw);
+      if (!state || typeof state !== "object") return false;
+      if (!ALLOWED_PAGES.has(state.page)) return false;
+
+      if (state.page === "group-detail" && !state.activeGroupId) {
+        page = "groups";
+        activeGroupId = null;
+        viewingUserId = null;
+        return true;
+      }
+
+      if (state.page === "other-profile" && !state.viewingUserId) {
+        page = "users";
+        viewingUserId = null;
+        activeGroupId = null;
+        return true;
+      }
+
+      page = state.page;
+      activeGroupId = state.activeGroupId ?? null;
+      viewingUserId = state.viewingUserId ?? null;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   onMount(async () => {
     const savedTheme = localStorage.getItem("socialnet-theme");
     const systemTheme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
@@ -44,7 +100,9 @@
 
     try {
       user = await api("/me");
-      page = "feed";
+      const restored = restoreNav();
+      if (!restored) page = "feed";
+      hasRestored = true;
       loadNotifications();
       startWS();
     } catch (err) {
@@ -91,7 +149,16 @@
     return "🔔";
   }
 
-  function handleLogin() { page = "feed"; loadNotifications(); startWS(); }
+  async function handleLogin() {
+    try {
+      user = await api("/me");
+    } catch {}
+    const restored = restoreNav();
+    if (!restored) page = "feed";
+    hasRestored = true;
+    loadNotifications();
+    startWS();
+  }
   function handleRegister() { page = "login"; }
   function switchToLogin() { page = "login"; }
   function switchToRegister() { page = "register"; }
@@ -115,7 +182,12 @@
     try { await api("/logout"); } catch {}
     user = null;
     notifications = [];
+    localStorage.removeItem(NAV_KEY);
     page = "login";
+  }
+
+  $: if (hasRestored && page !== "login" && page !== "register") {
+    persistNav();
   }
 </script>
 

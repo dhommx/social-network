@@ -1,0 +1,764 @@
+<script>
+  import { api, fileUrl } from "../api";
+  import ImageLightbox from "./ImageLightbox.svelte";
+
+  export let groupId;
+  export let groupTitle = "";
+  export let members = [];
+  export let userId = 0;
+  export let myRole = "";
+
+  let groupPosts = [];
+  let groupPostComments = {};
+  let showPostComments = {};
+  let newGroupPost = "";
+  let groupPostImage = null;
+  let newGroupComment = {};
+  let groupCommentImage = {};
+  let isPosting = false;
+  let commentSubmitting = {};
+  let currentMember = null;
+  let lightbox;
+  let lastGroupId = null;
+  let canViewPosts = false;
+
+  $: currentMember = members.find(m => m.id === userId) || null;
+  $: canViewPosts = myRole === "creator" || myRole === "member";
+
+  $: if (groupId && canViewPosts && groupId !== lastGroupId) {
+    lastGroupId = groupId;
+    groupPosts = [];
+    groupPostComments = {};
+    showPostComments = {};
+    newGroupPost = "";
+    groupPostImage = null;
+    newGroupComment = {};
+    groupCommentImage = {};
+    loadGroupPosts();
+  }
+
+  async function loadGroupPosts() {
+    try {
+      groupPosts = await api(`/group-posts?groupId=${groupId}`);
+      if (!Array.isArray(groupPosts)) groupPosts = [];
+    } catch (e) {
+      console.error("Failed to load group posts:", e);
+      groupPosts = [];
+    }
+  }
+
+  function handleGroupPostImageChange(e) {
+    const input = /** @type {HTMLInputElement} */ (e.target);
+    groupPostImage = input.files?.[0] || null;
+  }
+
+  async function createGroupPost() {
+    if (isPosting || (!newGroupPost.trim() && !groupPostImage)) return;
+    isPosting = true;
+    try {
+      const form = new FormData();
+      form.append("groupId", String(groupId));
+      form.append("content", newGroupPost);
+      if (groupPostImage) form.append("image", groupPostImage);
+
+      await api("/group-posts", {
+        method: "POST",
+        body: form,
+      });
+      newGroupPost = "";
+      groupPostImage = null;
+      await loadGroupPosts();
+    } catch (e) {
+      alert(e.message || "Failed to create post.");
+    } finally {
+      isPosting = false;
+    }
+  }
+
+  async function loadGroupPostComments(postId) {
+    try {
+      groupPostComments[postId] = await api(`/group-post-comments?postId=${postId}`);
+      if (!Array.isArray(groupPostComments[postId])) groupPostComments[postId] = [];
+    } catch (e) {
+      console.error("Failed to load comments:", e);
+    }
+  }
+
+  function togglePostComments(postId) {
+    showPostComments[postId] = !showPostComments[postId];
+    if (showPostComments[postId]) {
+      loadGroupPostComments(postId);
+    }
+  }
+
+  async function addGroupPostComment(postId) {
+    if ((!newGroupComment[postId]?.trim() && !groupCommentImage[postId]) || commentSubmitting[postId]) return;
+    commentSubmitting[postId] = true;
+    try {
+      const form = new FormData();
+      form.append("postId", String(postId));
+      form.append("content", newGroupComment[postId] || "");
+      if (groupCommentImage[postId]) form.append("image", groupCommentImage[postId]);
+
+      await api("/group-post-comments", {
+        method: "POST",
+        body: form,
+      });
+      newGroupComment[postId] = "";
+      groupCommentImage[postId] = null;
+      await loadGroupPostComments(postId);
+    } catch (e) {
+      alert(e.message || "Failed to add comment.");
+    } finally {
+      commentSubmitting[postId] = false;
+    }
+  }
+</script>
+
+{#if myRole === "creator" || myRole === "member"}
+  <div class="group-posts-section">
+    <h4 class="section-label">Posts ({groupPosts.length})</h4>
+
+    <div class="composer">
+      <div class="composer-avatar">
+        <div class="avatar-circle">
+          {#if currentMember?.avatar}
+            <img src={fileUrl(currentMember.avatar)} alt="Avatar" />
+          {:else if currentMember?.name}
+            {currentMember.name.charAt(0).toUpperCase()}
+          {:else if groupTitle}
+            {groupTitle.charAt(0).toUpperCase()}
+          {:else}
+            U
+          {/if}
+        </div>
+      </div>
+      <div class="composer-body">
+        <textarea
+          bind:value={newGroupPost}
+          placeholder="Share something with the group..."
+          class="composer-textarea"
+          rows="3"
+        ></textarea>
+        <div class="composer-footer">
+          <div class="composer-left">
+            <label class="attach-btn" for="group-post-image">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+              </svg>
+              {groupPostImage ? groupPostImage.name : "Photo"}
+            </label>
+            <input id="group-post-image" type="file" accept="image/*,image/gif" on:change={handleGroupPostImageChange} style="display:none" />
+            <span class="composer-note">Members only</span>
+          </div>
+          <button on:click={createGroupPost} class="post-btn" disabled={isPosting}>
+            {isPosting ? "Posting..." : "Post"}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="feed">
+      {#if groupPosts.length === 0}
+        <div class="empty-feed">
+          <p>No posts yet.</p>
+        </div>
+      {:else}
+        {#each groupPosts as post}
+          <div class="post">
+            <div class="post-left">
+              <div class="post-avatar">
+                {#if post.avatar}
+                  <img src={fileUrl(post.avatar)} alt="Avatar" />
+                {:else}
+                  {post.author.charAt(0).toUpperCase()}
+                {/if}
+              </div>
+            </div>
+            <div class="post-right">
+              <div class="post-header">
+                <span class="post-author">{post.author}</span>
+                <span class="post-badge">Group</span>
+                <span class="post-time">{post.createdAt}</span>
+              </div>
+
+              {#if post.content}
+                <p class="post-text">{post.content}</p>
+              {/if}
+
+              {#if post.image}
+                <div class="post-img-wrap">
+                  <button
+                    type="button"
+                    class="img-focus-btn"
+                    on:click={() => lightbox?.open(fileUrl(post.image))}
+                    aria-label="Open image"
+                  >
+                    <img src={fileUrl(post.image)} alt="Post" />
+                  </button>
+                </div>
+              {/if}
+
+              <div class="post-actions">
+                <button on:click={() => togglePostComments(post.id)} class="action-btn">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/>
+                  </svg>
+                  Comments
+                </button>
+              </div>
+
+              {#if showPostComments[post.id]}
+                <div class="comments">
+                  {#each groupPostComments[post.id] || [] as comment}
+                    <div class="comment">
+                      <span class="comment-author">{comment.author}</span>
+                      {#if comment.content}<span class="comment-text">{comment.content}</span>{/if}
+                      {#if comment.image}
+                        <button type="button" class="comment-img-btn" on:click={() => lightbox?.open(fileUrl(comment.image))}>
+                          <img src={fileUrl(comment.image)} alt="comment attachment" class="comment-img" />
+                        </button>
+                      {/if}
+                      <span class="comment-time">{comment.createdAt}</span>
+                    </div>
+                  {/each}
+
+                  {#if groupCommentImage[post.id]}
+                    <div class="comment-img-preview">
+                      <img src={URL.createObjectURL(groupCommentImage[post.id])} alt="preview" />
+                      <button class="remove-preview" on:click={() => groupCommentImage[post.id] = null}>x</button>
+                    </div>
+                  {/if}
+
+                  <div class="comment-input-row">
+                    <label class="comment-attach" for="gcimg-{post.id}" title="Attach image/GIF">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                        <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+                      </svg>
+                    </label>
+                    <input id="gcimg-{post.id}" type="file" accept="image/*,image/gif" style="display:none"
+                      on:change={(e) => { const t = /** @type {HTMLInputElement} */ (e.target); groupCommentImage[post.id] = t.files[0]; t.value = ''; }} />
+                    <input
+                      bind:value={newGroupComment[post.id]}
+                      placeholder="Add a comment..."
+                      class="comment-input"
+                      disabled={commentSubmitting[post.id]}
+                      on:keydown={(e) => e.key === 'Enter' && addGroupPostComment(post.id)}
+                    />
+                    <button on:click={() => addGroupPostComment(post.id)} class="comment-send" disabled={commentSubmitting[post.id]}>
+                      {commentSubmitting[post.id] ? "Sending..." : "Reply"}
+                    </button>
+                  </div>
+                </div>
+              {/if}
+            </div>
+          </div>
+        {/each}
+      {/if}
+    </div>
+  </div>
+{/if}
+
+<ImageLightbox bind:this={lightbox} />
+
+<style>
+  .group-posts-section {
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .section-label {
+    font-size: 13px;
+    color: #d9edff;
+    margin: 0 0 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .composer {
+    display: flex;
+    gap: 14px;
+    background: var(--card-bg);
+    border: 1px solid rgba(120, 160, 255, 0.1);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    margin: 0 0 14px;
+    width: 100%;
+    box-shadow: var(--card-shadow);
+  }
+
+  .composer-avatar {
+    flex-shrink: 0;
+  }
+
+  .avatar-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    background: rgba(59, 130, 246, 0.08);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-shadow: 0 0 10px rgba(59, 130, 246, 0.4);
+  }
+
+  .avatar-circle img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .composer-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .composer-textarea {
+    width: 100%;
+    padding: 12px 0;
+    border: none;
+    border-bottom: 1px solid #1d3146;
+    border-radius: 0;
+    font-size: 17px;
+    font-family: inherit;
+    color: var(--text);
+    background: transparent;
+    resize: none;
+    outline: none;
+    box-shadow: none;
+    margin: 0;
+  }
+
+  .composer-textarea:focus {
+    border-bottom-color: var(--primary);
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .composer-textarea::placeholder {
+    color: #67819c;
+  }
+
+  .composer-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid #1c3044;
+    padding-top: 10px;
+  }
+
+  .composer-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .composer-note {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .attach-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #8fb2ce;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 7px 12px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    transition: all 0.2s;
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .attach-btn:hover {
+    border-color: rgba(59, 130, 246, 0.32);
+    color: var(--primary);
+    background: rgba(59, 130, 246, 0.08);
+  }
+
+  .post-btn {
+    padding: 9px 22px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary-strong), var(--primary));
+    color: #032423;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transition: transform 0.2s, box-shadow 0.2s;
+    width: auto;
+  }
+
+  .post-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 18px var(--primary-glow);
+  }
+
+  .post-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .feed {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .post {
+    display: flex;
+    gap: 12px;
+    background: var(--card-bg);
+    border: 1px solid rgba(120, 160, 255, 0.1);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    margin-bottom: 14px;
+    transition: border-color 0.2s, transform 0.2s;
+    box-shadow: var(--card-shadow);
+  }
+
+  .post:hover {
+    border-color: rgba(120, 160, 255, 0.26);
+    box-shadow: var(--card-shadow), 0 0 0 1px rgba(120, 160, 255, 0.14) inset;
+    transform: translateY(-2px);
+  }
+
+  .post-left {
+    flex-shrink: 0;
+  }
+
+  .post-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    background: rgba(59, 130, 246, 0.1);
+    color: #E6EDF3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .post-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .post-right {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .post-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .post-author {
+    font-weight: 700;
+    color: #E6EDF3;
+    font-size: 15px;
+  }
+
+  .post-badge {
+    font-size: 11px;
+    padding: 3px 10px 3px 8px;
+    background: rgba(47, 107, 255, 0.1);
+    border: 1px solid rgba(120, 160, 255, 0.2);
+    border-radius: 999px;
+    color: #9AA4AF;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .post-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #5EA2FF;
+    box-shadow: 0 0 8px rgba(47, 107, 255, 0.4);
+  }
+
+  .post-time {
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  .post-text {
+    margin: 0 0 10px 0;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #d6e8f7;
+    word-wrap: break-word;
+  }
+
+  .post-img-wrap {
+    margin-bottom: 10px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(120, 160, 255, 0.1);
+    background: #08111c;
+    width: min(100%, 420px);
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+  }
+
+  .img-focus-btn {
+    border: none;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    display: block;
+  }
+
+  .post-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    cursor: pointer;
+  }
+
+  .post-actions {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
+  .action-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: #9AA4AF;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    transition: all 0.2s;
+    width: auto;
+  }
+
+  .action-btn:hover {
+    border-color: rgba(59, 130, 246, 0.32);
+    color: var(--primary);
+    background: rgba(59, 130, 246, 0.08);
+  }
+
+  .comments {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #1d3248;
+  }
+
+  .comment {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    padding: 6px 0;
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+
+  .comment-author {
+    font-weight: 700;
+    color: #E6EDF3;
+  }
+
+  .comment-text {
+    color: #c4d9eb;
+    flex: 1;
+    word-wrap: break-word;
+  }
+
+  .comment-time {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .comment-input-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .comment-input {
+    flex: 1;
+    padding: 9px 12px;
+    border: 1.5px solid rgba(255,255,255,0.06);
+    border-radius: 999px;
+    font-size: 13px;
+    background: #0F141B;
+    color: var(--text);
+    margin: 0;
+  }
+
+  .comment-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: var(--focus-ring);
+  }
+
+  .comment-send {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.16);
+    color: #E6EDF3;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    transition: background 0.2s;
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .comment-send:hover {
+    background: rgba(59, 130, 246, 0.24);
+  }
+
+  .comment-send:disabled,
+  .comment-input:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  .comment-attach {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: rgba(59, 130, 246, 0.1);
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    color: var(--primary);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .comment-attach:hover {
+    background: rgba(59, 130, 246, 0.2);
+  }
+
+  .comment-img-preview {
+    position: relative;
+    display: inline-block;
+    margin: 6px 0 4px;
+  }
+
+  .comment-img-preview img {
+    max-height: 120px;
+    max-width: 220px;
+    border-radius: 8px;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    display: block;
+  }
+
+  .remove-preview {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #e53e3e;
+    color: #fff;
+    border: none;
+    font-size: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .comment-img-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: block;
+    width: 100%;
+  }
+
+  .comment-img {
+    max-height: 160px;
+    max-width: 280px;
+    border-radius: 8px;
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    margin: 4px 0;
+    display: block;
+  }
+
+  .empty-feed {
+    text-align: center;
+    padding: 32px 18px;
+    color: var(--muted);
+    background: var(--card-bg);
+    border: 1px solid rgba(120, 160, 255, 0.1);
+    border-radius: var(--radius-md);
+    box-shadow: var(--card-shadow);
+  }
+
+  .empty-feed p {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  @media (max-width: 640px) {
+    .composer {
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .post {
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+  }
+</style>

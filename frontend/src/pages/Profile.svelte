@@ -1,6 +1,6 @@
 <script>
   import { createEventDispatcher } from 'svelte';
-  import { api } from "../api";
+  import { api, fileUrl } from "../api";
   import { onMount } from "svelte";
   import EditProfile from "./EditProfile.svelte";
   import ImageLightbox from "../components/ImageLightbox.svelte";
@@ -170,7 +170,7 @@
     <div class="profile-header">
       <div class="avatar-wrap">
         {#if user.avatar}
-          <img src={"http://localhost:8080/" + user.avatar} alt="Avatar" class="avatar" />
+          <img src={fileUrl(user.avatar)} alt="Avatar" class="avatar" />
         {:else}
           <div class="avatar avatar-placeholder">
             {user.firstName.charAt(0).toUpperCase()}
@@ -291,10 +291,10 @@
                 <button
                   type="button"
                   class="img-focus-btn"
-                  on:click={() => lightbox?.open("http://localhost:8080/" + post.image)}
+                  on:click={() => lightbox?.open(fileUrl(post.image))}
                   aria-label="Open image"
                 >
-                  <img src={"http://localhost:8080/" + post.image} alt="User post" />
+                  <img src={fileUrl(post.image)} alt="User post" />
                 </button>
               </div>
             {/if}
@@ -317,8 +317,8 @@
                       <span class="comment-text">{comment.content}</span>
                     {/if}
                     {#if comment.image}
-                      <button type="button" class="comment-img-btn" on:click={() => lightbox?.open("http://localhost:8080/" + comment.image)}>
-                        <img src={"http://localhost:8080/" + comment.image} alt="comment attachment" class="comment-img" />
+                      <button type="button" class="comment-img-btn" on:click={() => lightbox?.open(fileUrl(comment.image))}>
+                        <img src={fileUrl(comment.image)} alt="comment attachment" class="comment-img" />
                       </button>
                     {/if}
                     <span class="comment-time">{comment.createdAt}</span>
@@ -375,7 +375,7 @@
           <button class="user-list-item" on:click={() => { dispatch('openProfile', { userId: u.id }); userListModal = null; }}>
             <div class="uli-avatar">
               {#if u.avatar}
-                <img src={"http://localhost:8080/" + u.avatar} alt="avatar" />
+                <img src={fileUrl(u.avatar)} alt="avatar" />
               {:else}
                 {u.firstName.charAt(0).toUpperCase()}
               {/if}

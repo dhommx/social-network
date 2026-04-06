@@ -1,5 +1,5 @@
 <script>
-  import { api } from "../api";
+  import { api, fileUrl } from "../api";
   import { onMount } from "svelte";
   import { createEventDispatcher } from 'svelte';
   import ImageLightbox from "../components/ImageLightbox.svelte";
@@ -222,7 +222,11 @@
     <div class="post">
       <div class="post-left">
         <div class="post-avatar">
-          {post.author.name.charAt(0).toUpperCase()}
+          {#if post.author.avatar}
+            <img src={fileUrl(post.author.avatar)} alt="Avatar" />
+          {:else}
+            {post.author.name.charAt(0).toUpperCase()}
+          {/if}
         </div>
       </div>
       <div class="post-right">
@@ -241,10 +245,10 @@
             <button
               type="button"
               class="img-focus-btn"
-              on:click={() => lightbox?.open("http://localhost:8080/" + post.image)}
+              on:click={() => lightbox?.open(fileUrl(post.image))}
               aria-label="Open image"
             >
-              <img src={"http://localhost:8080/" + post.image} alt="Post" />
+              <img src={fileUrl(post.image)} alt="Post" />
             </button>
           </div>
         {/if}
@@ -265,8 +269,8 @@
                 <span class="comment-author">{comment.author}</span>
                 {#if comment.content}<span class="comment-text">{comment.content}</span>{/if}
                 {#if comment.image}
-                  <button type="button" class="comment-img-btn" on:click={() => lightbox?.open("http://localhost:8080/" + comment.image)}>
-                    <img src={"http://localhost:8080/" + comment.image} alt="comment attachment" class="comment-img" />
+                  <button type="button" class="comment-img-btn" on:click={() => lightbox?.open(fileUrl(comment.image))}>
+                    <img src={fileUrl(comment.image)} alt="comment attachment" class="comment-img" />
                   </button>
                 {/if}
                 <span class="comment-time">{comment.createdAt}</span>
@@ -565,6 +569,14 @@
     justify-content: center;
     font-size: 1rem;
     font-weight: 700;
+  }
+
+  .post-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
   }
 
   .post-right {

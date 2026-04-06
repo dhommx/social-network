@@ -1,6 +1,6 @@
 <script>
   import { onMount, onDestroy } from "svelte";
-  import { api } from "../api";
+  import { api, fileUrl } from "../api";
   import { onWS, sendWS } from "../ws.js";
 
   const EMOJIS = ["😀","😂","😍","🥰","😎","😭","😅","🤔","😱","🥳","❤️","👍","🔥","✨","🎉","😢","😡","🤣","😊","💪"];
@@ -45,6 +45,7 @@
   async function openConversation(user) {
     selectedUser = user;
     showEmojiPicker = false;
+    newMessage = "";
     presence = null;
     await loadPresence(user.userId);
     if (presenceTimer) clearInterval(presenceTimer);
@@ -109,7 +110,7 @@
         >
           <div class="av av-md">
             {#if conv.avatar}
-              <img src="http://localhost:8080/uploads/{conv.avatar}" alt="" />
+              <img src={fileUrl(conv.avatar)} alt="" />
             {:else}
               {conv.name.charAt(0).toUpperCase()}
             {/if}
@@ -138,7 +139,7 @@
       <div class="thread-top">
         <div class="av av-sm">
           {#if selectedUser.avatar}
-            <img src="http://localhost:8080/uploads/{selectedUser.avatar}" alt="" />
+            <img src={fileUrl(selectedUser.avatar)} alt="" />
           {:else}
             {selectedUser.name.charAt(0).toUpperCase()}
           {/if}
@@ -158,7 +159,7 @@
             {#if !own && !sameAsPrev}
               <div class="av av-xs">
                 {#if selectedUser.avatar}
-                  <img src="http://localhost:8080/uploads/{selectedUser.avatar}" alt="" />
+                  <img src={fileUrl(selectedUser.avatar)} alt="" />
                 {:else}
                   {selectedUser.name.charAt(0).toUpperCase()}
                 {/if}

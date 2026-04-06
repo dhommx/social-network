@@ -1,6 +1,6 @@
 <script>
   import { createEventDispatcher } from 'svelte';
-  import { api } from "../api";
+  import { api, fileUrl } from "../api";
   import { onMount } from "svelte";
   import Followbutton from "./followbutton.svelte";
   import ImageLightbox from "../components/ImageLightbox.svelte";
@@ -19,14 +19,20 @@
   let stats = { followers: 0, following: 0 };
   let isLoading = true;
   let userListModal = null;
+  let isProfilePrivate = false;
+  let lastLoadedId = null;
 
   async function openFollowersList() {
-    const list = await api("/followers-list?id=" + userId);
+    if (isProfilePrivate) return;
+    const targetId = user?.id ?? userId;
+    const list = await api("/followers-list?id=" + targetId);
     userListModal = { title: "Followers", users: list };
   }
 
   async function openFollowingList() {
-    const list = await api("/following-list?id=" + userId);
+    if (isProfilePrivate) return;
+    const targetId = user?.id ?? userId;
+    const list = await api("/following-list?id=" + targetId);
     userListModal = { title: "Following", users: list };
   }
   let postsError = "";
@@ -59,6 +65,8 @@
       posts = [];
     }
   }
+
+  $: isProfilePrivate = Boolean(postsError && postsError.toLowerCase().includes("private"));
 
   async function loadComments(postId) {
     try {
@@ -102,8 +110,18 @@
     return "🌍 Public";
   }
 
-  onMount(() => {
+  $: if (userId && userId !== lastLoadedId) {
+    lastLoadedId = userId;
+    userListModal = null;
+    postsError = "";
     loadProfile();
+  }
+
+  onMount(() => {
+    if (userId && userId !== lastLoadedId) {
+      lastLoadedId = userId;
+      loadProfile();
+    }
   });
 </script>
 
@@ -124,7 +142,7 @@
       <div class="header-left">
         <div class="avatar">
           {#if user.avatar}
-            <img src={"http://localhost:8080/" + user.avatar} alt="Avatar" />
+            <img src={fileUrl(user.avatar)} alt="Avatar" />
           {:else}
             <div class="avatar-fallback">{user.firstName.charAt(0).toUpperCase()}</div>
           {/if}
@@ -151,11 +169,11 @@
         <strong>{posts.length}</strong>
         <span>Posts</span>
       </div>
-      <button class="stat stat-btn" on:click={openFollowersList}>
+      <button class="stat stat-btn" on:click={openFollowersList} disabled={isProfilePrivate}>
         <strong>{stats.followers}</strong>
         <span>Followers</span>
       </button>
-      <button class="stat stat-btn" on:click={openFollowingList}>
+      <button class="stat stat-btn" on:click={openFollowingList} disabled={isProfilePrivate}>
         <strong>{stats.following}</strong>
         <span>Following</span>
       </button>
@@ -191,10 +209,10 @@
                   <button
                     type="button"
                     class="img-focus-btn"
-                    on:click={() => lightbox?.open("http://localhost:8080/" + post.image)}
+                    on:click={() => lightbox?.open(fileUrl(post.image))}
                     aria-label="Open image"
                   >
-                    <img src={"http://localhost:8080/" + post.image} alt="Post" />
+                    <img src={fileUrl(post.image)} alt="Post" />
                   </button>
                 </div>
               {/if}
@@ -216,8 +234,8 @@
                             <span class="comment-text">{comment.content}</span>
                           {/if}
                           {#if comment.image}
-                            <button type="button" class="comment-img-btn" on:click={() => lightbox?.open("http://localhost:8080/" + comment.image)}>
-                              <img src={"http://localhost:8080/" + comment.image} alt="comment attachment" class="comment-img" />
+                            <button type="button" class="comment-img-btn" on:click={() => lightbox?.open(fileUrl(comment.image))}>
+                              <img src={fileUrl(comment.image)} alt="comment attachment" class="comment-img" />
                             </button>
                           {/if}
                           {#if comment.createdAt}
@@ -278,7 +296,7 @@
           <button class="user-list-item" on:click={() => { dispatch('openProfile', { userId: u.id }); userListModal = null; }}>
             <div class="uli-avatar">
               {#if u.avatar}
-                <img src={"http://localhost:8080/" + u.avatar} alt="avatar" />
+                <img src={fileUrl(u.avatar)} alt="avatar" />
               {:else}
                 {u.firstName.charAt(0).toUpperCase()}
               {/if}
@@ -778,6 +796,11 @@
     transition: opacity 0.15s;
   }
   .stat-btn:hover { opacity: 0.75; }
+
+  .stat-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 
   .user-list-backdrop {
     position: fixed;

@@ -1,6 +1,6 @@
 <script>
   import { createEventDispatcher } from 'svelte';
-  import { api } from "../api";
+  import { api, fileUrl } from "../api";
   import { onMount } from "svelte";
 
   const dispatch = createEventDispatcher();
@@ -180,7 +180,7 @@
           <p class="avatar-label">Avatar</p>
           <div class="avatar-preview">
             {#if user.avatar}
-              <img src={"http://localhost:8080/" + user.avatar} alt="Avatar" class="avatar-img" />
+              <img src={fileUrl(user.avatar)} alt="Avatar" class="avatar-img" />
             {:else}
               <div class="avatar-fallback">{user.firstName.charAt(0).toUpperCase()}</div>
             {/if}
