@@ -16,7 +16,7 @@ func getUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := db.Query(`SELECT id, firstName, lastName, avatar FROM users`)
+	rows, err := db.Query(`SELECT id, firstName, lastName, nickname, avatar FROM users`)
 	if err != nil {
 		http.Error(w, "Failed to fetch users", 500)
 		return
@@ -27,6 +27,7 @@ func getUsers(w http.ResponseWriter, r *http.Request) {
 		ID          int    `json:"id"`
 		FirstName   string `json:"firstName"`
 		LastName    string `json:"lastName"`
+		Nickname    string `json:"nickname"`
 		Avatar      string `json:"avatar"`
 		IsFollowing bool   `json:"isFollowing"`
 	}
@@ -36,7 +37,7 @@ func getUsers(w http.ResponseWriter, r *http.Request) {
 
 	for rows.Next() {
 		var u User
-		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Avatar)
+		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Nickname, &u.Avatar)
 		if isSameUser(r, u.ID) {
 			continue
 		}

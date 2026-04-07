@@ -76,9 +76,7 @@
         </div>
         <div class="user-info">
           <span class="user-name">{u.firstName} {u.lastName}</span>
-          {#if u.nickname}
-            <span class="user-handle">@{u.nickname}</span>
-          {/if}
+          <span class="user-username">Username: {u.nickname ? `@${u.nickname}` : "Not set"}</span>
         </div>
         <div class="user-action" role="presentation" on:click|stopPropagation>
           <Followbutton targetId={u.id} />
@@ -193,7 +191,7 @@
     white-space: nowrap;
   }
 
-  .user-handle {
+  .user-username {
     font-size: 13px;
     color: var(--muted);
   }
