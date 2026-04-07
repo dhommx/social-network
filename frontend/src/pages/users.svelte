@@ -61,6 +61,7 @@
         aria-label="Search users"
       />
     </div>
+    <div class="search-divider" aria-hidden="true"></div>
   </div>
 
   <div class="users-list">
@@ -124,7 +125,7 @@
   }
 
   .search-wrap {
-    margin-top: 12px;
+    margin-top: 0;
   }
 
   .search-input {
@@ -144,20 +145,9 @@
     box-shadow: var(--focus-ring);
   }
 
-  .page-header h2 {
-    font-size: 1.7rem;
-    color: #E6EDF3;
-    margin: 0 0 4px 0;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .subtitle {
-    color: var(--muted);
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.09em;
-    margin: 0;
+  .search-divider {
+    margin-top: 12px;
+    border-bottom: 1px solid var(--border);
   }
 
   .users-list {
