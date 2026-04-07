@@ -17,10 +17,13 @@
   let groupCommentImage = {};
   let isPosting = false;
   let commentSubmitting = {};
+  let expandedPosts = {};
   let currentMember = null;
   let lightbox;
   let lastGroupId = null;
   let canViewPosts = false;
+  const POST_PREVIEW_LIMIT = 150;
+  const POST_MAX_LENGTH = 5000;
 
   $: currentMember = members.find(m => m.id === userId) || null;
   $: canViewPosts = myRole === "creator" || myRole === "member";
@@ -34,6 +37,7 @@
     groupPostImage = null;
     newGroupComment = {};
     groupCommentImage = {};
+    expandedPosts = {};
     loadGroupPosts();
   }
 
@@ -54,6 +58,10 @@
 
   async function createGroupPost() {
     if (isPosting || (!newGroupPost.trim() && !groupPostImage)) return;
+    if (newGroupPost.length > POST_MAX_LENGTH) {
+      alert(`Post cannot exceed ${POST_MAX_LENGTH} characters.`);
+      return;
+    }
     isPosting = true;
     try {
       const form = new FormData();
@@ -89,6 +97,20 @@
     if (showPostComments[postId]) {
       loadGroupPostComments(postId);
     }
+  }
+
+  function isLongPost(content) {
+    return typeof content === "string" && content.length > POST_PREVIEW_LIMIT;
+  }
+
+  function displayedPostContent(post) {
+    const content = post?.content || "";
+    if (!isLongPost(content) || expandedPosts[post.id]) return content;
+    return content.slice(0, POST_PREVIEW_LIMIT).trimEnd() + "...";
+  }
+
+  function togglePostExpanded(postId) {
+    expandedPosts = { ...expandedPosts, [postId]: !expandedPosts[postId] };
   }
 
   async function addGroupPostComment(postId) {
@@ -138,6 +160,7 @@
           bind:value={newGroupPost}
           placeholder="Share something with the group..."
           class="composer-textarea"
+          maxlength={POST_MAX_LENGTH}
           rows="3"
         ></textarea>
         <div class="composer-footer">
@@ -183,7 +206,12 @@
               </div>
 
               {#if post.content}
-                <p class="post-text">{post.content}</p>
+                <p class="post-text whitespace-pre-wrap">{displayedPostContent(post)}</p>
+                {#if isLongPost(post.content)}
+                  <button type="button" class="action-btn" on:click={() => togglePostExpanded(post.id)}>
+                    {expandedPosts[post.id] ? "Show less" : "Show all"}
+                  </button>
+                {/if}
               {/if}
 
               {#if post.image}

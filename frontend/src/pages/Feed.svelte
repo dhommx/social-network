@@ -14,9 +14,12 @@
   let newComment = {};
   let commentImage = {};
   let commentSubmitting = {};
+  let expandedPosts = {};
   let feedError = "";
   let isPosting = false;
   let lightbox;
+  const POST_PREVIEW_LIMIT = 150;
+  const POST_MAX_LENGTH = 5000;
 
   // Privacy
   let privacy = "public";
@@ -76,6 +79,10 @@
 
   async function createPost() {
     if (isPosting) return;
+    if (newPost.length > POST_MAX_LENGTH) {
+      feedError = `Post cannot exceed ${POST_MAX_LENGTH} characters.`;
+      return;
+    }
     if (!newPost.trim() && !imageFile) {
       feedError = "Write something or attach an image before posting.";
       return;
@@ -145,6 +152,20 @@
     return "🌍 Public";
   }
 
+  function isLongPost(content) {
+    return typeof content === "string" && content.length > POST_PREVIEW_LIMIT;
+  }
+
+  function displayedPostContent(post) {
+    const content = post?.content || "";
+    if (!isLongPost(content) || expandedPosts[post.id]) return content;
+    return content.slice(0, POST_PREVIEW_LIMIT).trimEnd() + "...";
+  }
+
+  function togglePostExpanded(postId) {
+    expandedPosts = { ...expandedPosts, [postId]: !expandedPosts[postId] };
+  }
+
   onMount(() => {
     loadPosts();
   });
@@ -160,6 +181,7 @@
       bind:value={newPost}
       placeholder="What's happening?"
       class="composer-textarea"
+      maxlength={POST_MAX_LENGTH}
       rows="3"
     ></textarea>
 
@@ -237,7 +259,12 @@
         </div>
 
         {#if post.content}
-          <p class="post-text">{post.content}</p>
+          <p class="post-text whitespace-pre-wrap">{displayedPostContent(post)}</p>
+          {#if isLongPost(post.content)}
+            <button type="button" class="show-more-btn" on:click={() => togglePostExpanded(post.id)}>
+              {expandedPosts[post.id] ? "Show less" : "Show all"}
+            </button>
+          {/if}
         {/if}
 
         {#if post.image}
@@ -513,22 +540,6 @@
   .post-btn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
-    transform: none;
-    box-shadow: none;
-  }
-
-  .feed-error {
-    margin: 4px 0 0;
-    padding: 9px 12px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 95, 103, 0.35);
-    background: rgba(255, 95, 103, 0.12);
-    color: #ffb3b9;
-    font-size: 12px;
-  }
-
-  .feed {
-    display: flex;
     flex-direction: column;
     gap: 0;
     width: 100%;
@@ -633,6 +644,22 @@
     line-height: 1.7;
     color: #d6e8f7;
     word-wrap: break-word;
+  }
+
+  .show-more-btn {
+    border: none;
+    background: transparent;
+    color: var(--primary);
+    padding: 0;
+    margin: -2px 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .show-more-btn:hover {
+    color: var(--primary-strong);
   }
 
   .post-img-wrap {

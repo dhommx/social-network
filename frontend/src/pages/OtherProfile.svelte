@@ -16,11 +16,13 @@
   let newComment = {};
   let commentImage = {};
   let commentSubmitting = {};
+  let expandedPosts = {};
   let stats = { followers: 0, following: 0 };
   let isLoading = true;
   let userListModal = null;
   let isProfilePrivate = false;
   let lastLoadedId = null;
+  const POST_PREVIEW_LIMIT = 150;
 
   async function openFollowersList() {
     if (isProfilePrivate) return;
@@ -60,9 +62,11 @@
     try {
       posts = await api(`/myposts?id=${userId}`);
       postsError = "";
+      expandedPosts = {};
     } catch (e) {
       postsError = e.message || "This profile is private";
       posts = [];
+      expandedPosts = {};
     }
   }
 
@@ -110,6 +114,26 @@
     return "🌍 Public";
   }
 
+  function isLongPost(content) {
+    return typeof content === "string" && content.length > POST_PREVIEW_LIMIT;
+  }
+
+  function postKey(post, index) {
+    return post?.id ?? `idx-${index}`;
+  }
+
+  function displayedPostContent(post, index) {
+    const content = post?.content || "";
+    const key = postKey(post, index);
+    if (!isLongPost(content) || expandedPosts[key]) return content;
+    return content.slice(0, POST_PREVIEW_LIMIT).trimEnd() + "...";
+  }
+
+  function togglePostExpanded(post, index) {
+    const key = postKey(post, index);
+    expandedPosts = { ...expandedPosts, [key]: !expandedPosts[key] };
+  }
+
   $: if (userId && userId !== lastLoadedId) {
     lastLoadedId = userId;
     userListModal = null;
@@ -137,6 +161,10 @@
   </div>
 {:else}
   <div class="other-profile">
+    <div class="page-actions">
+      <button on:click={() => dispatch('back')} class="btn-back">← Back</button>
+    </div>
+
     <!-- Profile Header -->
     <div class="profile-header">
       <div class="header-left">
@@ -159,7 +187,6 @@
       </div>
       <div class="header-right">
         <Followbutton targetId={user.id} />
-        <button on:click={() => dispatch('back')} class="btn-back">← Back</button>
       </div>
     </div>
 
@@ -192,7 +219,7 @@
         <p class="empty-posts">No posts yet</p>
       {:else}
         <div class="posts-list">
-          {#each posts as post}
+          {#each posts as post, index (postKey(post, index))}
             <div class="post-card">
               <div class="post-header">
                 <span class="post-author">{post.author.name}</span>
@@ -201,7 +228,12 @@
               </div>
 
               {#if post.content}
-                <p class="post-content">{post.content}</p>
+                <p class="post-content whitespace-pre-wrap">{displayedPostContent(post, index)}</p>
+                {#if isLongPost(post.content)}
+                  <button type="button" class="show-more-btn" on:click={() => togglePostExpanded(post, index)}>
+                    {expandedPosts[postKey(post, index)] ? "Show less" : "Show all"}
+                  </button>
+                {/if}
               {/if}
 
               {#if post.image}
@@ -319,6 +351,12 @@
     width: 100%;
     max-width: 740px;
     margin: 0 auto;
+  }
+
+  .page-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 10px;
   }
 
   .loading-state,
@@ -446,12 +484,17 @@
     display: flex;
     gap: 12px;
     margin-bottom: 16px;
+    align-items: stretch;
   }
 
   .stat {
     display: flex;
     flex-direction: column;
+    justify-content: center;
     align-items: center;
+    min-height: 92px;
+    background: #0F141B;
+    border: 1px solid rgba(255,255,255,0.06);
     border-radius: 12px;
     padding: 14px;
     flex: 1;
@@ -561,6 +604,22 @@
     color: #E6EDF3;
     line-height: 1.5;
     font-size: 14px;
+  }
+
+  .show-more-btn {
+    border: none;
+    background: transparent;
+    color: var(--primary);
+    padding: 0;
+    margin: -2px 0 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .show-more-btn:hover {
+    color: var(--primary-strong);
   }
 
   .post-image {
@@ -783,19 +842,15 @@
   }
 
   .stat-btn {
-    background: none;
-    border: none;
-    padding: 0;
     cursor: pointer;
-    color: inherit;
-    font: inherit;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    transition: opacity 0.15s;
+    width: 100%;
+    transition: transform 0.15s, border-color 0.15s;
   }
-  .stat-btn:hover { opacity: 0.75; }
+
+  .stat-btn:hover {
+    transform: translateY(-1px);
+    border-color: rgba(59, 130, 246, 0.36);
+  }
 
   .stat-btn:disabled {
     opacity: 0.5;

@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"time"
+	"unicode/utf8"
 )
 
 type groupPost struct {
@@ -95,6 +96,10 @@ func createGroupPost(w http.ResponseWriter, r *http.Request) {
 	r.ParseMultipartForm(10 << 20)
 	groupIDStr := r.FormValue("groupId")
 	content := r.FormValue("content")
+	if utf8.RuneCountInString(content) > 5000 {
+		http.Error(w, "Post content must be 5000 characters or less", http.StatusBadRequest)
+		return
+	}
 	if groupIDStr == "" {
 		http.Error(w, "groupId required", http.StatusBadRequest)
 		return

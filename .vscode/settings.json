@@ -3,6 +3,10 @@
   "svelte.plugin.svelte.defaultScriptLanguage": "none",
   "svelte.plugin.svelte.useNewTransformation": true,
   "svelte.plugin.svelte.note-tag-provider": true,
+  "workbench.colorCustomizations": {
+    "sideBar.border": "#2A3A4C",
+    "editorGroup.border": "#2A3A4C"
+  },
   "search.exclude": {
     "**/node_modules": true
   }

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 func postsHandler(w http.ResponseWriter, r *http.Request) {
@@ -115,6 +116,10 @@ func createPost(w http.ResponseWriter, r *http.Request) {
 	content := r.FormValue("content")
 	if content == "" {
 		http.Error(w, "Content required", 400)
+		return
+	}
+	if utf8.RuneCountInString(content) > 5000 {
+		http.Error(w, "Post content must be 5000 characters or less", 400)
 		return
 	}
 

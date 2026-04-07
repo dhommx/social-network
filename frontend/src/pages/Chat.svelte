@@ -146,7 +146,7 @@
         </div>
         <div>
           <div class="thread-name">{selectedUser.name}</div>
-          <div class="thread-sub">{presenceText}</div>
+          <div class="thread-sub" class:offline={presenceText === "Offline"}>{presenceText}</div>
         </div>
       </div>
 
@@ -210,14 +210,16 @@
 
 <style>
   .chat-wrap {
+    --chat-frame-border: #1b3249;
     display: flex;
     width: 100%;
     height: calc(100vh - 78px);
     border-radius: var(--radius-md);
     overflow: hidden;
     background: var(--glass-bg);
-    border: 1px solid var(--border);
+    border: 1px solid var(--chat-frame-border);
     box-shadow: var(--shadow-lg);
+    box-sizing: border-box;
   }
 
   .sidebar {
@@ -225,8 +227,9 @@
     min-width: 260px;
     display: flex;
     flex-direction: column;
-    border-right: 1px solid #1b3249;
+    border-right: 1px solid var(--chat-frame-border);
     background: rgba(10, 16, 27, 0.82);
+    box-sizing: border-box;
   }
 
   .sidebar-top {
@@ -388,6 +391,10 @@
     letter-spacing: 0.08em;
   }
 
+  .thread-sub.offline {
+    color: #8a98a8;
+  }
+
   .msgs {
     flex: 1;
     overflow-y: auto;
@@ -520,7 +527,7 @@
   .composer-input {
     flex: 1;
     min-width: 0;
-    border: 1.5px solid #24445c;
+    border: 1px solid #24445c;
     border-radius: 10px;
     outline: none;
     font-size: 14px;

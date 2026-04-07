@@ -2,7 +2,6 @@
   import { createEventDispatcher } from 'svelte';
   import { api, fileUrl } from "../api";
   import { onMount } from "svelte";
-  import EditProfile from "./EditProfile.svelte";
   import ImageLightbox from "../components/ImageLightbox.svelte";
 
   const dispatch = createEventDispatcher();
@@ -14,8 +13,8 @@
   let newComment = {};
   let commentImage = {};
   let commentSubmitting = {};
-  let showEditor = false;
   let lightbox;
+  const POST_PREVIEW_LIMIT = 150;
 
   async function load() {
     try {
@@ -29,7 +28,8 @@
 
   async function loadMyPosts() {
     try {
-      myPosts = await api("/myposts");
+      const data = await api("/myposts");
+      myPosts = Array.isArray(data) ? data.map(post => ({ ...post, _expanded: false })) : [];
     } catch (e) {
       console.error("Failed to load my posts:", e);
       myPosts = [];
@@ -97,36 +97,12 @@
     loadFollowRequests();
   }
 
-  async function logout() {
-    await api("/logout");
-    user = null;
-    dispatch('logout');
-  }
-
   function toFeed() {
     dispatch('toFeed');
   }
 
-  async function updatePrivacy(isPrivate) {
-    try {
-      await api("/update-privacy", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isPrivate })
-      });
-      user.isPrivate = isPrivate;
-    } catch (e) {
-      console.error("Failed to update privacy:", e);
-    }
-  }
-
   function editProfile() {
-    showEditor = true;
-  }
-
-  async function closeEditorAndRefresh() {
-    showEditor = false;
-    await load();
+    dispatch('toEditProfile');
   }
 
   function toggleComments(postId) {
@@ -134,6 +110,22 @@
     if (showComments[postId]) {
       loadComments(postId);
     }
+  }
+
+  function isLongPost(content) {
+    return typeof content === "string" && content.length > POST_PREVIEW_LIMIT;
+  }
+
+  function displayedPostContent(post) {
+    const content = post?.content || "";
+    if (!isLongPost(content) || post?._expanded) return content;
+    return content.slice(0, POST_PREVIEW_LIMIT).trimEnd() + "...";
+  }
+
+  function togglePostExpanded(index) {
+    myPosts = myPosts.map((post, i) =>
+      i === index ? { ...post, _expanded: !post._expanded } : post
+    );
   }
 
   async function addComment(postId) {
@@ -163,82 +155,47 @@
 </script>
 
 {#if user}
-  {#if showEditor}
-    <EditProfile on:toProfile={closeEditorAndRefresh} on:profileUpdated={closeEditorAndRefresh} />
-  {:else}
-    <!-- Profile Header (Instagram-style) -->
-    <div class="profile-header">
-      <div class="avatar-wrap">
-        {#if user.avatar}
-          <img src={fileUrl(user.avatar)} alt="Avatar" class="avatar" />
-        {:else}
-          <div class="avatar avatar-placeholder">
-            {user.firstName.charAt(0).toUpperCase()}
-          </div>
-        {/if}
-      </div>
-
-      <div class="profile-info">
-        <div class="profile-top-row">
-          <h2 class="profile-name">{user.firstName} {user.lastName}</h2>
-          <button on:click={editProfile} class="btn-edit">Edit Profile</button>
+  <div class="profile-header profile-card">
+    <div class="avatar-wrap">
+      {#if user.avatar}
+        <img src={fileUrl(user.avatar)} alt="Avatar" class="avatar" />
+      {:else}
+        <div class="avatar avatar-placeholder">
+          {user.firstName.charAt(0).toUpperCase()}
         </div>
-
-        {#if user.nickname}
-          <p class="profile-handle">@{user.nickname}</p>
-        {/if}
-
-        <div class="profile-stats">
-          <div class="stat">
-            <strong>{myPosts.length}</strong>
-            <span>Posts</span>
-          </div>
-          <button class="stat stat-btn" on:click={openFollowersList}>
-            <strong>{stats.followers}</strong>
-            <span>Followers</span>
-          </button>
-          <button class="stat stat-btn" on:click={openFollowingList}>
-            <strong>{stats.following}</strong>
-            <span>Following</span>
-          </button>
-        </div>
-
-        {#if user.about}
-          <p class="profile-bio">{user.about}</p>
-        {/if}
-
-        <div class="profile-meta">
-          {#if user.email}
-            <span class="meta-item">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-              {user.email}
-            </span>
-          {/if}
-          {#if user.dob}
-            <span class="meta-item">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>
-              {user.dob}
-            </span>
-          {/if}
-        </div>
-      </div>
+      {/if}
     </div>
 
-    <!-- Privacy Toggle -->
-    <div class="privacy-bar">
-      <span class="privacy-label">Profile visibility:</span>
-      <div class="privacy-toggle">
-        <label class="toggle-option" class:active={!user.isPrivate}>
-          <input type="radio" bind:group={user.isPrivate} value={false} on:change={() => updatePrivacy(false)} />
-          🌍 Public
-        </label>
-        <label class="toggle-option" class:active={user.isPrivate}>
-          <input type="radio" bind:group={user.isPrivate} value={true} on:change={() => updatePrivacy(true)} />
-          🔒 Private
-        </label>
+    <div class="profile-info">
+      <div class="profile-top-row">
+        <h2 class="profile-name">{user.firstName} {user.lastName}</h2>
+        <button on:click={editProfile} class="btn-edit">Edit Profile</button>
       </div>
-      <button on:click={logout} class="btn-logout">Sign out</button>
+
+      {#if user.nickname}
+        <p class="profile-handle">@{user.nickname}</p>
+      {/if}
+
+      {#if user.about}
+        <p class="profile-bio">{user.about}</p>
+      {/if}
     </div>
+  </div>
+
+  <div class="profile-stats-row">
+    <div class="stat-card profile-card">
+      <strong>{myPosts.length}</strong>
+      <span>Posts</span>
+    </div>
+    <button class="stat-card stat-btn profile-card" on:click={openFollowersList}>
+      <strong>{stats.followers}</strong>
+      <span>Followers</span>
+    </button>
+    <button class="stat-card stat-btn profile-card" on:click={openFollowingList}>
+      <strong>{stats.following}</strong>
+      <span>Following</span>
+    </button>
+  </div>
 
     {#if user.isPrivate}
       <div class="follow-requests-panel">
@@ -271,91 +228,108 @@
           <p>You haven't posted anything yet.</p>
         </div>
       {:else}
-        {#each myPosts as post}
+        {#each myPosts as post, index}
           <div class="post">
-            <div class="post-header">
-              <span class="post-badge">
-                {#if post.privacy === "almost_private"}🔒 Followers
-                {:else if post.privacy === "private"}🔐 Selected
-                {:else}🌍 Public{/if}
-              </span>
-              <small class="post-time">{post.createdAt}</small>
-            </div>
-
-            {#if post.content}
-              <p class="post-text">{post.content}</p>
-            {/if}
-
-            {#if post.image}
-              <div class="post-img-wrap">
-                <button
-                  type="button"
-                  class="img-focus-btn"
-                  on:click={() => lightbox?.open(fileUrl(post.image))}
-                  aria-label="Open image"
-                >
-                  <img src={fileUrl(post.image)} alt="User post" />
-                </button>
-              </div>
-            {/if}
-
-            <div class="post-actions">
-              <button on:click={() => toggleComments(post.id)} class="action-btn">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                  <path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/>
-                </svg>
-                Comments
-              </button>
-            </div>
-
-            {#if showComments[post.id]}
-              <div class="comments">
-                {#each comments[post.id] || [] as comment}
-                  <div class="comment">
-                    <span class="comment-author">{comment.author}</span>
-                    {#if comment.content}
-                      <span class="comment-text">{comment.content}</span>
-                    {/if}
-                    {#if comment.image}
-                      <button type="button" class="comment-img-btn" on:click={() => lightbox?.open(fileUrl(comment.image))}>
-                        <img src={fileUrl(comment.image)} alt="comment attachment" class="comment-img" />
-                      </button>
-                    {/if}
-                    <span class="comment-time">{comment.createdAt}</span>
-                  </div>
-                {/each}
-                {#if commentImage[post.id]}
-                  <div class="comment-img-preview">
-                    <img src={URL.createObjectURL(commentImage[post.id])} alt="preview" />
-                    <button class="remove-preview" on:click={() => commentImage[post.id] = null}>✕</button>
-                  </div>
+            <div class="post-left">
+              <div class="post-avatar">
+                {#if user.avatar}
+                  <img src={fileUrl(user.avatar)} alt="Avatar" />
+                {:else}
+                  {user.firstName.charAt(0).toUpperCase()}
                 {/if}
-                <div class="comment-input-row">
-                  <label class="comment-attach" for="cimg-{post.id}" title="Attach image/GIF">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                      <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
-                    </svg>
-                  </label>
-                  <input id="cimg-{post.id}" type="file" accept="image/*,image/gif" style="display:none"
-                    on:change={(e) => { const t = /** @type {HTMLInputElement} */ (e.target); commentImage[post.id] = t.files[0]; t.value = ''; }} />
-                  <input
-                    bind:value={newComment[post.id]}
-                    placeholder="Add a comment..."
-                    class="comment-input"
-                    disabled={commentSubmitting[post.id]}
-                    on:keydown={(e) => e.key === 'Enter' && addComment(post.id)}
-                  />
-                  <button on:click={() => addComment(post.id)} class="comment-send" disabled={commentSubmitting[post.id]}>
-                    {commentSubmitting[post.id] ? "Sending..." : "Reply"}
+              </div>
+            </div>
+
+            <div class="post-right">
+              <div class="post-header">
+                <span class="post-author">{user.firstName} {user.lastName}</span>
+                <span class="post-badge">
+                  {#if post.privacy === "almost_private"}🔒 Followers
+                  {:else if post.privacy === "private"}🔐 Selected
+                  {:else}🌍 Public{/if}
+                </span>
+                <small class="post-time">{post.createdAt}</small>
+              </div>
+
+              {#if post.content}
+                <p class="post-text break-words whitespace-pre-wrap">{displayedPostContent(post)}</p>
+                {#if isLongPost(post.content)}
+                  <button type="button" class="show-more-btn" on:click={() => togglePostExpanded(index)}>
+                    {post._expanded ? "Show less" : "Show all"}
+                  </button>
+                {/if}
+              {/if}
+
+              {#if post.image}
+                <div class="post-img-wrap">
+                  <button
+                    type="button"
+                    class="img-focus-btn"
+                    on:click={() => lightbox?.open(fileUrl(post.image))}
+                    aria-label="Open image"
+                  >
+                    <img src={fileUrl(post.image)} alt="User post" />
                   </button>
                 </div>
+              {/if}
+
+              <div class="post-actions">
+                <button on:click={() => toggleComments(post.id)} class="action-btn">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                    <path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/>
+                  </svg>
+                  Comments
+                </button>
               </div>
-            {/if}
+
+              {#if showComments[post.id]}
+                <div class="comments">
+                  {#each comments[post.id] || [] as comment}
+                    <div class="comment">
+                      <span class="comment-author">{comment.author}</span>
+                      {#if comment.content}
+                        <span class="comment-text">{comment.content}</span>
+                      {/if}
+                      {#if comment.image}
+                        <button type="button" class="comment-img-btn" on:click={() => lightbox?.open(fileUrl(comment.image))}>
+                          <img src={fileUrl(comment.image)} alt="comment attachment" class="comment-img" />
+                        </button>
+                      {/if}
+                      <span class="comment-time">{comment.createdAt}</span>
+                    </div>
+                  {/each}
+                  {#if commentImage[post.id]}
+                    <div class="comment-img-preview">
+                      <img src={URL.createObjectURL(commentImage[post.id])} alt="preview" />
+                      <button class="remove-preview" on:click={() => commentImage[post.id] = null}>✕</button>
+                    </div>
+                  {/if}
+                  <div class="comment-input-row">
+                    <label class="comment-attach" for="cimg-{post.id}" title="Attach image/GIF">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                        <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+                      </svg>
+                    </label>
+                    <input id="cimg-{post.id}" type="file" accept="image/*,image/gif" style="display:none"
+                      on:change={(e) => { const t = /** @type {HTMLInputElement} */ (e.target); commentImage[post.id] = t.files[0]; t.value = ''; }} />
+                    <input
+                      bind:value={newComment[post.id]}
+                      placeholder="Add a comment..."
+                      class="comment-input"
+                      disabled={commentSubmitting[post.id]}
+                      on:keydown={(e) => e.key === 'Enter' && addComment(post.id)}
+                    />
+                    <button on:click={() => addComment(post.id)} class="comment-send" disabled={commentSubmitting[post.id]}>
+                      {commentSubmitting[post.id] ? "Sending..." : "Reply"}
+                    </button>
+                  </div>
+                </div>
+              {/if}
+            </div>
           </div>
         {/each}
       {/if}
     </div>
-  {/if}
 {:else}
   <p class="not-logged">Not logged in</p>
 {/if}
@@ -394,12 +368,10 @@
 <ImageLightbox bind:this={lightbox} />
 
 <style>
-  .profile-header,
-  .privacy-bar,
-  .post,
+  .profile-card,
   .follow-requests-panel,
   .empty-posts {
-    background: var(--card-bg);
+    background: #0F141B;
     border: 1px solid rgba(120, 160, 255, 0.1);
     box-shadow: var(--card-shadow);
   }
@@ -480,25 +452,31 @@
     color: var(--muted);
   }
 
-  .profile-stats {
+  .profile-stats-row {
     display: flex;
-    gap: 24px;
-    margin-bottom: 10px;
+    gap: 12px;
+    margin-bottom: 12px;
+    align-items: stretch;
   }
 
-  .stat {
+  .stat-card {
     display: flex;
     flex-direction: column;
+    justify-content: center;
     align-items: center;
-    gap: 1px;
+    gap: 4px;
+    min-height: 92px;
+    border-radius: 12px;
+    flex: 1;
+    padding: 14px;
   }
 
-  .stat strong {
+  .stat-card strong {
     font-size: 1.1rem;
     color: #e4f4ff;
   }
 
-  .stat span {
+  .stat-card span {
     font-size: 11px;
     color: #88a3bc;
     text-transform: uppercase;
@@ -508,84 +486,6 @@
   .profile-bio,
   .comment-text {
     color: #d0e5f7;
-  }
-
-  .profile-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-
-  .meta-item {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 12px;
-    color: #96b1ca;
-  }
-
-  .privacy-bar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    border-radius: var(--radius-md);
-    padding: 14px 16px;
-    margin-bottom: 14px;
-    flex-wrap: wrap;
-  }
-
-  .privacy-label {
-    font-size: 11px;
-    font-weight: 700;
-    color: #8ea9c3;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-
-  .privacy-toggle {
-    display: flex;
-    gap: 6px;
-    flex: 1;
-  }
-
-  .toggle-option {
-    padding: 6px 14px;
-    border-radius: 999px;
-    border: 1px solid #234057;
-    background: #0c1522;
-    color: #9AA4AF;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .toggle-option.active {
-    background: rgba(59, 130, 246, 0.14);
-    border-color: var(--primary);
-    color: var(--primary);
-  }
-
-  .toggle-option input[type="radio"] {
-    display: none;
-  }
-
-  .btn-logout {
-    padding: 6px 14px;
-    border: 1px solid rgba(255, 95, 103, 0.55);
-    background: rgba(255, 95, 103, 0.08);
-    color: #ffafb4;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    width: auto;
-    margin-left: auto;
-    white-space: nowrap;
-  }
-
-  .btn-logout:hover {
-    background: rgba(255, 95, 103, 0.15);
   }
 
   .section-title {
@@ -598,16 +498,68 @@
   }
 
   .post {
+    display: flex;
+    gap: 12px;
+    background: var(--card-bg);
+    border: 1px solid rgba(120, 160, 255, 0.1);
     border-radius: var(--radius-md);
     padding: 18px;
     margin-bottom: 14px;
+    transition: border-color 0.2s, transform 0.2s;
+    box-shadow: var(--card-shadow);
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .post:hover {
+    border-color: rgba(120, 160, 255, 0.26);
+    box-shadow: var(--card-shadow), 0 0 0 1px rgba(120, 160, 255, 0.14) inset;
+    transform: translateY(-2px);
+  }
+
+  .post-left {
+    flex-shrink: 0;
+  }
+
+  .post-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    background: rgba(59, 130, 246, 0.1);
+    color: #E6EDF3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .post-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .post-right {
+    flex: 1;
+    min-width: 0;
   }
 
   .post-header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 8px;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .post-author {
+    font-weight: 700;
+    color: #E6EDF3;
+    font-size: 15px;
   }
 
   .post-badge {
@@ -634,23 +586,58 @@
   }
 
   .post-text {
-    margin: 0 0 10px;
+    margin: 0 0 10px 0;
     font-size: 14px;
-    line-height: 1.6;
-    color: #d0e5f7;
+    line-height: 1.7;
+    color: #d6e8f7;
+    word-wrap: break-word;
+  }
+
+  .post-time {
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  .break-words {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .show-more-btn {
+    border: none;
+    background: transparent;
+    color: var(--primary);
+    padding: 0;
+    margin: -2px 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .show-more-btn:hover {
+    color: var(--primary-strong);
   }
 
   .post-img-wrap {
     margin-bottom: 10px;
-    border-radius: 12px;
+    border-radius: 14px;
     overflow: hidden;
-    border: 1px solid rgba(255,255,255,0.06);
+    border: 1px solid rgba(120, 160, 255, 0.1);
     background: #08111c;
     width: min(100%, 420px);
     height: 220px;
     display: flex;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+  }
+
+  .post-actions {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 4px;
   }
 
   .img-focus-btn {
@@ -701,8 +688,8 @@
   .comment {
     display: flex;
     gap: 6px;
-    align-items: baseline;
-    padding: 5px 0;
+    align-items: flex-start;
+    padding: 6px 0;
     font-size: 13px;
     flex-wrap: wrap;
   }
@@ -911,26 +898,29 @@
     }
 
     .profile-top-row,
-    .profile-stats,
-    .profile-meta {
+    .profile-stats-row,
+    .profile-info {
       justify-content: center;
     }
+
+    .profile-stats-row {
+      flex-direction: column;
+    }
+
   }
 
   .stat-btn {
-    background: none;
-    border: none;
-    padding: 0;
+    border: 1px solid rgba(120, 160, 255, 0.1);
     cursor: pointer;
     color: inherit;
     font: inherit;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    transition: opacity 0.15s;
+    transition: transform 0.15s, border-color 0.15s;
   }
-  .stat-btn:hover { opacity: 0.75; }
+
+  .stat-btn:hover {
+    transform: translateY(-1px);
+    border-color: rgba(59, 130, 246, 0.36);
+  }
 
   .user-list-backdrop {
     position: fixed;
