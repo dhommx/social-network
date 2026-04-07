@@ -6,8 +6,18 @@
   const dispatch = createEventDispatcher();
 
   let users = [];
+  let searchQuery = "";
   let isLoading = false;
   let loadError = "";
+
+  $: normalizedQuery = searchQuery.trim().toLowerCase();
+  $: filteredUsers = normalizedQuery
+    ? users.filter((u) => {
+        const fullName = `${u.firstName || ""} ${u.lastName || ""}`.toLowerCase();
+        const username = (u.nickname || "").toLowerCase();
+        return fullName.includes(normalizedQuery) || username.includes(normalizedQuery);
+      })
+    : users;
 
   async function load() {
     isLoading = true;
@@ -42,8 +52,15 @@
 
 <div class="page">
   <div class="page-header">
-    <h2>Discover People</h2>
-    <p class="subtitle">Find and follow people you know</p>
+    <div class="search-wrap">
+      <input
+        class="search-input"
+        type="text"
+        bind:value={searchQuery}
+        placeholder="Search by name or username"
+        aria-label="Search users"
+      />
+    </div>
   </div>
 
   <div class="users-list">
@@ -56,7 +73,7 @@
     {/if}
 
     {#if !isLoading && !loadError}
-    {#each users as u}
+    {#each filteredUsers as u}
       <div
         class="user-card"
         role="button"
@@ -88,6 +105,10 @@
       <div class="empty">
         <p>No users found.</p>
       </div>
+    {:else if filteredUsers.length === 0}
+      <div class="empty">
+        <p>No users match your search.</p>
+      </div>
     {/if}
     {/if}
   </div>
@@ -100,6 +121,27 @@
 
   .page-header {
     margin-bottom: 20px;
+  }
+
+  .search-wrap {
+    margin-top: 12px;
+  }
+
+  .search-input {
+    width: 100%;
+    max-width: 420px;
+    border: 1px solid var(--border);
+    background: var(--glass-bg);
+    color: #e6f2ff;
+    border-radius: 999px;
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+
+  .search-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: var(--focus-ring);
   }
 
   .page-header h2 {
