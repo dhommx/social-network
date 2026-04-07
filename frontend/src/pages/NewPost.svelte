@@ -239,7 +239,12 @@
   {/if}
 
   <div class="media-upload-row">
-    <label class="attach-btn" for="new-post-media">Add photos/videos</label>
+    <label class="attach-btn" for="new-post-media" title="upload images|videos" aria-label="upload images|videos">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+        <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+      </svg>
+      <span>Media</span>
+    </label>
     <input id="new-post-media" type="file" accept=".jpg,.jpeg,.png,.gif,.mp4,.webm,.mov,image/jpeg,image/png,image/gif,video/mp4,video/webm,video/quicktime" multiple on:change={handleMediaChange} style="display:none" />
     <span class="help">Up to {MAX_MEDIA_FILES} files, {MAX_FILE_SIZE_BYTES / (1024 * 1024)}MB each. Formats: {ALLOWED_FORMATS_TEXT}</span>
   </div>
@@ -374,6 +379,10 @@
   }
 
   .attach-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     border: 1px solid rgba(59, 130, 246, 0.28);
     border-radius: 999px;
     background: rgba(59, 130, 246, 0.08);
