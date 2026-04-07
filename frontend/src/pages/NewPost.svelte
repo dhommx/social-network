@@ -7,8 +7,6 @@
   const POST_MAX_LENGTH = 5000;
   const MAX_MEDIA_FILES = 10;
   const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024;
-  const MIN_IMAGE_WIDTH = 320;
-  const MIN_IMAGE_HEIGHT = 320;
   const MAX_IMAGE_WIDTH = 4096;
   const MAX_IMAGE_HEIGHT = 4096;
   const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif"];
@@ -100,14 +98,9 @@
       }
       if (isImage) {
         const { width, height } = await readImageDimensions(file);
-        if (
-          width < MIN_IMAGE_WIDTH ||
-          height < MIN_IMAGE_HEIGHT ||
-          width > MAX_IMAGE_WIDTH ||
-          height > MAX_IMAGE_HEIGHT
-        ) {
+        if (width > MAX_IMAGE_WIDTH || height > MAX_IMAGE_HEIGHT) {
           throw new Error(
-            `Image resolution must be between ${MIN_IMAGE_WIDTH}x${MIN_IMAGE_HEIGHT} and ${MAX_IMAGE_WIDTH}x${MAX_IMAGE_HEIGHT}.`
+            `Image resolution must be ${MAX_IMAGE_WIDTH}x${MAX_IMAGE_HEIGHT} or lower.`
           );
         }
       }

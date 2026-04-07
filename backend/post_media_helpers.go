@@ -1,14 +1,11 @@
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"image"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
-	"io"
 	"mime/multipart"
 	"net/http"
 	"os"
@@ -24,11 +21,6 @@ const (
 	minImageHeight       = 320
 	maxImageWidth        = 4096
 	maxImageHeight       = 4096
-)
-
-var (
-	allowedImageExt = map[string]struct{}{".jpg": {}, ".jpeg": {}, ".png": {}, ".gif": {}}
-	allowedVideoExt = map[string]struct{}{".mp4": {}, ".webm": {}, ".mov": {}}
 )
 
 type savedPostMedia struct {
@@ -85,7 +77,6 @@ func savePostMediaFiles(files []*multipart.FileHeader, userID int) ([]savedPostM
 	}
 
 	saved := make([]savedPostMedia, 0, len(files))
-	seenHashes := map[string]struct{}{}
 	for idx, header := range files {
 		if header.Size > maxPostMediaFileSize {
 			return nil, fmt.Errorf("Each file must be %d MB or less", maxPostMediaFileSize/(1024*1024))
@@ -95,15 +86,6 @@ func savePostMediaFiles(files []*multipart.FileHeader, userID int) ([]savedPostM
 		if err != nil {
 			return nil, err
 		}
-
-		hash, err := fileHeaderSHA256(header)
-		if err != nil {
-			return nil, fmt.Errorf("Failed to read uploaded file")
-		}
-		if _, exists := seenHashes[hash]; exists {
-			continue
-		}
-		seenHashes[hash] = struct{}{}
 
 		src, err := header.Open()
 		if err != nil {
@@ -152,13 +134,9 @@ func validatePostMediaFile(header *multipart.FileHeader) (string, int, int, erro
 	buf := make([]byte, 512)
 	n, _ := f.Read(buf)
 	contentType := http.DetectContentType(buf[:n])
-	ext := strings.ToLower(filepath.Ext(header.Filename))
 
 	switch contentType {
 	case "image/jpeg", "image/png", "image/gif":
-		if _, ok := allowedImageExt[ext]; !ok {
-			return "", 0, 0, fmt.Errorf("Unsupported image extension. Allowed: .jpg, .jpeg, .png, .gif")
-		}
 		f2, err := header.Open()
 		if err != nil {
 			return "", 0, 0, fmt.Errorf("Invalid image file")
@@ -173,9 +151,6 @@ func validatePostMediaFile(header *multipart.FileHeader) (string, int, int, erro
 		}
 		return "image", cfg.Width, cfg.Height, nil
 	case "video/mp4", "video/webm", "video/quicktime":
-		if _, ok := allowedVideoExt[ext]; !ok {
-			return "", 0, 0, fmt.Errorf("Unsupported video extension. Allowed: .mp4, .webm, .mov")
-		}
 		return "video", 0, 0, nil
 	default:
 		return "", 0, 0, fmt.Errorf("Only JPG, PNG, GIF, MP4, WEBM, and MOV files are allowed")
@@ -236,18 +211,4 @@ func fetchPostMedia(postID int, legacyImage string) ([]map[string]interface{}, s
 // ioCopy is a tiny wrapper so we can keep helper logic in one file without pulling in extra symbols.
 func ioCopy(dst *os.File, src multipart.File) (int64, error) {
 	return dst.ReadFrom(src)
-}
-
-func fileHeaderSHA256(header *multipart.FileHeader) (string, error) {
-	f, err := header.Open()
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(h.Sum(nil)), nil
 }

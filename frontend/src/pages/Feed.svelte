@@ -1,10 +1,7 @@
 <script>
   import { api, fileUrl } from "../api";
   import { onMount } from "svelte";
-  import { createEventDispatcher } from 'svelte';
   import ImageLightbox from "../components/ImageLightbox.svelte";
-
-  const dispatch = createEventDispatcher();
 
   let posts = [];
   let comments = {};
@@ -94,13 +91,6 @@
     loadPosts();
   });
 </script>
-
-<div class="composer">
-  <div class="composer-body composer-cta">
-    <p>Create your post from the dedicated New Post page.</p>
-    <button class="post-btn" on:click={() => dispatch("newPost")}>Create New Post</button>
-  </div>
-</div>
 
 {#if feedError}
   <p class="feed-error" role="alert">{feedError}</p>
@@ -223,66 +213,6 @@
 <ImageLightbox bind:this={lightbox} />
 
 <style>
-  .composer {
-    display: flex;
-    gap: 14px;
-    background: var(--card-bg);
-    border: 1px solid rgba(120, 160, 255, 0.1);
-    border-radius: var(--radius-lg);
-    padding: 20px;
-    margin: 0 auto 18px;
-    width: 100%;
-    box-shadow: var(--card-shadow);
-    animation: rise-in 340ms ease-out;
-  }
-
-  .composer-body {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .composer-cta {
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-  }
-
-  .composer-cta p {
-    margin: 0;
-    color: var(--muted);
-    font-size: 14px;
-  }
-
-  .post-btn {
-    padding: 9px 22px;
-    border: none;
-    border-radius: 999px;
-    background: linear-gradient(90deg, var(--primary-strong), var(--primary));
-    color: #032423;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    transition: transform 0.2s, box-shadow 0.2s;
-    width: auto;
-  }
-
-  .post-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 0 18px var(--primary-glow);
-  }
-
-  .post-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-    flex-direction: column;
-    gap: 0;
-    width: 100%;
-    margin: 0 auto;
-  }
-
   .post {
     display: flex;
     gap: 12px;
@@ -642,17 +572,11 @@
   }
 
   @media (max-width: 640px) {
-    .composer {
-      border-radius: var(--radius-md);
-      padding: 14px;
-    }
-
     .post {
       border-radius: var(--radius-md);
       padding: 14px;
     }
 
-    .post-btn,
     .comment-send {
       padding-inline: 14px;
     }
