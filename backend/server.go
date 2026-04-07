@@ -168,6 +168,21 @@ func migrate() {
 		log.Fatal("Failed to create post_viewers table:", err)
 	}
 
+	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS post_media (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		post_id INTEGER NOT NULL,
+		path TEXT NOT NULL,
+		media_type TEXT NOT NULL,
+		width INTEGER DEFAULT 0,
+		height INTEGER DEFAULT 0,
+		sort_order INTEGER DEFAULT 0,
+		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+		FOREIGN KEY (post_id) REFERENCES posts(id)
+	);`)
+	if err != nil {
+		log.Fatal("Failed to create post_media table:", err)
+	}
+
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS follow_requests (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		follower_id INTEGER,

@@ -7,8 +7,6 @@
   const dispatch = createEventDispatcher();
 
   let posts = [];
-  let newPost = "";
-  let imageFile;
   let comments = {};
   let showComments = {};
   let newComment = {};
@@ -16,20 +14,8 @@
   let commentSubmitting = {};
   let expandedPosts = {};
   let feedError = "";
-  let isPosting = false;
   let lightbox;
   const POST_PREVIEW_LIMIT = 150;
-  const POST_MAX_LENGTH = 5000;
-
-  // Privacy
-  let privacy = "public";
-  let followers = [];
-  let selectedViewers = [];
-  let showViewerPicker = false;
-
-  function handleFileChange(e) {
-    imageFile = e.target.files[0];
-  }
 
   async function loadPosts() {
     try {
@@ -41,80 +27,11 @@
     }
   }
 
-  async function loadFollowers() {
-    try {
-      followers = await api("/my-followers");
-      if (!Array.isArray(followers)) followers = [];
-    } catch (e) {
-      console.error(e);
-      followers = [];
-    }
-  }
-
   async function loadComments(postId) {
     try {
       comments[postId] = await api(`/comments?post_id=${postId}`);
     } catch (e) {
       console.error(e);
-    }
-  }
-
-  function onPrivacyChange() {
-    if (privacy === "private") {
-      showViewerPicker = true;
-      if (followers.length === 0) loadFollowers();
-    } else {
-      showViewerPicker = false;
-      selectedViewers = [];
-    }
-  }
-
-  function toggleViewer(id) {
-    if (selectedViewers.includes(id)) {
-      selectedViewers = selectedViewers.filter(v => v !== id);
-    } else {
-      selectedViewers = [...selectedViewers, id];
-    }
-  }
-
-  async function createPost() {
-    if (isPosting) return;
-    if (newPost.length > POST_MAX_LENGTH) {
-      feedError = `Post cannot exceed ${POST_MAX_LENGTH} characters.`;
-      return;
-    }
-    if (!newPost.trim() && !imageFile) {
-      feedError = "Write something or attach an image before posting.";
-      return;
-    }
-    if (privacy === "private" && selectedViewers.length === 0) {
-      feedError = "Select at least one follower for a private post.";
-      return;
-    }
-
-    isPosting = true;
-    feedError = "";
-
-    try {
-      const form = new FormData();
-      form.append("content", newPost);
-      form.append("privacy", privacy);
-      if (privacy === "private") {
-        form.append("viewers", selectedViewers.join(","));
-      }
-      if (imageFile) form.append("image", imageFile);
-
-      await api("/posts", { method: "POST", body: form });
-      newPost = "";
-      imageFile = null;
-      privacy = "public";
-      selectedViewers = [];
-      showViewerPicker = false;
-      await loadPosts();
-    } catch (e) {
-      feedError = e.message || "Failed to publish post. Please try again.";
-    } finally {
-      isPosting = false;
     }
   }
 
@@ -162,6 +79,13 @@
     return content.slice(0, POST_PREVIEW_LIMIT).trimEnd() + "...";
   }
 
+  function getPostMedia(post) {
+    const media = Array.isArray(post?.media) ? post.media : [];
+    if (media.length > 0) return media;
+    if (post?.image) return [{ url: post.image, type: "image" }];
+    return [];
+  }
+
   function togglePostExpanded(postId) {
     expandedPosts = { ...expandedPosts, [postId]: !expandedPosts[postId] };
   }
@@ -171,72 +95,16 @@
   });
 </script>
 
-<!-- Composer -->
 <div class="composer">
-  <div class="composer-avatar">
-    <div class="avatar-circle">✦</div>
-  </div>
-  <div class="composer-body">
-    <textarea
-      bind:value={newPost}
-      placeholder="What's happening?"
-      class="composer-textarea"
-      maxlength={POST_MAX_LENGTH}
-      rows="3"
-    ></textarea>
-
-    <div class="composer-privacy">
-      <button class="priv-btn" class:active={privacy === "public"} on:click={() => { privacy = "public"; onPrivacyChange(); }}>
-        🌍 Public
-      </button>
-      <button class="priv-btn" class:active={privacy === "almost_private"} on:click={() => { privacy = "almost_private"; onPrivacyChange(); }}>
-        🔒 Followers
-      </button>
-      <button class="priv-btn" class:active={privacy === "private"} on:click={() => { privacy = "private"; onPrivacyChange(); }}>
-        🔐 Selected
-      </button>
-    </div>
-
-    {#if showViewerPicker}
-      <div class="viewer-picker">
-        <p class="picker-label">Choose followers who can see this:</p>
-        {#if followers.length === 0}
-          <p class="picker-empty">You have no followers yet.</p>
-        {:else}
-          <div class="viewer-chips">
-            {#each followers as f}
-              <button
-                class="viewer-chip"
-                class:selected={selectedViewers.includes(f.id)}
-                on:click={() => toggleViewer(f.id)}
-              >
-                {f.nickname || (f.firstName + " " + f.lastName)}
-                {#if selectedViewers.includes(f.id)} ✓{/if}
-              </button>
-            {/each}
-          </div>
-        {/if}
-      </div>
-    {/if}
-
-    <div class="composer-footer">
-      <label class="attach-btn" for="post-image">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-          <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
-        </svg>
-        {imageFile ? imageFile.name : "Photo"}
-      </label>
-      <input id="post-image" type="file" accept="image/*,image/gif" on:change={handleFileChange} style="display:none" />
-      <button on:click={createPost} class="post-btn" disabled={isPosting}>
-        {isPosting ? "Posting..." : "Post"}
-      </button>
-    </div>
-
-    {#if feedError}
-      <p class="feed-error" role="alert">{feedError}</p>
-    {/if}
+  <div class="composer-body composer-cta">
+    <p>Create your post from the dedicated New Post page.</p>
+    <button class="post-btn" on:click={() => dispatch("newPost")}>Create New Post</button>
   </div>
 </div>
+
+{#if feedError}
+  <p class="feed-error" role="alert">{feedError}</p>
+{/if}
 
 <!-- Posts -->
 <div class="feed">
@@ -267,16 +135,25 @@
           {/if}
         {/if}
 
-        {#if post.image}
-          <div class="post-img-wrap">
-            <button
-              type="button"
-              class="img-focus-btn"
-              on:click={() => lightbox?.open(fileUrl(post.image))}
-              aria-label="Open image"
-            >
-              <img src={fileUrl(post.image)} alt="Post" />
-            </button>
+        {#if getPostMedia(post).length > 0}
+          <div class="post-media-grid" class:single={getPostMedia(post).length === 1}>
+            {#each getPostMedia(post) as media}
+              <div class="post-img-wrap">
+                {#if media.type === "video"}
+                  <!-- svelte-ignore a11y_media_has_caption -->
+                  <video controls preload="metadata" src={fileUrl(media.url)}></video>
+                {:else}
+                  <button
+                    type="button"
+                    class="img-focus-btn"
+                    on:click={() => lightbox?.open(fileUrl(media.url))}
+                    aria-label="Open image"
+                  >
+                    <img src={fileUrl(media.url)} alt="Post" />
+                  </button>
+                {/if}
+              </div>
+            {/each}
           </div>
         {/if}
 
@@ -359,25 +236,6 @@
     animation: rise-in 340ms ease-out;
   }
 
-  .composer-avatar {
-    flex-shrink: 0;
-  }
-
-  .avatar-circle {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: 1px solid rgba(59, 130, 246, 0.4);
-    background: rgba(59, 130, 246, 0.08);
-    color: var(--primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.05rem;
-    font-weight: 700;
-    text-shadow: 0 0 10px rgba(59, 130, 246, 0.4);
-  }
-
   .composer-body {
     flex: 1;
     display: flex;
@@ -385,137 +243,16 @@
     gap: 12px;
   }
 
-  .composer-textarea {
-    width: 100%;
-    padding: 12px 0;
-    border: none;
-    border-bottom: 1px solid #1d3146;
-    border-radius: 0;
-    font-size: 17px;
-    font-family: inherit;
-    color: var(--text);
-    background: transparent;
-    resize: none;
-    outline: none;
-    box-shadow: none;
-    margin: 0;
-  }
-
-  .composer-textarea:focus {
-    border-bottom-color: var(--primary);
-    box-shadow: none;
-    background: transparent;
-  }
-
-  .composer-textarea::placeholder {
-    color: #67819c;
-  }
-
-  .composer-privacy {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .priv-btn {
-    padding: 6px 14px;
-    border: 1px solid #234057;
-    border-radius: 999px;
-    background: #0F141B;
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    transition: all 0.2s;
-    width: auto;
-  }
-
-  .priv-btn:hover {
-    border-color: var(--primary);
-    color: var(--primary);
-  }
-
-  .priv-btn.active {
-    border-color: rgba(59, 130, 246, 0.55);
-    background: rgba(59, 130, 246, 0.14);
-    color: var(--primary);
-    box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.15);
-  }
-
-  .viewer-picker {
-    background: #0c1522;
-    border: 1px solid #20374b;
-    border-radius: var(--radius-sm);
-    padding: 12px;
-  }
-
-  .picker-label {
-    font-size: 12px;
-    font-weight: 600;
-    color: #a7c2dd;
-    letter-spacing: 0.03em;
-    margin: 0 0 8px 0;
-    text-transform: uppercase;
-  }
-
-  .picker-empty {
-    font-size: 13px;
-    color: var(--muted);
-    margin: 0;
-  }
-
-  .viewer-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .viewer-chip {
-    padding: 6px 12px;
-    border: 1px solid rgba(255,255,255,0.06);
-    border-radius: 999px;
-    background: #0f1b2a;
-    color: #9bb5cd;
-    font-size: 12px;
-    transition: all 0.2s;
-    width: auto;
-  }
-
-  .viewer-chip.selected {
-    background: rgba(59, 130, 246, 0.16);
-    border-color: var(--primary);
-    color: #c8fffb;
-  }
-
-  .composer-footer {
-    display: flex;
+  .composer-cta {
     align-items: center;
     justify-content: space-between;
-    border-top: 1px solid #1c3044;
-    padding-top: 10px;
+    gap: 14px;
   }
 
-  .attach-btn {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: #8fb2ce;
-    font-size: 13px;
-    cursor: pointer;
-    padding: 7px 12px;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    transition: all 0.2s;
-    max-width: 170px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .attach-btn:hover {
-    border-color: rgba(59, 130, 246, 0.32);
-    color: var(--primary);
-    background: rgba(59, 130, 246, 0.08);
+  .composer-cta p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
   }
 
   .post-btn {
@@ -662,8 +399,18 @@
     color: var(--primary-strong);
   }
 
-  .post-img-wrap {
+  .post-media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
     margin-bottom: 10px;
+  }
+
+  .post-media-grid.single {
+    grid-template-columns: minmax(200px, 420px);
+  }
+
+  .post-img-wrap {
     border-radius: 14px;
     overflow: hidden;
     border: 1px solid rgba(120, 160, 255, 0.1);
@@ -692,6 +439,14 @@
     object-fit: cover;
     display: block;
     cursor: pointer;
+  }
+
+  .post-img-wrap video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: #000;
   }
 
   .post-actions {

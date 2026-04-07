@@ -86,10 +86,12 @@ func getPosts(w http.ResponseWriter, r *http.Request) {
 		if p.Nickname != "" {
 			name = p.Nickname
 		}
+		media, primaryImage := fetchPostMedia(p.ID, p.Image)
 		posts = append(posts, map[string]interface{}{
 			"id":        p.ID,
 			"content":   p.Content,
-			"image":     p.Image,
+			"image":     primaryImage,
+			"media":     media,
 			"createdAt": p.CreatedAt,
 			"privacy":   p.Privacy,
 			"author": map[string]interface{}{
@@ -112,14 +114,15 @@ func createPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r.ParseMultipartForm(10 << 20)
-	content := r.FormValue("content")
-	if content == "" {
-		http.Error(w, "Content required", 400)
-		return
-	}
+	r.ParseMultipartForm(256 << 20)
+	content := strings.TrimSpace(r.FormValue("content"))
 	if utf8.RuneCountInString(content) > 5000 {
 		http.Error(w, "Post content must be 5000 characters or less", 400)
+		return
+	}
+	uploadFiles := collectPostUploadFiles(r)
+	if content == "" && len(uploadFiles) == 0 {
+		http.Error(w, "Content or media required", 400)
 		return
 	}
 
@@ -133,27 +136,43 @@ func createPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	selectedViewers := r.FormValue("viewers")
-	imagePath := ""
-
-	file, handler, err := r.FormFile("image")
-	if err == nil {
-		defer file.Close()
-		os.MkdirAll("uploads", os.ModePerm)
-		filename := fmt.Sprintf("./uploads/post_%d_%s", time.Now().Unix(), handler.Filename)
-		dst, _ := os.Create(filename)
-		defer dst.Close()
-		io.Copy(dst, file)
-		imagePath = filename
+	savedMedia, saveErr := savePostMediaFiles(uploadFiles, userID)
+	if saveErr != nil {
+		http.Error(w, saveErr.Error(), 400)
+		return
 	}
 
-	result, err := db.Exec("INSERT INTO posts(user_id, content, image, privacy) VALUES(?, ?, ?, ?)", userID, content, imagePath, privacy)
+	imagePath := ""
+	for _, m := range savedMedia {
+		if m.Type == "image" {
+			imagePath = m.Path
+			break
+		}
+	}
+
+	tx, err := db.Begin()
 	if err != nil {
 		http.Error(w, "Failed to create post", 500)
 		return
 	}
 
+	result, err := tx.Exec("INSERT INTO posts(user_id, content, image, privacy) VALUES(?, ?, ?, ?)", userID, content, imagePath, privacy)
+	if err != nil {
+		tx.Rollback()
+		http.Error(w, "Failed to create post", 500)
+		return
+	}
+
+	postID, _ := result.LastInsertId()
+	for idx, m := range savedMedia {
+		if _, err := tx.Exec(`INSERT INTO post_media(post_id, path, media_type, width, height, sort_order) VALUES(?, ?, ?, ?, ?, ?)`, postID, m.Path, m.Type, m.Width, m.Height, idx); err != nil {
+			tx.Rollback()
+			http.Error(w, "Failed to save post media", 500)
+			return
+		}
+	}
+
 	if privacy == "private" && selectedViewers != "" {
-		postID, _ := result.LastInsertId()
 		viewerIDs := strings.Split(selectedViewers, ",")
 		for _, vidStr := range viewerIDs {
 			vidStr = strings.TrimSpace(vidStr)
@@ -161,8 +180,17 @@ func createPost(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				continue
 			}
-			db.Exec("INSERT OR IGNORE INTO post_viewers(post_id, user_id) VALUES(?, ?)", postID, vid)
+			if _, err := tx.Exec("INSERT OR IGNORE INTO post_viewers(post_id, user_id) VALUES(?, ?)", postID, vid); err != nil {
+				tx.Rollback()
+				http.Error(w, "Failed to save post privacy", 500)
+				return
+			}
 		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		http.Error(w, "Failed to create post", 500)
+		return
 	}
 
 	json.NewEncoder(w).Encode(map[string]string{"message": "Post created"})

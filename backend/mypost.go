@@ -101,10 +101,12 @@ func Mypost(w http.ResponseWriter, r *http.Request) {
 			name = p.Nickname
 		}
 
+		media, primaryImage := fetchPostMedia(p.ID, p.Image)
 		posts = append(posts, map[string]interface{}{
 			"id":        p.ID,
 			"content":   p.Content,
-			"image":     p.Image,
+			"image":     primaryImage,
+			"media":     media,
 			"createdAt": p.CreatedAt,
 			"privacy":   p.Privacy,
 			"author": map[string]interface{}{

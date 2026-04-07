@@ -134,6 +134,13 @@
     expandedPosts = { ...expandedPosts, [key]: !expandedPosts[key] };
   }
 
+  function getPostMedia(post) {
+    const media = Array.isArray(post?.media) ? post.media : [];
+    if (media.length > 0) return media;
+    if (post?.image) return [{ url: post.image, type: "image" }];
+    return [];
+  }
+
   $: if (userId && userId !== lastLoadedId) {
     lastLoadedId = userId;
     userListModal = null;
@@ -236,16 +243,25 @@
                 {/if}
               {/if}
 
-              {#if post.image}
-                <div class="post-image">
-                  <button
-                    type="button"
-                    class="img-focus-btn"
-                    on:click={() => lightbox?.open(fileUrl(post.image))}
-                    aria-label="Open image"
-                  >
-                    <img src={fileUrl(post.image)} alt="Post" />
-                  </button>
+              {#if getPostMedia(post).length > 0}
+                <div class="post-media-grid" class:single={getPostMedia(post).length === 1}>
+                  {#each getPostMedia(post) as media}
+                    <div class="post-image">
+                      {#if media.type === "video"}
+                        <!-- svelte-ignore a11y_media_has_caption -->
+                        <video controls preload="metadata" src={fileUrl(media.url)}></video>
+                      {:else}
+                        <button
+                          type="button"
+                          class="img-focus-btn"
+                          on:click={() => lightbox?.open(fileUrl(media.url))}
+                          aria-label="Open image"
+                        >
+                          <img src={fileUrl(media.url)} alt="Post" />
+                        </button>
+                      {/if}
+                    </div>
+                  {/each}
                 </div>
               {/if}
 
@@ -622,8 +638,18 @@
     color: var(--primary-strong);
   }
 
+  .post-media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    margin: 8px 0 10px;
+  }
+
+  .post-media-grid.single {
+    grid-template-columns: minmax(200px, 420px);
+  }
+
   .post-image {
-    margin: 12px 0;
     border-radius: 8px;
     overflow: hidden;
     border: 1px solid rgba(255,255,255,0.06);
@@ -650,6 +676,14 @@
     height: 100%;
     object-fit: cover;
     cursor: pointer;
+  }
+
+  .post-image video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: #000;
   }
 
   .post-actions {

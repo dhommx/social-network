@@ -6,6 +6,7 @@
   import Register from "./pages/Register.svelte";
   import Profile from "./pages/Profile.svelte";
   import Feed from "./pages/Feed.svelte";
+  import NewPost from "./pages/NewPost.svelte";
   import Users from "./pages/users.svelte";
   import Groups from "./pages/Groups.svelte";
   import GroupDetail from "./pages/GroupDetail.svelte";
@@ -27,6 +28,7 @@
   const NAV_KEY = "socialnet-nav";
   const ALLOWED_PAGES = new Set([
     "feed",
+    "new-post",
     "users",
     "groups",
     "group-detail",
@@ -38,8 +40,8 @@
   ]);
 
   $: unreadCount = notifications.filter(n => !n.isRead).length;
-  $: pageTitle = page === "feed" ? "Feed" : page === "users" ? "Search" : page === "groups" ? "Groups" : page === "group-detail" ? "Group" : page === "chat" ? "Chat" : page === "settings" ? "Settings" : page === "profile" || page === "edit-profile" ? "Profile" : page === "other-profile" ? "User Profile" : "Home";
-  $: pageSubtitle = page === "feed" ? "Your latest updates and conversations" : page === "users" ? "Find people and grow your network" : page === "groups" ? "Create and manage communities" : page === "group-detail" ? "Group activity and members" : page === "chat" ? "Direct messages and real-time chat" : page === "settings" ? "Manage your account settings" : page === "profile" || page === "edit-profile" ? "Your profile and account overview" : page === "other-profile" ? "View user details and posts" : "SocialNet";
+  $: pageTitle = page === "feed" ? "Feed" : page === "new-post" ? "New Post" : page === "users" ? "Search" : page === "groups" ? "Groups" : page === "group-detail" ? "Group" : page === "chat" ? "Chat" : page === "settings" ? "Settings" : page === "profile" || page === "edit-profile" ? "Profile" : page === "other-profile" ? "User Profile" : "Home";
+  $: pageSubtitle = page === "feed" ? "Your latest updates and conversations" : page === "new-post" ? "Create a post with photos and videos" : page === "users" ? "Find people and grow your network" : page === "groups" ? "Create and manage communities" : page === "group-detail" ? "Group activity and members" : page === "chat" ? "Direct messages and real-time chat" : page === "settings" ? "Manage your account settings" : page === "profile" || page === "edit-profile" ? "Your profile and account overview" : page === "other-profile" ? "View user details and posts" : "SocialNet";
 
   function applyTheme(nextTheme) {
     theme = nextTheme === "light" ? "light" : "dark";
@@ -211,6 +213,10 @@
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
               <span>Feed</span>
             </button>
+            <button class="side-link" class:active={page === "new-post"} on:click={() => handlePageChange("new-post")}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 11H13V5h-2v6H5v2h6v6h2v-6h6z"/></svg>
+              <span>New Post</span>
+            </button>
             <button class="side-link" class:active={page === "users"} on:click={() => handlePageChange("users")}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
               <span>Search</span>
@@ -293,7 +299,9 @@
           {#if page === "profile" || page === "edit-profile"}
             <Profile on:logout={() => page = "login"} on:toFeed={handleToFeed} on:toEditProfile={handleToEditProfile} on:openProfile={(e) => handleViewProfile(e.detail.userId)} />
           {:else if page === "feed"}
-            <Feed on:toProfile={handleToProfile} />
+            <Feed on:toProfile={handleToProfile} on:newPost={() => page = "new-post"} />
+          {:else if page === "new-post"}
+            <NewPost on:created={() => page = "feed"} />
           {:else if page === "users"}
             <Users on:back={handleToFeed} on:viewProfile={(e) => handleViewProfile(e.detail)} on:logout={() => page = "login"} />
           {:else if page === "other-profile"}
