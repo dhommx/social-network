@@ -99,10 +99,6 @@
 
 <div class="page">
   <div class="page-header">
-    <div>
-      <h2>Groups</h2>
-      <p class="subtitle">Join communities that interest you</p>
-    </div>
     <button on:click={() => (showCreate = !showCreate)} class="btn-new">
       {showCreate ? "Cancel" : "+ New Group"}
     </button>
