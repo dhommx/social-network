@@ -1,6 +1,6 @@
 <script>
   import { onMount, onDestroy } from "svelte";
-  import { api } from "./api";
+  import { api, fileUrl } from "./api";
   import { initWS, destroyWS, onWS } from "./ws.js";
   import Login from "./pages/Login.svelte";
   import Register from "./pages/Register.svelte";
@@ -212,7 +212,7 @@
   <button class="user-card" on:click={handleToProfile}>
     <div class="user-avatar">
       {#if user.avatar}
-        <img src={"http://localhost:8080" + user.avatar} alt="Profile" />
+        <img src={fileUrl(user.avatar)} alt="Profile" />
       {:else}
         {(user.nickname || user.firstName || "U").charAt(0).toUpperCase()}
       {/if}
@@ -809,6 +809,26 @@
   color: var(--muted);
 }
 
+.user-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 194, 173, 0.14);
+  color: var(--primary);
+  font-weight: 700;
+  border: 1px solid rgba(12, 194, 173, 0.22);
+}
 
+.user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
 
 </style>
