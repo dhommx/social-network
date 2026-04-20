@@ -35,16 +35,25 @@ func getDMConversations(w http.ResponseWriter, r *http.Request) {
 
 	// People the current user follows or who follow them
 	rows, err := db.Query(`
-		SELECT DISTINCT u.id, u.firstName, u.lastName, u.nickname, u.avatar
+		SELECT DISTINCT u.id, u.firstName, u.lastName, u.nickname, u.avatar,
+			COALESCE(MAX(dm.created_at), '') as lastAt
 		FROM users u
+		LEFT JOIN direct_messages dm ON (
+			(dm.sender_id = ? AND dm.receiver_id = u.id) OR
+			(dm.sender_id = u.id AND dm.receiver_id = ?)
+		)
 		WHERE u.id != ?
 		AND (
 			EXISTS (SELECT 1 FROM followers WHERE follower_id = ? AND following_id = u.id)
 			OR EXISTS (SELECT 1 FROM followers WHERE follower_id = u.id AND following_id = ?)
 			OR u.is_private = 0
 		)
-		ORDER BY u.firstName
-	`, userID, userID, userID)
+		GROUP BY u.id, u.firstName, u.lastName, u.nickname, u.avatar
+		ORDER BY CASE WHEN MAX(dm.created_at) IS NOT NULL THEN 0 ELSE 1 END,
+				 MAX(dm.created_at) DESC,
+				 MAX(dm.id) DESC,
+				 u.firstName ASC
+	`, userID, userID, userID, userID, userID)
 	if err != nil {
 		http.Error(w, "DB error", 500)
 		return
@@ -55,19 +64,19 @@ func getDMConversations(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var c Conversation
 		var firstName, lastName, nickname string
-		rows.Scan(&c.UserID, &firstName, &lastName, &nickname, &c.Avatar)
+		rows.Scan(&c.UserID, &firstName, &lastName, &nickname, &c.Avatar, &c.LastAt)
 		if nickname != "" {
 			c.Name = nickname
 		} else {
 			c.Name = firstName + " " + lastName
 		}
 
-		// Get last message between these two users
+		// Get last message content between these two users
 		db.QueryRow(`
-			SELECT content, created_at FROM direct_messages
+			SELECT content FROM direct_messages
 			WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
 			ORDER BY created_at DESC LIMIT 1
-		`, userID, c.UserID, c.UserID, userID).Scan(&c.LastMessage, &c.LastAt)
+		`, userID, c.UserID, c.UserID, userID).Scan(&c.LastMessage)
 
 		convs = append(convs, c)
 	}
