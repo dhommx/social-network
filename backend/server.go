@@ -193,4 +193,9 @@ func migrate() {
 	if err != nil {
 		log.Fatal("Failed to create follow_requests table:", err)
 	}
+
+	_, err = db.Exec("ALTER TABLE direct_messages ADD COLUMN is_read BOOLEAN DEFAULT FALSE;")
+	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
+		log.Fatal("Failed to alter direct_messages table:", err)
+	}
 }

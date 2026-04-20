@@ -31,12 +31,14 @@ func getDMConversations(w http.ResponseWriter, r *http.Request) {
 		Avatar      string `json:"avatar"`
 		LastMessage string `json:"lastMessage"`
 		LastAt      string `json:"lastAt"`
+		UnreadCount int    `json:"unreadCount"`
 	}
 
 	// People the current user follows or who follow them
 	rows, err := db.Query(`
 		SELECT DISTINCT u.id, u.firstName, u.lastName, u.nickname, u.avatar,
-			COALESCE(MAX(dm.created_at), '') as lastAt
+			COALESCE(MAX(dm.created_at), '') as lastAt,
+			COALESCE(SUM(CASE WHEN dm.receiver_id = ? AND dm.is_read = 0 THEN 1 ELSE 0 END), 0) as unreadCount
 		FROM users u
 		LEFT JOIN direct_messages dm ON (
 			(dm.sender_id = ? AND dm.receiver_id = u.id) OR
@@ -50,10 +52,8 @@ func getDMConversations(w http.ResponseWriter, r *http.Request) {
 		)
 		GROUP BY u.id, u.firstName, u.lastName, u.nickname, u.avatar
 		ORDER BY CASE WHEN MAX(dm.created_at) IS NOT NULL THEN 0 ELSE 1 END,
-				 MAX(dm.created_at) DESC,
-				 MAX(dm.id) DESC,
-				 u.firstName ASC
-	`, userID, userID, userID, userID, userID)
+				 MAX(dm.created_at) DESC, u.firstName ASC
+	`, userID, userID, userID, userID, userID, userID)
 	if err != nil {
 		http.Error(w, "DB error", 500)
 		return
@@ -64,7 +64,7 @@ func getDMConversations(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var c Conversation
 		var firstName, lastName, nickname string
-		rows.Scan(&c.UserID, &firstName, &lastName, &nickname, &c.Avatar, &c.LastAt)
+		rows.Scan(&c.UserID, &firstName, &lastName, &nickname, &c.Avatar, &c.LastAt, &c.UnreadCount)
 		if nickname != "" {
 			c.Name = nickname
 		} else {
@@ -130,5 +130,12 @@ func getDMMessages(w http.ResponseWriter, r *http.Request) {
 	if messages == nil {
 		messages = []Message{}
 	}
+
+	_, _ = db.Exec(`
+		UPDATE direct_messages
+		SET is_read = TRUE
+		WHERE receiver_id = ? AND sender_id = ? AND is_read = 0
+	`, userID, otherID)
+
 	json.NewEncoder(w).Encode(messages)
 }

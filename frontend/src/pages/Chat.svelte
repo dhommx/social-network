@@ -47,6 +47,12 @@
     showEmojiPicker = false;
     newMessage = "";
     presence = null;
+    
+    // Immediately hide unread badge
+    conversations = conversations.map((c) => 
+      c.userId === user.userId ? { ...c, unreadCount: 0 } : c
+    );
+    
     await loadPresence(user.userId);
     if (presenceTimer) clearInterval(presenceTimer);
     presenceTimer = setInterval(() => loadPresence(user.userId), 15000);
@@ -116,7 +122,12 @@
             {/if}
           </div>
           <div class="conv-text">
-            <span class="conv-name">{conv.name}</span>
+            <div class="conv-header">
+              <span class="conv-name">{conv.name}</span>
+              {#if conv.unreadCount > 0}
+                <span class="conv-badge">{conv.unreadCount > 9 ? '9+' : conv.unreadCount}</span>
+              {/if}
+            </div>
             <span class="conv-preview">
               {conv.lastMessage ? conv.lastMessage.slice(0,40) + (conv.lastMessage.length > 40 ? "…" : "") : "No messages yet"}
             </span>
@@ -291,6 +302,13 @@
     min-width: 0;
   }
 
+  .conv-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
   .conv-name {
     font-size: 14px;
     font-weight: 700;
@@ -298,6 +316,24 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .conv-badge {
+    background: #ef4444;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    line-height: 1;
+    flex-shrink: 0;
   }
 
   .conv-preview {
