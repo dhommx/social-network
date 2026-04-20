@@ -176,13 +176,16 @@ func me(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
-    "id": u.ID,
-    "email": u.Email,
-    "first_name": u.FirstName,
-    "last_name": u.LastName,
-    "nickname": u.Nickname,
-    "avatar": u.Avatar,
-})
+		"id":        u.ID,
+		"email":     u.Email,
+		"firstName": u.FirstName,
+		"lastName":  u.LastName,
+		"nickname":  u.Nickname,
+		"about":     u.About,
+		"avatar":    u.Avatar,
+		"dob":       u.DOB,
+		"isPrivate": u.IsPrivate,
+	})
 }
 
 func logout(w http.ResponseWriter, r *http.Request) {
