@@ -175,7 +175,14 @@ func me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	json.NewEncoder(w).Encode(u)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+    "id": u.ID,
+    "email": u.Email,
+    "first_name": u.FirstName,
+    "last_name": u.LastName,
+    "nickname": u.Nickname,
+    "avatar": u.Avatar,
+})
 }
 
 func logout(w http.ResponseWriter, r *http.Request) {

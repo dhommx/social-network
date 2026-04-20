@@ -4,6 +4,7 @@
   import ImageLightbox from "../components/ImageLightbox.svelte";
 
   let posts = [];
+  let loading = true;
   let comments = {};
   let showComments = {};
   let newComment = {};
@@ -14,15 +15,19 @@
   let lightbox;
   const POST_PREVIEW_LIMIT = 150;
 
-  async function loadPosts() {
-    try {
-      posts = await api("/posts");
-      if (!Array.isArray(posts)) posts = [];
-    } catch (e) {
-      console.error(e);
-      posts = [];
-    }
+ async function loadPosts() {
+ loading = true;
+
+  try {
+    posts = await api("/posts");
+    if (!Array.isArray(posts)) posts = [];
+  } catch (e) {
+    console.error(e);
+    posts = [];
+  } finally {
+    loading = false;
   }
+}
 
   async function loadComments(postId) {
     try {
@@ -96,117 +101,125 @@
   <p class="feed-error" role="alert">{feedError}</p>
 {/if}
 
+
 <!-- Posts -->
 <div class="feed">
-  {#each posts as post}
-    <div class="post">
-      <div class="post-left">
-        <div class="post-avatar">
-          {#if post.author.avatar}
-            <img src={fileUrl(post.author.avatar)} alt="Avatar" />
-          {:else}
-            {post.author.name.charAt(0).toUpperCase()}
-          {/if}
-        </div>
-      </div>
-      <div class="post-right">
-        <div class="post-header">
-          <span class="post-author">{post.author.name}</span>
-          <span class="post-badge">{privacyLabel(post.privacy)}</span>
-          <span class="post-time">{post.createdAt}</span>
-        </div>
+  {#if loading}
+  <div class="empty-feed">
+    <div class="feed-spinner"></div>
+    <p>Loading posts...</p>
+  </div>
 
-        {#if post.content}
-          <p class="post-text whitespace-pre-wrap">{displayedPostContent(post)}</p>
-          {#if isLongPost(post.content)}
-            <button type="button" class="show-more-btn" on:click={() => togglePostExpanded(post.id)}>
-              {expandedPosts[post.id] ? "Show less" : "Show all"}
-            </button>
-          {/if}
-        {/if}
-
-        {#if getPostMedia(post).length > 0}
-          <div class="post-media-grid" class:single={getPostMedia(post).length === 1}>
-            {#each getPostMedia(post) as media}
-              <div class="post-img-wrap">
-                {#if media.type === "video"}
-                  <!-- svelte-ignore a11y_media_has_caption -->
-                  <video controls preload="metadata" src={fileUrl(media.url)}></video>
-                {:else}
-                  <button
-                    type="button"
-                    class="img-focus-btn"
-                    on:click={() => lightbox?.open(fileUrl(media.url))}
-                    aria-label="Open image"
-                  >
-                    <img src={fileUrl(media.url)} alt="Post" />
-                  </button>
-                {/if}
-              </div>
-            {/each}
-          </div>
-        {/if}
-
-        <div class="post-actions">
-          <button on:click={() => toggleComments(post.id)} class="action-btn">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-              <path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/>
-            </svg>
-            Comments
-          </button>
-        </div>
-
-        {#if showComments[post.id]}
-          <div class="comments">
-            {#each comments[post.id] || [] as comment}
-              <div class="comment">
-                <span class="comment-author">{comment.author}</span>
-                {#if comment.content}<span class="comment-text">{comment.content}</span>{/if}
-                {#if comment.image}
-                  <button type="button" class="comment-img-btn" on:click={() => lightbox?.open(fileUrl(comment.image))}>
-                    <img src={fileUrl(comment.image)} alt="comment attachment" class="comment-img" />
-                  </button>
-                {/if}
-                <span class="comment-time">{comment.createdAt}</span>
-              </div>
-            {/each}
-
-            {#if commentImage[post.id]}
-              <div class="comment-img-preview">
-                <img src={URL.createObjectURL(commentImage[post.id])} alt="preview" />
-                <button class="remove-preview" on:click={() => commentImage[post.id] = null}>✕</button>
-              </div>
-            {/if}
-
-            <div class="comment-input-row">
-              <label class="comment-attach" for="cimg-{post.id}" title="Attach image/GIF">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                  <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
-                </svg>
-              </label>
-              <input id="cimg-{post.id}" type="file" accept="image/*,image/gif" style="display:none"
-                on:change={(e) => { const t = /** @type {HTMLInputElement} */ (e.target); commentImage[post.id] = t.files[0]; t.value = ''; }} />
-              <input
-                bind:value={newComment[post.id]}
-                placeholder="Add a comment..."
-                class="comment-input"
-                disabled={commentSubmitting[post.id]}
-                on:keydown={(e) => e.key === 'Enter' && addComment(post.id)}
-              />
-              <button on:click={() => addComment(post.id)} class="comment-send" disabled={commentSubmitting[post.id]}>
-                {commentSubmitting[post.id] ? "Sending..." : "Reply"}
-              </button>
-            </div>
-          </div>
-        {/if}
-      </div>
-    </div>
-  {/each}
-
-  {#if posts.length === 0}
+  {:else if posts.length === 0}
     <div class="empty-feed">
       <p>No posts yet. Be the first to post something!</p>
     </div>
+
+  {:else}
+    {#each posts as post}
+      <div class="post">
+        <div class="post-left">
+          <div class="post-avatar">
+            {#if post.author.avatar}
+              <img src={fileUrl(post.author.avatar)} alt="Avatar" />
+            {:else}
+              {post.author.name.charAt(0).toUpperCase()}
+            {/if}
+          </div>
+        </div>
+        <div class="post-right">
+          <div class="post-header">
+            <span class="post-author">{post.author.name}</span>
+            <span class="post-badge">{privacyLabel(post.privacy)}</span>
+            <span class="post-time">{post.createdAt}</span>
+          </div>
+
+          {#if post.content}
+            <p class="post-text whitespace-pre-wrap">{displayedPostContent(post)}</p>
+            {#if isLongPost(post.content)}
+              <button type="button" class="show-more-btn" on:click={() => togglePostExpanded(post.id)}>
+                {expandedPosts[post.id] ? "Show less" : "Show all"}
+              </button>
+            {/if}
+          {/if}
+
+          {#if getPostMedia(post).length > 0}
+            <div class="post-media-grid" class:single={getPostMedia(post).length === 1}>
+              {#each getPostMedia(post) as media}
+                <div class="post-img-wrap">
+                  {#if media.type === "video"}
+                    <!-- svelte-ignore a11y_media_has_caption -->
+                    <video controls preload="metadata" src={fileUrl(media.url)}></video>
+                  {:else}
+                    <button
+                      type="button"
+                      class="img-focus-btn"
+                      on:click={() => lightbox?.open(fileUrl(media.url))}
+                      aria-label="Open image"
+                    >
+                      <img src={fileUrl(media.url)} alt="Post" />
+                    </button>
+                  {/if}
+                </div>
+              {/each}
+            </div>
+          {/if}
+
+          <div class="post-actions">
+            <button on:click={() => toggleComments(post.id)} class="action-btn">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                <path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/>
+              </svg>
+              Comments
+            </button>
+          </div>
+
+          {#if showComments[post.id]}
+            <div class="comments">
+              {#each comments[post.id] || [] as comment}
+                <div class="comment">
+                  <span class="comment-author">{comment.author}</span>
+                  {#if comment.content}<span class="comment-text">{comment.content}</span>{/if}
+                  {#if comment.image}
+                    <button type="button" class="comment-img-btn" on:click={() => lightbox?.open(fileUrl(comment.image))}>
+                      <img src={fileUrl(comment.image)} alt="comment attachment" class="comment-img" />
+                    </button>
+                  {/if}
+                  <span class="comment-time">{comment.createdAt}</span>
+                </div>
+              {/each}
+
+              {#if commentImage[post.id]}
+                <div class="comment-img-preview">
+                  <img src={URL.createObjectURL(commentImage[post.id])} alt="preview" />
+                  <button class="remove-preview" on:click={() => commentImage[post.id] = null}>✕</button>
+                </div>
+              {/if}
+
+              <div class="comment-input-row">
+                <label class="comment-attach" for="cimg-{post.id}" title="Attach image/GIF">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                    <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+                  </svg>
+                </label>
+                <input id="cimg-{post.id}" type="file" accept="image/*,image/gif" style="display:none"
+                  on:change={(e) => { const t = /** @type {HTMLInputElement} */ (e.target); commentImage[post.id] = t.files[0]; t.value = ''; }} />
+                <input
+                  bind:value={newComment[post.id]}
+                  placeholder="Add a comment..."
+                  class="comment-input"
+                  disabled={commentSubmitting[post.id]}
+                  on:keydown={(e) => e.key === 'Enter' && addComment(post.id)}
+                />
+                <button on:click={() => addComment(post.id)} class="comment-send" disabled={commentSubmitting[post.id]}>
+                  {commentSubmitting[post.id] ? "Sending..." : "Reply"}
+                </button>
+              </div>
+            </div>
+          {/if}
+        </div>
+      </div>
+    {/each}
   {/if}
 </div>
 
@@ -581,4 +594,20 @@
       padding-inline: 14px;
     }
   }
+
+  .feed-spinner {
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 12px;
+  border: 3px solid rgba(120, 160, 255, 0.2);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: feed-spin 0.8s linear infinite;
+}
+
+@keyframes feed-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 </style>

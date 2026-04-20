@@ -205,8 +205,29 @@
   {:else}
     <div class="shell">
       <aside class="leftnav">
-        <div class="leftnav-top">
-          <button class="brand" on:click={handleToFeed}>SocialNet</button>
+  <div class="leftnav-top">
+    <button class="brand" on:click={handleToFeed}>SocialNet</button>
+
+    {#if user}
+  <button class="user-card" on:click={handleToProfile}>
+    <div class="user-avatar">
+      {#if user.avatar}
+        <img src={"http://localhost:8080" + user.avatar} alt="Profile" />
+      {:else}
+        {(user.nickname || user.firstName || "U").charAt(0).toUpperCase()}
+      {/if}
+    </div>
+
+    <div class="user-meta">
+  <strong>
+    {user.nickname || `${user.firstName || ""} ${user.lastName || ""}`.trim() || "User"}
+  </strong>
+  <span>View profile</span>
+</div>
+  </button>
+{/if}
+
+ 
 
           <nav class="side-links">
             <button class="side-link" class:active={page === "feed"} on:click={handleToFeed}>
@@ -728,4 +749,66 @@
       display: none;
     }
   }
+  .user-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text);
+  text-align: left;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.user-card:hover {
+  background: rgba(12, 194, 173, 0.08);
+  border-color: rgba(12, 194, 173, 0.24);
+  transform: translateY(-1px);
+}
+
+.user-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 194, 173, 0.14);
+  color: var(--primary);
+  font-weight: 700;
+  border: 1px solid rgba(12, 194, 173, 0.22);
+}
+
+.user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.user-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.user-meta strong {
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-meta span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+
+
 </style>
