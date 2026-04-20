@@ -519,15 +519,15 @@ func getGroupEvents(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 
 	type Event struct {
-		ID           int    `json:"id"`
-		Title        string `json:"title"`
-		Description  string `json:"description"`
-		EventTime    string `json:"eventTime"`
-		CreatedAt    string `json:"createdAt"`
-		CreatorName  string `json:"creatorName"`
-		GoingCount   int    `json:"goingCount"`
-		NotGoingCount int   `json:"notGoingCount"`
-		MyResponse   string `json:"myResponse"`
+		ID            int    `json:"id"`
+		Title         string `json:"title"`
+		Description   string `json:"description"`
+		EventTime     string `json:"eventTime"`
+		CreatedAt     string `json:"createdAt"`
+		CreatorName   string `json:"creatorName"`
+		GoingCount    int    `json:"goingCount"`
+		NotGoingCount int    `json:"notGoingCount"`
+		MyResponse    string `json:"myResponse"`
 	}
 
 	var events []Event
