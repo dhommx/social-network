@@ -48,6 +48,7 @@ func main() {
 	http.HandleFunc("/api/group-invite", inviteToGroup)
 	http.HandleFunc("/api/group-respond", respondGroupMembership)
 	http.HandleFunc("/api/group-leave", leaveGroup)
+	http.HandleFunc("/api/group-remove-member", removeGroupMember)
 	http.HandleFunc("/api/group-messages", getGroupMessages)
 	http.HandleFunc("/api/group-events", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "POST" {

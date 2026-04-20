@@ -123,6 +123,20 @@
     }
   }
 
+  async function removeMember(targetId) {
+    if (!confirm("Remove this member from the group?")) return;
+    try {
+      await api("/group-remove-member", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ groupId, targetId }),
+      });
+      loadGroup();
+    } catch (e) {
+      alert(e.message);
+    }
+  }
+
   async function leaveGroup() {
     try {
       await api("/group-leave", {
@@ -209,7 +223,9 @@
       </div>
     </div>
     <div class="header-actions">
-      {#if myRole === "creator" || myRole === "member"}
+      {#if members.some(m => m.id === userId && m.status === "pending")}
+        <button on:click={() => respondRequest(userId, "decline")} style="padding: 7px 14px; border: 1px solid rgba(251, 146, 60, 0.5); background: rgba(251, 146, 60, 0.15); color: #ffb366; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;">⏳ Cancel Request</button>
+      {:else if myRole === "creator" || myRole === "member"}
         <button on:click={() => { showInvite = !showInvite; if(showInvite) loadAllUsers(); }} class="btn-secondary">
           {showInvite ? "Close" : "Invite"}
         </button>
@@ -249,6 +265,9 @@
           <span class="chip-name">{member.name}</span>
           {#if member.role === "creator"}
             <span class="crown">👑</span>
+          {/if}
+          {#if myRole === "creator" && member.role !== "creator"}
+            <button on:click={() => removeMember(member.id)} class="btn-remove-member">Remove</button>
           {/if}
         </div>
       {/each}
@@ -484,6 +503,24 @@
     background: rgba(59, 130, 246, 0.16);
   }
 
+  .btn-pending {
+    padding: 7px 14px;
+    border: 1px solid rgba(251, 146, 60, 0.5);
+    background: rgba(251, 146, 60, 0.15);
+    color: #ffb366;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    width: auto;
+    cursor: pointer;
+  }
+
+  .btn-pending:hover {
+    background: rgba(251, 146, 60, 0.25);
+  }
+
   .btn-danger {
     padding: 7px 14px;
     border: 1px solid rgba(255, 95, 103, 0.5);
@@ -631,6 +668,24 @@
     border: 1px solid rgba(255,255,255,0.06);
     border-radius: 999px;
     font-size: 13px;
+  }
+
+  .btn-remove-member {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border: 1px solid rgba(255, 95, 103, 0.5);
+    background: rgba(255, 95, 103, 0.12);
+    color: #ffb1b7;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+  }
+
+  .btn-remove-member:hover {
+    background: rgba(255, 95, 103, 0.2);
   }
 
   .crown {

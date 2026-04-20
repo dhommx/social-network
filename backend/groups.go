@@ -331,7 +331,7 @@ func respondGroupMembership(w http.ResponseWriter, r *http.Request) {
 	} else {
 		// Decline: remove the membership row
 		if req.TargetID == userID {
-			db.Exec(`DELETE FROM group_members WHERE group_id = ? AND user_id = ? AND status = 'invited'`, req.GroupID, userID)
+			db.Exec(`DELETE FROM group_members WHERE group_id = ? AND user_id = ? AND status IN ('invited','pending')`, req.GroupID, userID)
 		} else {
 			var creatorID int
 			db.QueryRow(`SELECT creator_id FROM groups_ WHERE id = ?`, req.GroupID).Scan(&creatorID)
@@ -369,6 +369,52 @@ func leaveGroup(w http.ResponseWriter, r *http.Request) {
 
 	db.Exec(`DELETE FROM group_members WHERE group_id = ? AND user_id = ?`, req.GroupID, userID)
 	json.NewEncoder(w).Encode(map[string]string{"message": "Left group"})
+}
+
+func removeGroupMember(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		GroupID  int `json:"groupId"`
+		TargetID int `json:"targetId"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid input", 400)
+		return
+	}
+	if req.GroupID == 0 || req.TargetID == 0 {
+		http.Error(w, "Invalid input", 400)
+		return
+	}
+
+	var creatorID int
+	db.QueryRow(`SELECT creator_id FROM groups_ WHERE id = ?`, req.GroupID).Scan(&creatorID)
+	if creatorID != userID {
+		http.Error(w, "Only the group creator can remove members", 403)
+		return
+	}
+	if req.TargetID == creatorID {
+		http.Error(w, "Cannot remove the group creator", 400)
+		return
+	}
+
+	_, err := db.Exec(`DELETE FROM group_members WHERE group_id = ? AND user_id = ?`, req.GroupID, req.TargetID)
+	if err != nil {
+		http.Error(w, "Failed to remove member", 500)
+		return
+	}
+
+	// Notify the removed user to refresh group list.
+	importJSON, _ := json.Marshal(map[string]interface{}{
+		"type":    "group_membership_update",
+		"groupId": req.GroupID,
+	})
+	hub.sendToUser(req.TargetID, importJSON)
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Removed"})
 }
 
 // ==================== Group Events ====================

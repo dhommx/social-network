@@ -138,7 +138,7 @@
             {#if group.myRole === "creator" || group.myRole === "member"}
               <button on:click={() => openGroup(group.id)} class="btn-open">Open</button>
             {:else if group.myRole === "pending"}
-              <span class="badge-pending">Pending</span>
+              <button on:click={() => respondInvite(group.id, "decline")} class="btn-pending">Cancel Request</button>
             {:else if group.myRole === "invited"}
               <button on:click={() => respondInvite(group.id, "accept")} class="btn-accept">Accept</button>
               <button on:click={() => respondInvite(group.id, "decline")} class="btn-decline">Decline</button>
@@ -369,6 +369,19 @@
   }
 
   .btn-decline:hover { border-color: rgba(255, 95, 103, 0.5); color: #ffafb4; }
+
+  .btn-pending {
+    padding: 6px 14px;
+    background: rgba(255, 184, 77, 0.15);
+    color: #ffd493;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid rgba(255, 184, 77, 0.4);
+    cursor: pointer;
+  }
+
+  .btn-pending:hover { background: rgba(255, 184, 77, 0.25); }
 
   .badge-pending {
     padding: 6px 14px;
