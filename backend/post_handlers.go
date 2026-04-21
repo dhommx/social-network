@@ -151,7 +151,7 @@ func getPosts(w http.ResponseWriter, r *http.Request) {
 			name = p.Nickname
 		}
 		media, primaryImage := fetchPostMedia(p.ID, p.Image)
-		
+
 		// Get like stats
 		var likes, dislikes int
 		var userLikeType string
@@ -161,7 +161,7 @@ func getPosts(w http.ResponseWriter, r *http.Request) {
 		if likeErr != nil {
 			userLikeType = ""
 		}
-		
+
 		posts = append(posts, map[string]interface{}{
 			"id":        p.ID,
 			"content":   p.Content,

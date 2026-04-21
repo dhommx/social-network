@@ -12,16 +12,16 @@ import (
 )
 
 type groupPost struct {
-	ID            int    `json:"id"`
-	GroupID       int    `json:"groupId"`
-	Content       string `json:"content"`
-	Image         string `json:"image"`
-	CreatedAt     string `json:"createdAt"`
-	Author        string `json:"author"`
-	Avatar        string `json:"avatar"`
-	Likes         int    `json:"likes"`
-	Dislikes      int    `json:"dislikes"`
-	UserLikeType  string `json:"userLikeType"`
+	ID           int    `json:"id"`
+	GroupID      int    `json:"groupId"`
+	Content      string `json:"content"`
+	Image        string `json:"image"`
+	CreatedAt    string `json:"createdAt"`
+	Author       string `json:"author"`
+	Avatar       string `json:"avatar"`
+	Likes        int    `json:"likes"`
+	Dislikes     int    `json:"dislikes"`
+	UserLikeType string `json:"userLikeType"`
 }
 
 type groupPostComment struct {
@@ -85,7 +85,7 @@ func getGroupPosts(w http.ResponseWriter, r *http.Request) {
 		} else {
 			p.Author = firstName + " " + lastName
 		}
-		
+
 		// Get like stats
 		db.QueryRow("SELECT COUNT(*) FROM group_post_likes WHERE post_id = ? AND like_type = 'like'", p.ID).Scan(&p.Likes)
 		db.QueryRow("SELECT COUNT(*) FROM group_post_likes WHERE post_id = ? AND like_type = 'dislike'", p.ID).Scan(&p.Dislikes)
@@ -93,7 +93,7 @@ func getGroupPosts(w http.ResponseWriter, r *http.Request) {
 		if likeErr != nil {
 			p.UserLikeType = ""
 		}
-		
+
 		posts = append(posts, p)
 	}
 	if posts == nil {
