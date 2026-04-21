@@ -57,7 +57,7 @@
 {#if status === "following"}
   <button class="btn-unfollow" on:click={unfollow}>Following</button>
 {:else if status === "requested"}
-  <button class="btn-requested" disabled>Requested</button>
+  <button class="btn-requested" on:click={unfollow}>Requested</button>
 {:else}
   <button class="btn-follow" on:click={follow}>Follow</button>
 {/if}  
@@ -69,18 +69,21 @@
   background: var(--surface);
   color: var(--text-2);
   border: 1px solid var(--border);
-    border-radius: 999px;
+  border-radius: 999px;
   font-size: 12px;
-    font-weight: 700;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-    cursor: not-allowed;
-    width: auto;
-  }
+  cursor: pointer;
+  width: auto;
+  transition: all 0.2s;
+}
 
-  .btn-requested:hover {
-    transform: none;
-  }
+.btn-requested:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-subtle);
+}
 
   .btn-follow {
     padding: 7px 16px;

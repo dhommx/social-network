@@ -14,8 +14,22 @@
     dob: ''
   };
   let avatarFile = null;
+  let avatarError = "";
   let isLoading = false;
   let privacySaving = false;
+
+  const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png"];
+  const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
+
+  function validateAvatarImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Invalid image file.")); };
+      img.src = url;
+    });
+  }
 
   async function load() {
     try {
@@ -62,10 +76,26 @@
     }
   }
 
-  function handleAvatarChange(event) {
+  async function handleAvatarChange(event) {
+    avatarError = "";
     const file = event.target.files[0];
-    if (file) {
+    if (!file) return;
+    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+      avatarError = "Only JPG and PNG files are allowed.";
+      event.target.value = "";
+      return;
+    }
+    if (file.size > MAX_AVATAR_SIZE) {
+      avatarError = "File must be 5MB or less.";
+      event.target.value = "";
+      return;
+    }
+    try {
+      await validateAvatarImage(file);
       avatarFile = file;
+    } catch {
+      avatarError = "Invalid image file.";
+      event.target.value = "";
     }
   }
 
@@ -186,8 +216,9 @@
             {/if}
           </div>
           <p class="avatar-note">Recommended: Square JPG or PNG, max 5MB</p>
+          {#if avatarError}<p class="avatar-error">{avatarError}</p>{/if}
           <label class="btn-change-photo" for="avatar-input">{avatarFile ? avatarFile.name : "Upload New Photo"}</label>
-          <input id="avatar-input" type="file" accept="image/*" on:change={handleAvatarChange} style="display: none;" />
+          <input id="avatar-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" on:change={handleAvatarChange} style="display: none;" />
         </div>
 
         <div class="panel danger-panel">
@@ -504,6 +535,12 @@
     font-size: 2rem;
     font-weight: 700;
     border: 2px solid var(--glass-highlight);
+  }
+
+  .avatar-error {
+    margin: 0;
+    font-size: 11px;
+    color: var(--danger);
   }
 
   .avatar-note {

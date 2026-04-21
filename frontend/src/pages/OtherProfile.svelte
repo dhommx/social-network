@@ -15,7 +15,43 @@
   let showComments = {};
   let newComment = {};
   let commentImage = {};
+  let commentImageError = {};
   let commentSubmitting = {};
+
+  const ALLOWED_COMMENT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif"];
+  const MAX_COMMENT_IMAGE_SIZE = 20 * 1024 * 1024;
+
+  function validateCommentImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Invalid image file.")); };
+      img.src = url;
+    });
+  }
+
+  async function handleCommentImageChange(postId, e) {
+    commentImageError = { ...commentImageError, [postId]: "" };
+    const t = /** @type {HTMLInputElement} */ (e.target);
+    const file = t.files[0];
+    t.value = "";
+    if (!file) return;
+    if (!ALLOWED_COMMENT_IMAGE_TYPES.includes(file.type)) {
+      commentImageError = { ...commentImageError, [postId]: "Only JPG, PNG, or GIF files are allowed." };
+      return;
+    }
+    if (file.size > MAX_COMMENT_IMAGE_SIZE) {
+      commentImageError = { ...commentImageError, [postId]: "File must be 20MB or less." };
+      return;
+    }
+    try {
+      await validateCommentImage(file);
+      commentImage = { ...commentImage, [postId]: file };
+    } catch {
+      commentImageError = { ...commentImageError, [postId]: "Invalid image file." };
+    }
+  }
   let expandedPosts = {};
   let stats = { followers: 0, following: 0 };
   let isLoading = true;
@@ -363,6 +399,9 @@
                       {/each}
                     </div>
                   {/if}
+                  {#if commentImageError[post.id]}
+                    <p class="comment-img-error">{commentImageError[post.id]}</p>
+                  {/if}
                   {#if commentImage[post.id]}
                     <div class="comment-img-preview">
                       <img src={URL.createObjectURL(commentImage[post.id])} alt="preview" />
@@ -375,8 +414,8 @@
                         <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
                       </svg>
                     </label>
-                    <input id="cimg-{post.id}" type="file" accept="image/*,image/gif" style="display:none"
-                      on:change={(e) => { const t = /** @type {HTMLInputElement} */ (e.target); commentImage[post.id] = t.files[0]; t.value = ''; }} />
+                    <input id="cimg-{post.id}" type="file" accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif" style="display:none"
+                      on:change={(e) => handleCommentImageChange(post.id, e)} />
                     <input
                       type="text"
                       bind:value={newComment[post.id]}
@@ -870,6 +909,12 @@
 
   .comment-attach:hover {
     background: var(--nav-active-bg);
+  }
+
+  .comment-img-error {
+    margin: 0 0 4px 0;
+    font-size: 11px;
+    color: var(--danger);
   }
 
   .comment-img-preview {

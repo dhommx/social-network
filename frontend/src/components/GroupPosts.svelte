@@ -13,9 +13,46 @@
   let showPostComments = {};
   let newGroupPost = "";
   let groupPostImage = null;
+  let groupPostImageError = "";
   let newGroupComment = {};
   let groupCommentImage = {};
+  let groupCommentImageError = {};
   let isPosting = false;
+
+  const ALLOWED_COMMENT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif"];
+  const MAX_COMMENT_IMAGE_SIZE = 20 * 1024 * 1024;
+
+  function validateCommentImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Invalid image file.")); };
+      img.src = url;
+    });
+  }
+
+  async function handleGroupCommentImageChange(postId, e) {
+    groupCommentImageError = { ...groupCommentImageError, [postId]: "" };
+    const t = /** @type {HTMLInputElement} */ (e.target);
+    const file = t.files[0];
+    t.value = "";
+    if (!file) return;
+    if (!ALLOWED_COMMENT_IMAGE_TYPES.includes(file.type)) {
+      groupCommentImageError = { ...groupCommentImageError, [postId]: "Only JPG, PNG, or GIF files are allowed." };
+      return;
+    }
+    if (file.size > MAX_COMMENT_IMAGE_SIZE) {
+      groupCommentImageError = { ...groupCommentImageError, [postId]: "File must be 20MB or less." };
+      return;
+    }
+    try {
+      await validateCommentImage(file);
+      groupCommentImage = { ...groupCommentImage, [postId]: file };
+    } catch {
+      groupCommentImageError = { ...groupCommentImageError, [postId]: "Invalid image file." };
+    }
+  }
   let commentSubmitting = {};
   let expandedPosts = {};
   let currentMember = null;
@@ -51,9 +88,26 @@
     }
   }
 
-  function handleGroupPostImageChange(e) {
+  async function handleGroupPostImageChange(e) {
+    groupPostImageError = "";
     const input = /** @type {HTMLInputElement} */ (e.target);
-    groupPostImage = input.files?.[0] || null;
+    const file = input.files?.[0] || null;
+    input.value = "";
+    if (!file) return;
+    if (!ALLOWED_COMMENT_IMAGE_TYPES.includes(file.type)) {
+      groupPostImageError = "Only JPG, PNG, or GIF files are allowed.";
+      return;
+    }
+    if (file.size > MAX_COMMENT_IMAGE_SIZE) {
+      groupPostImageError = "File must be 20MB or less.";
+      return;
+    }
+    try {
+      await validateCommentImage(file);
+      groupPostImage = file;
+    } catch {
+      groupPostImageError = "Invalid image file.";
+    }
   }
 
   async function createGroupPost() {
@@ -229,7 +283,8 @@
               </svg>
               {groupPostImage ? groupPostImage.name : "Photo"}
             </label>
-            <input id="group-post-image" type="file" accept="image/*,image/gif" on:change={handleGroupPostImageChange} style="display:none" />
+            <input id="group-post-image" type="file" accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif" on:change={handleGroupPostImageChange} style="display:none" />
+            {#if groupPostImageError}<span class="post-img-error">{groupPostImageError}</span>{/if}
             <span class="composer-note">Members only</span>
           </div>
           <button on:click={createGroupPost} class="post-btn" disabled={isPosting}>
@@ -325,6 +380,9 @@
                     </div>
                   {/each}
 
+                  {#if groupCommentImageError[post.id]}
+                    <p class="comment-img-error">{groupCommentImageError[post.id]}</p>
+                  {/if}
                   {#if groupCommentImage[post.id]}
                     <div class="comment-img-preview">
                       <img src={URL.createObjectURL(groupCommentImage[post.id])} alt="preview" />
@@ -338,8 +396,8 @@
                         <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
                       </svg>
                     </label>
-                    <input id="gcimg-{post.id}" type="file" accept="image/*,image/gif" style="display:none"
-                      on:change={(e) => { const t = /** @type {HTMLInputElement} */ (e.target); groupCommentImage[post.id] = t.files[0]; t.value = ''; }} />
+                    <input id="gcimg-{post.id}" type="file" accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif" style="display:none"
+                      on:change={(e) => handleGroupCommentImageChange(post.id, e)} />
                     <input
                       bind:value={newGroupComment[post.id]}
                       placeholder="Add a comment..."
@@ -784,6 +842,17 @@
 
   .comment-attach:hover {
     background: var(--nav-active-bg);
+  }
+
+  .comment-img-error {
+    margin: 0 0 4px 0;
+    font-size: 11px;
+    color: var(--danger);
+  }
+
+  .post-img-error {
+    font-size: 11px;
+    color: var(--danger);
   }
 
   .comment-img-preview {
