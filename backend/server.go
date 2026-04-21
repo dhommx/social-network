@@ -74,6 +74,22 @@ func main() {
 		}
 	})
 
+	// Likes
+	http.HandleFunc("/api/post-like", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" || r.Method == "DELETE" {
+			togglePostLike(w, r)
+		} else if r.Method == "GET" {
+			getPostLikesHandler(w, r)
+		}
+	})
+	http.HandleFunc("/api/group-post-like", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" || r.Method == "DELETE" {
+			toggleGroupPostLike(w, r)
+		} else if r.Method == "GET" {
+			getGroupPostLikesHandler(w, r)
+		}
+	})
+
 	// Notifications
 	http.HandleFunc("/api/notifications", getNotifications)
 	http.HandleFunc("/api/notifications/read", markNotifsRead)

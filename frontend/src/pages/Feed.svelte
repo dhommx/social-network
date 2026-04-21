@@ -42,6 +42,58 @@
     if (showComments[postId]) loadComments(postId);
   }
 
+  async function toggleLike(postId, type) {
+    const postIndex = posts.findIndex(p => p.id === postId);
+    if (postIndex === -1) return;
+
+    const post = posts[postIndex];
+    const currentLikeType = post.userLikeType;
+
+    // Optimistic update
+    if (currentLikeType === type) {
+      // Remove like
+      if (type === 'like') post.likes--;
+      else post.dislikes--;
+      post.userLikeType = "";
+    } else {
+      // Add or change like
+      if (currentLikeType === 'like') post.likes--;
+      else if (currentLikeType === 'dislike') post.dislikes--;
+
+      if (type === 'like') post.likes++;
+      else post.dislikes++;
+      post.userLikeType = type;
+    }
+
+    try {
+      if (currentLikeType === type) {
+        // Remove like
+        await api("/post-like", {
+          method: "DELETE",
+          body: JSON.stringify({ post_id: postId, type })
+        });
+      } else {
+        // Add or change like
+        await api("/post-like", {
+          method: "POST",
+          body: JSON.stringify({ post_id: postId, type })
+        });
+      }
+      // Refresh the specific post's like stats
+      posts[postIndex] = posts[postIndex];
+    } catch (e) {
+      // Revert optimistic update
+      post.userLikeType = currentLikeType;
+      if (currentLikeType === 'like') post.likes++;
+      else if (currentLikeType === 'dislike') post.dislikes++;
+      else {
+        if (type === 'like') post.likes--;
+        else post.dislikes--;
+      }
+      console.error("Failed to update like:", e);
+    }
+  }
+
   async function addComment(postId) {
     if ((!newComment[postId]?.trim() && !commentImage[postId]) || commentSubmitting[postId]) return;
     commentSubmitting[postId] = true;
@@ -194,6 +246,18 @@
             {/if}
 
             <div class="post-actions">
+              <button on:click={() => toggleLike(post.id, 'like')} class="action-btn" class:active={post.userLikeType === 'like'}>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+                {post.likes > 0 ? post.likes : 'Like'}
+              </button>
+              <button on:click={() => toggleLike(post.id, 'dislike')} class="action-btn" class:active={post.userLikeType === 'dislike'}>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <path d="M12 2.65L13.45 4C18.6 8.14 22 11.22 22 15.5 22 18.58 19.58 21 16.5 21c-1.74 0-3.41-.81-4.5-2.09C11.91 20.19 10.24 21 8.5 21 5.42 21 3 18.58 3 15.5c0-3.78 3.4-6.86 8.55-11.54L12 2.65z"/>
+                </svg>
+                {post.dislikes > 0 ? post.dislikes : 'Dislike'}
+              </button>
               <button on:click={() => toggleComments(post.id)} class="action-btn" class:active={showComments[post.id]}>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                   <path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/>

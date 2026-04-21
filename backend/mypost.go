@@ -102,6 +102,17 @@ func Mypost(w http.ResponseWriter, r *http.Request) {
 		}
 
 		media, primaryImage := fetchPostMedia(p.ID, p.Image)
+		
+		// Get like stats
+		var likes, dislikes int
+		var userLikeType string
+		db.QueryRow("SELECT COUNT(*) FROM post_likes WHERE post_id = ? AND like_type = 'like'", p.ID).Scan(&likes)
+		db.QueryRow("SELECT COUNT(*) FROM post_likes WHERE post_id = ? AND like_type = 'dislike'", p.ID).Scan(&dislikes)
+		likeErr := db.QueryRow("SELECT like_type FROM post_likes WHERE post_id = ? AND user_id = ?", p.ID, viewerID).Scan(&userLikeType)
+		if likeErr != nil {
+			userLikeType = ""
+		}
+		
 		posts = append(posts, map[string]interface{}{
 			"id":        p.ID,
 			"content":   p.Content,
@@ -114,6 +125,9 @@ func Mypost(w http.ResponseWriter, r *http.Request) {
 				"name":   name,
 				"avatar": p.Avatar,
 			},
+			"likes":        likes,
+			"dislikes":     dislikes,
+			"userLikeType": userLikeType,
 		})
 	}
 
