@@ -147,6 +147,13 @@
       await api("/comments", { method: "POST", body: form });
       newComment[postId] = "";
       commentImage[postId] = null;
+      
+      // Increment comment count
+      const postIndex = posts.findIndex(p => p.id === postId);
+      if (postIndex !== -1) {
+        posts[postIndex].commentCount++;
+      }
+      
       await loadComments(postId);
     } catch (e) {
       alert(e.message || "Could not add your comment.");
@@ -326,7 +333,11 @@
                   {post.dislikes > 0 ? post.dislikes : 'Dislike'}
                 </button>
                 <button on:click={() => toggleComments(post.id)} class="action-btn">
-                  💬 Comment
+                  {#if post.commentCount > 0}
+                    💬 {post.commentCount} {post.commentCount === 1 ? "comment" : "comments"}
+                  {:else}
+                    💬 Comment
+                  {/if}
                 </button>
               </div>
 

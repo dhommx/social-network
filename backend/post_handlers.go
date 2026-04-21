@@ -162,6 +162,10 @@ func getPosts(w http.ResponseWriter, r *http.Request) {
 			userLikeType = ""
 		}
 
+		// Get comment count
+		var commentCount int
+		db.QueryRow("SELECT COUNT(*) FROM comments WHERE post_id = ?", p.ID).Scan(&commentCount)
+
 		posts = append(posts, map[string]interface{}{
 			"id":        p.ID,
 			"content":   p.Content,
@@ -177,6 +181,7 @@ func getPosts(w http.ResponseWriter, r *http.Request) {
 			"likes":        likes,
 			"dislikes":     dislikes,
 			"userLikeType": userLikeType,
+			"commentCount": commentCount,
 		})
 	}
 

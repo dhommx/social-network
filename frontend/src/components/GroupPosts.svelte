@@ -179,6 +179,13 @@
       });
       newGroupComment[postId] = "";
       groupCommentImage[postId] = null;
+      
+      // Increment comment count
+      const postIndex = groupPosts.findIndex(p => p.id === postId);
+      if (postIndex !== -1) {
+        groupPosts[postIndex].commentCount++;
+      }
+      
       await loadGroupPostComments(postId);
     } catch (e) {
       alert(e.message || "Failed to add comment.");
@@ -295,7 +302,11 @@
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
                     <path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/>
                   </svg>
-                  Comments
+                  {#if post.commentCount > 0}
+                    {post.commentCount} {post.commentCount === 1 ? "comment" : "comments"}
+                  {:else}
+                    Comment
+                  {/if}
                 </button>
               </div>
 

@@ -22,6 +22,7 @@ type groupPost struct {
 	Likes        int    `json:"likes"`
 	Dislikes     int    `json:"dislikes"`
 	UserLikeType string `json:"userLikeType"`
+	CommentCount int    `json:"commentCount"`
 }
 
 type groupPostComment struct {
@@ -93,6 +94,9 @@ func getGroupPosts(w http.ResponseWriter, r *http.Request) {
 		if likeErr != nil {
 			p.UserLikeType = ""
 		}
+
+		// Get comment count
+		db.QueryRow("SELECT COUNT(*) FROM group_post_comments WHERE post_id = ?", p.ID).Scan(&p.CommentCount)
 
 		posts = append(posts, p)
 	}
