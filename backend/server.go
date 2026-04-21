@@ -4,8 +4,8 @@ import (
 	"database/sql"
 	"log"
 	"net/http"
-	"os"
-	"strings"
+
+	dbpkg "social/pkg/db"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -126,94 +126,8 @@ func corsMiddleware(next http.Handler) http.Handler {
 
 func initDB() {
 	var err error
-	db, err = sql.Open("sqlite3", "./social.db")
+	db, err = dbpkg.InitDB("./social.db")
 	if err != nil {
-		log.Fatal("Failed to open database:", err)
-	}
-	migrate()
-}
-
-func migrate() {
-	sqlBytes, err := os.ReadFile("migrate.sql")
-	if err != nil {
-		log.Fatal("Failed to read migration file:", err)
-	}
-
-	_, err = db.Exec(string(sqlBytes))
-	if err != nil {
-		log.Fatal("Failed to execute migration:", err)
-	}
-
-	_, err = db.Exec("ALTER TABLE posts ADD COLUMN image TEXT;")
-	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
-		log.Fatal("Failed to alter posts table:", err)
-	}
-
-	_, err = db.Exec("ALTER TABLE users ADD COLUMN is_private BOOLEAN DEFAULT FALSE;")
-	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
-		log.Fatal("Failed to alter users table:", err)
-	}
-
-	_, err = db.Exec("ALTER TABLE posts ADD COLUMN privacy TEXT DEFAULT 'public';")
-	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
-		log.Fatal("Failed to alter posts table (privacy):", err)
-	}
-
-	_, err = db.Exec("ALTER TABLE comments ADD COLUMN image TEXT DEFAULT '';")
-	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
-		log.Fatal("Failed to alter comments table:", err)
-	}
-
-	_, err = db.Exec("ALTER TABLE group_posts ADD COLUMN image TEXT DEFAULT '';")
-	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
-		log.Fatal("Failed to alter group_posts table:", err)
-	}
-
-	_, err = db.Exec("ALTER TABLE group_post_comments ADD COLUMN image TEXT DEFAULT '';")
-	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
-		log.Fatal("Failed to alter group_post_comments table:", err)
-	}
-
-	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS post_viewers (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		post_id INTEGER,
-		user_id INTEGER,
-		UNIQUE(post_id, user_id),
-		FOREIGN KEY (post_id) REFERENCES posts(id),
-		FOREIGN KEY (user_id) REFERENCES users(id)
-	);`)
-	if err != nil {
-		log.Fatal("Failed to create post_viewers table:", err)
-	}
-
-	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS post_media (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		post_id INTEGER NOT NULL,
-		path TEXT NOT NULL,
-		media_type TEXT NOT NULL,
-		width INTEGER DEFAULT 0,
-		height INTEGER DEFAULT 0,
-		sort_order INTEGER DEFAULT 0,
-		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-		FOREIGN KEY (post_id) REFERENCES posts(id)
-	);`)
-	if err != nil {
-		log.Fatal("Failed to create post_media table:", err)
-	}
-
-	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS follow_requests (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		follower_id INTEGER,
-		following_id INTEGER,
-		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-		UNIQUE(follower_id, following_id)
-	);`)
-	if err != nil {
-		log.Fatal("Failed to create follow_requests table:", err)
-	}
-
-	_, err = db.Exec("ALTER TABLE direct_messages ADD COLUMN is_read BOOLEAN DEFAULT FALSE;")
-	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
-		log.Fatal("Failed to alter direct_messages table:", err)
+		log.Fatal("Failed to initialize database with migrations:", err)
 	}
 }
