@@ -2,6 +2,7 @@
   import { api, fileUrl } from "../api";
   import { onMount } from "svelte";
   import ImageLightbox from "../components/ImageLightbox.svelte";
+  import VideoPlayer from "../components/VideoPlayer.svelte";
 
   let posts = [];
   let loading = true;
@@ -104,8 +105,6 @@
 
 <div class="feed-wrap">
   <div class="feed-header">
-    <h2 class="feed-title">Home</h2>
-    <p class="feed-subtitle">Latest from the people you follow</p>
   </div>
 
   {#if feedError}
@@ -178,8 +177,7 @@
                 {#each getPostMedia(post) as media}
                   <div class="post-img-wrap">
                     {#if media.type === "video"}
-                      <!-- svelte-ignore a11y_media_has_caption -->
-                      <video controls preload="metadata" src={fileUrl(media.url)}></video>
+                      <VideoPlayer src={fileUrl(media.url)} />
                     {:else}
                       <button
                         type="button"
@@ -522,13 +520,6 @@
     transform: scale(1.04);
   }
 
-  .post-img-wrap video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    background: #000;
-  }
 
   /* ─── Actions bar ─── */
   .post-actions {

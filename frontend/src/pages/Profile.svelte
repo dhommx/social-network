@@ -3,6 +3,7 @@
   import { api, fileUrl } from "../api";
   import { onMount } from "svelte";
   import ImageLightbox from "../components/ImageLightbox.svelte";
+  import VideoPlayer from "../components/VideoPlayer.svelte";
 
   const dispatch = createEventDispatcher();
 
