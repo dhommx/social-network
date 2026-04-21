@@ -18,6 +18,7 @@
   let user = null;
   let activeGroupId = null;
   let viewingUserId = null;
+  let sessionCheckInterval = null;
 
   // Notifications
   let notifications = [];
@@ -90,6 +91,52 @@
   function toggleTheme() {
     applyTheme(theme === "dark" ? "light" : "dark");
   }
+
+  function logout() {
+    user = null;
+    page = "login";
+    notifications = [];
+    showNotifs = false;
+    activeGroupId = null;
+    viewingUserId = null;
+    destroyWS();
+    localStorage.removeItem(NAV_KEY);
+  }
+
+  async function validateSession() {
+    if (!user) return; // Not logged in, skip validation
+
+    try {
+      // Try to verify session by calling /me endpoint
+      const response = await fetch("http://localhost:8080/api/me", {
+        credentials: "include",
+      });
+      
+      if (!response.ok) {
+        // Session is invalid or expired
+        console.warn("Session validation failed. Logging out...");
+        logout();
+      }
+    } catch (err) {
+      // Network error or other issue - don't log out on network errors
+      console.error("Session validation error:", err);
+    }
+  }
+
+  function startSessionCheck() {
+    // Check session every 30 seconds (30000ms)
+    sessionCheckInterval = setInterval(() => {
+      validateSession();
+    }, 30000);
+  }
+
+  function stopSessionCheck() {
+    if (sessionCheckInterval) {
+      clearInterval(sessionCheckInterval);
+      sessionCheckInterval = null;
+    }
+  }
+
   function openNotification(n) {
     showNotifs = false;
 
@@ -203,6 +250,12 @@
       : "dark";
     applyTheme(savedTheme || systemTheme);
 
+    // Listen for session expiration events from API
+    window.addEventListener("session-expired", () => {
+      console.warn("Session expired detected");
+      logout();
+    });
+
     try {
       user = await api("/me");
       const restored = restoreNav();
@@ -210,12 +263,17 @@
       hasRestored = true;
       loadNotifications();
       startWS();
+      startSessionCheck(); // Start periodic session validation
     } catch (err) {
       page = "login";
     }
   });
 
-  onDestroy(() => destroyWS());
+  onDestroy(() => {
+    stopSessionCheck(); // Stop session check when app is destroyed
+    destroyWS();
+    window.removeEventListener("session-expired", logout);
+  });
 
   function startWS() {
     initWS();
@@ -305,14 +363,12 @@
   }
 
   async function handleLogout() {
+    stopSessionCheck();
     destroyWS();
     try {
       await api("/logout");
     } catch {}
-    user = null;
-    notifications = [];
-    localStorage.removeItem(NAV_KEY);
-    page = "login";
+    logout();
   }
 
   $: if (hasRestored && page !== "login" && page !== "register") {

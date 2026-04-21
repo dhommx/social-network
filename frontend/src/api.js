@@ -7,6 +7,17 @@ export async function api(path, options = {}) {
     ...options,
   });
 
+  // Check for 401 Unauthorized - session is invalid/expired
+  if (res.status === 401) {
+    // Session expired or invalid, trigger logout globally
+    if (typeof window !== "undefined") {
+      // Dispatch a custom event to notify the app of logout
+      window.dispatchEvent(new CustomEvent("session-expired"));
+    }
+    const text = await res.text();
+    throw new Error(text || "Session expired. Please log in again.");
+  }
+
   if (!res.ok) {
     const text = await res.text();
     throw new Error(text);
