@@ -291,6 +291,10 @@
   }
 
   function handleViewProfile(userId) {
+    if (user && userId == user.id) {
+      page = "profile";
+      return;
+    }
     viewingUserId = userId;
     page = "other-profile";
   }

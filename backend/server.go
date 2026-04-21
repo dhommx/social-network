@@ -27,6 +27,7 @@ func main() {
 	http.HandleFunc("/api/follow-stats", getFollowStats)
 	http.HandleFunc("/api/follow-status", getFollowedOrNot)
 	http.HandleFunc("/api/users", getUsers)
+	http.HandleFunc("/api/user", getUserByID)
 	http.HandleFunc("/api/update-privacy", updatePrivacy)
 	http.HandleFunc("/api/update-profile", updateProfile)
 	http.HandleFunc("/api/my-followers", getMyFollowers)
@@ -97,7 +98,7 @@ func corsMiddleware(next http.Handler) http.Handler {
 		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
 
 		if r.Method == "OPTIONS" {
 			return

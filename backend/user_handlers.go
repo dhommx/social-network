@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -148,6 +149,41 @@ func login(w http.ResponseWriter, r *http.Request) {
 	})
 
 	json.NewEncoder(w).Encode(map[string]string{"message": "Logged in"})
+}
+
+func getUserByID(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireUser(w, r); !ok {
+		return
+	}
+
+	idStr := r.URL.Query().Get("id")
+	if idStr == "" {
+		http.Error(w, "id required", 400)
+		return
+	}
+	targetID, err := strconv.Atoi(idStr)
+	if err != nil || targetID <= 0 {
+		http.Error(w, "Invalid id", 400)
+		return
+	}
+
+	var u struct {
+		ID        int    `json:"id"`
+		FirstName string `json:"firstName"`
+		LastName  string `json:"lastName"`
+		Nickname  string `json:"nickname"`
+		About     string `json:"about"`
+		Avatar    string `json:"avatar"`
+		IsPrivate bool   `json:"isPrivate"`
+	}
+
+	row := db.QueryRow(`SELECT id, firstName, lastName, nickname, about, avatar, is_private FROM users WHERE id = ?`, targetID)
+	if err := row.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Nickname, &u.About, &u.Avatar, &u.IsPrivate); err != nil {
+		http.Error(w, "User not found", 404)
+		return
+	}
+
+	json.NewEncoder(w).Encode(u)
 }
 
 func me(w http.ResponseWriter, r *http.Request) {

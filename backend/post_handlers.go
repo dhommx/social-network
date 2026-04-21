@@ -20,9 +20,73 @@ func postsHandler(w http.ResponseWriter, r *http.Request) {
 		getPosts(w, r)
 	} else if r.Method == "POST" {
 		createPost(w, r)
+	} else if r.Method == "DELETE" {
+		deletePost(w, r)
 	} else {
 		http.Error(w, "Method not allowed", 405)
 	}
+}
+
+func deletePost(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	postIDStr := r.URL.Query().Get("id")
+	postID, err := strconv.Atoi(postIDStr)
+	if err != nil || postID <= 0 {
+		http.Error(w, "Invalid post id", 400)
+		return
+	}
+
+	var ownerID int
+	err = db.QueryRow("SELECT user_id FROM posts WHERE id = ?", postID).Scan(&ownerID)
+	if err != nil {
+		http.Error(w, "Post not found", 404)
+		return
+	}
+	if ownerID != userID {
+		http.Error(w, "Forbidden", 403)
+		return
+	}
+
+	// collect media paths to delete files from disk
+	mediaRows, _ := db.Query("SELECT path FROM post_media WHERE post_id = ?", postID)
+	var mediaPaths []string
+	if mediaRows != nil {
+		for mediaRows.Next() {
+			var p string
+			if mediaRows.Scan(&p) == nil {
+				mediaPaths = append(mediaPaths, p)
+			}
+		}
+		mediaRows.Close()
+	}
+
+	tx, err := db.Begin()
+	if err != nil {
+		http.Error(w, "Failed to delete post", 500)
+		return
+	}
+	tx.Exec("DELETE FROM post_media WHERE post_id = ?", postID)
+	tx.Exec("DELETE FROM post_viewers WHERE post_id = ?", postID)
+	tx.Exec("DELETE FROM comments WHERE post_id = ?", postID)
+	if _, err := tx.Exec("DELETE FROM posts WHERE id = ?", postID); err != nil {
+		tx.Rollback()
+		http.Error(w, "Failed to delete post", 500)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		http.Error(w, "Failed to delete post", 500)
+		return
+	}
+
+	for _, p := range mediaPaths {
+		os.Remove(p)
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Post deleted"})
 }
 
 func getPosts(w http.ResponseWriter, r *http.Request) {

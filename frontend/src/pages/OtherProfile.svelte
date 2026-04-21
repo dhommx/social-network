@@ -43,15 +43,11 @@
   async function loadProfile() {
     try {
       isLoading = true;
-      const allUsers = await api("/users");
-      user = allUsers.find(u => u.id == userId);
-      if (!user) {
-        user = null;
-        return;
-      }
+      user = await api("/user?id=" + userId);
       stats = await api("/follow-stats?id=" + userId);
       await loadPosts();
     } catch (e) {
+      user = null;
       console.error("Failed to load profile:", e);
     } finally {
       isLoading = false;

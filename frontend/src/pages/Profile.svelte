@@ -136,6 +136,16 @@
     return [];
   }
 
+  async function deletePost(postId) {
+    if (!confirm("Delete this post? This cannot be undone.")) return;
+    try {
+      await api(`/posts?id=${postId}`, { method: "DELETE" });
+      myPosts = myPosts.filter(p => p.id !== postId);
+    } catch (e) {
+      alert(e.message || "Could not delete post.");
+    }
+  }
+
   async function addComment(postId) {
     if ((!newComment[postId]?.trim() && !commentImage[postId]) || commentSubmitting[postId]) return;
 
@@ -257,6 +267,11 @@
                   {:else}🌍 Public{/if}
                 </span>
                 <small class="post-time">{post.createdAt}</small>
+                <button class="btn-delete-post" on:click={() => deletePost(post.id)} title="Delete post" aria-label="Delete post">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                    <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                  </svg>
+                </button>
               </div>
 
               {#if post.content}
@@ -652,6 +667,27 @@
     align-items: center;
     justify-content: center;
     box-shadow: var(--shadow-md);
+  }
+
+  .btn-delete-post {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    flex-shrink: 0;
+  }
+
+  .btn-delete-post:hover {
+    background: var(--danger-subtle);
+    color: var(--danger);
   }
 
   .post-actions {
