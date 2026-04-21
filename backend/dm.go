@@ -28,6 +28,7 @@ func getDMConversations(w http.ResponseWriter, r *http.Request) {
 	type Conversation struct {
 		UserID      int    `json:"userId"`
 		Name        string `json:"name"`
+		Nickname    string `json:"nickname"`
 		Avatar      string `json:"avatar"`
 		LastMessage string `json:"lastMessage"`
 		LastAt      string `json:"lastAt"`
@@ -65,11 +66,8 @@ func getDMConversations(w http.ResponseWriter, r *http.Request) {
 		var c Conversation
 		var firstName, lastName, nickname string
 		rows.Scan(&c.UserID, &firstName, &lastName, &nickname, &c.Avatar, &c.LastAt, &c.UnreadCount)
-		if nickname != "" {
-			c.Name = nickname
-		} else {
-			c.Name = firstName + " " + lastName
-		}
+		c.Name = firstName + " " + lastName
+		c.Nickname = nickname
 
 		// Get last message content between these two users
 		db.QueryRow(`

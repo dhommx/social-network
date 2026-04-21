@@ -128,6 +128,9 @@
                 <span class="conv-badge">{conv.unreadCount > 9 ? '9+' : conv.unreadCount}</span>
               {/if}
             </div>
+            {#if conv.nickname}
+              <span class="conv-username">@{conv.nickname}</span>
+            {/if}
             <span class="conv-preview">
               {conv.lastMessage ? conv.lastMessage.slice(0,40) + (conv.lastMessage.length > 40 ? "…" : "") : "No messages yet"}
             </span>
@@ -339,6 +342,14 @@
     padding: 0 4px;
     line-height: 1;
     flex-shrink: 0;
+  }
+
+  .conv-username {
+    font-size: 11px;
+    color: var(--primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .conv-preview {

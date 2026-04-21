@@ -65,6 +65,21 @@ func register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var exists int
+	db.QueryRow(`SELECT COUNT(1) FROM users WHERE email = ?`, email).Scan(&exists)
+	if exists > 0 {
+		http.Error(w, "Email is already taken", 400)
+		return
+	}
+
+	if nickname != "" {
+		db.QueryRow(`SELECT COUNT(1) FROM users WHERE nickname = ?`, nickname).Scan(&exists)
+		if exists > 0 {
+			http.Error(w, "Nickname is already taken", 400)
+			return
+		}
+	}
+
 	hashedPassword, _ := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	avatarPath := ""
 
@@ -81,7 +96,7 @@ func register(w http.ResponseWriter, r *http.Request) {
 
 	_, err = db.Exec(`INSERT INTO users(email,password,firstName,lastName,dob,nickname,about,avatar) VALUES(?,?,?,?,?,?,?,?)`, email, string(hashedPassword), firstName, lastName, dob, nickname, about, avatarPath)
 	if err != nil {
-		http.Error(w, "User already exists", 400)
+		http.Error(w, "Registration failed", 400)
 		return
 	}
 

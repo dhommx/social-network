@@ -3,6 +3,7 @@ package db
 import (
 	"database/sql"
 	"embed"
+	"errors"
 	"fmt"
 
 	"github.com/golang-migrate/migrate/v4"
@@ -58,7 +59,17 @@ func runMigrations(db *sql.DB) error {
 
 	// Run up migrations
 	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
-		return fmt.Errorf("failed to run migrations: %w", err)
+		var dirtyErr migrate.ErrDirty
+		if errors.As(err, &dirtyErr) {
+			if err := m.Force(dirtyErr.Version - 1); err != nil {
+				return fmt.Errorf("failed to force version: %w", err)
+			}
+			if err := m.Up(); err != nil && err != migrate.ErrNoChange {
+				return fmt.Errorf("failed to run migrations: %w", err)
+			}
+		} else {
+			return fmt.Errorf("failed to run migrations: %w", err)
+		}
 	}
 
 	return nil

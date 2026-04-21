@@ -158,11 +158,7 @@
 
           <div class="form-row">
             <div class="form-group">
-              <label for="username">Username</label>
-              <input id="username" type="text" value={user.username || ''} readonly class="field" />
-            </div>
-            <div class="form-group">
-              <label for="nickname">Nickname</label>
+              <label for="nickname">Username</label>
               <input id="nickname" type="text" bind:value={formData.nickname} class="field" />
             </div>
           </div>

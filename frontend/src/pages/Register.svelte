@@ -8,6 +8,7 @@
   let dob="", nickname="", about="";
   let avatarFile;
   let msg="";
+  let msgType = "error";
   let isSubmitting = false;
 
   function handleFileChange(e) {
@@ -17,11 +18,13 @@
   async function register() {
     if (!email.trim() || !password.trim() || !firstName.trim() || !lastName.trim() || !dob) {
       msg = "Please complete all required fields.";
+      msgType = "error";
       return;
     }
 
     if (password.length < 6) {
       msg = "Password must be at least 6 characters.";
+      msgType = "error";
       return;
     }
 
@@ -46,9 +49,11 @@
         body: form
       });
       msg = res.message;
+      msgType = "success";
       dispatch('register');
     } catch (e) {
       msg = e.message;
+      msgType = "error";
     } finally {
       isSubmitting = false;
     }
@@ -72,12 +77,12 @@
       <h2>Register</h2>
 
       <form class="form-grid" on:submit|preventDefault={register}>
-        <input type="email" placeholder="Email Address" bind:value={email} class="field" autocomplete="email" required />
+        <input type="email" placeholder="Email Address" bind:value={email} class="field" class:field-error={msg === 'Email is already taken'} autocomplete="email" required />
         <input type="password" placeholder="Password" bind:value={password} class="field" autocomplete="new-password" required />
         <input placeholder="First Name" bind:value={firstName} class="field" autocomplete="given-name" required />
         <input placeholder="Last Name" bind:value={lastName} class="field" autocomplete="family-name" required />
         <input type="date" bind:value={dob} class="field" required />
-        <input placeholder="Nickname (optional)" bind:value={nickname} class="field" autocomplete="nickname" />
+        <input placeholder="Nickname (optional)" bind:value={nickname} class="field" class:field-error={msg === 'Nickname is already taken'} autocomplete="nickname" />
         <textarea placeholder="About me (optional)" bind:value={about} class="field textarea" rows="3" maxlength="300"></textarea>
         <div class="file-group">
           <label class="file-label" for="avatar-file">
@@ -92,7 +97,7 @@
       </form>
 
       {#if msg}
-        <p class="msg" role="status" aria-live="polite">{msg}</p>
+        <p class="msg" class:msg-error={msgType === 'error'} role="status" aria-live="polite">{msg}</p>
       {/if}
 
       <div class="divider">Already have an account?</div>
@@ -336,6 +341,16 @@
     font-size: 13px;
     font-weight: 500;
     margin: 0 0 14px;
+  }
+
+  .msg-error {
+    background: var(--danger-subtle);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .field-error {
+    border-color: var(--danger) !important;
   }
 
   @media (max-width: 900px) {
