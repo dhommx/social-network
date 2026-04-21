@@ -279,99 +279,136 @@
 <style>
   .new-post-card {
     background: var(--card-bg);
-    border: 1px solid rgba(120, 160, 255, 0.1);
+    border: 1px solid var(--card-border);
     border-radius: var(--radius-lg);
-    padding: 18px;
+    padding: 24px;
     box-shadow: var(--card-shadow);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     width: min(100%, 760px);
     margin: 0 auto;
   }
 
   h2 {
-    margin: 0 0 12px;
-    color: #e6edf3;
+    margin: 0 0 14px;
+    color: var(--text);
     text-transform: uppercase;
-    letter-spacing: 0.06em;
-    font-size: 1rem;
+    letter-spacing: 0.08em;
+    font-size: 11px;
+    font-weight: 700;
   }
 
   .post-input {
     width: 100%;
     min-height: 140px;
     resize: vertical;
+    border-radius: var(--radius-sm);
+    background: var(--input-bg);
+    border-color: var(--input-border);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
   }
+
+  .post-input::placeholder { color: var(--placeholder); }
 
   .char-count {
     margin-top: 6px;
     text-align: right;
-    font-size: 12px;
-    color: var(--muted);
+    font-size: 11px;
+    color: var(--muted-2);
+    font-weight: 500;
   }
 
   .privacy-row {
-    margin-top: 12px;
+    margin-top: 14px;
     display: flex;
-    gap: 8px;
+    gap: 6px;
+    flex-wrap: wrap;
   }
 
   .priv-btn {
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: #0c1522;
-    color: #9aa4af;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
     border-radius: 999px;
-    padding: 7px 14px;
+    padding: 7px 16px;
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     width: auto;
+    transition: all 0.2s;
+  }
+
+  .priv-btn:hover {
+    border-color: var(--primary-border);
+    color: var(--primary);
+    background: var(--primary-subtle);
   }
 
   .priv-btn.active {
-    border-color: rgba(59, 130, 246, 0.36);
+    border-color: var(--primary-border);
     color: var(--primary);
-    background: rgba(59, 130, 246, 0.08);
+    background: var(--nav-active-bg);
+    box-shadow: 0 2px 8px var(--primary-glow);
   }
 
   .viewer-picker {
     margin-top: 12px;
-    border: 1px solid rgba(120, 160, 255, 0.1);
-    border-radius: 12px;
-    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    background: var(--surface);
   }
 
   .picker-label {
-    margin: 0 0 8px;
-    color: #9fb8cd;
-    font-size: 12px;
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 11px;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+
+  .picker-empty {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0;
   }
 
   .viewer-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
   }
 
   .viewer-chip {
-    border: 1px solid #234057;
-    background: #0c1522;
-    color: #9aa4af;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
     border-radius: 999px;
-    padding: 6px 12px;
+    padding: 6px 14px;
     font-size: 12px;
+    font-weight: 600;
     width: auto;
+    transition: all 0.18s;
+  }
+
+  .viewer-chip:hover {
+    border-color: var(--primary-border);
+    color: var(--primary);
+    background: var(--primary-subtle);
   }
 
   .viewer-chip.selected {
-    border-color: var(--primary);
+    border-color: var(--primary-border);
     color: var(--primary);
-    background: rgba(59, 130, 246, 0.12);
+    background: var(--nav-active-bg);
   }
 
   .media-upload-row {
-    margin-top: 12px;
+    margin-top: 14px;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -383,40 +420,44 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    border: 1px solid rgba(59, 130, 246, 0.28);
+    border: 1px solid var(--primary-border);
     border-radius: 999px;
-    background: rgba(59, 130, 246, 0.08);
+    background: var(--primary-subtle);
     color: var(--primary);
-    padding: 7px 14px;
+    padding: 7px 16px;
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     cursor: pointer;
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+
+  .attach-btn:hover {
+    background: var(--nav-active-bg);
+    box-shadow: 0 4px 12px var(--primary-glow);
   }
 
   .help {
-    color: var(--muted);
-    font-size: 12px;
+    color: var(--muted-2);
+    font-size: 11px;
   }
 
   .media-grid {
-    margin-top: 12px;
+    margin-top: 14px;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
 
-  .media-grid.single {
-    grid-template-columns: minmax(200px, 420px);
-  }
+  .media-grid.single { grid-template-columns: minmax(200px, 420px); }
 
   .media-item {
     position: relative;
-    border-radius: 12px;
+    border-radius: var(--radius-sm);
     overflow: hidden;
-    border: 1px solid rgba(120, 160, 255, 0.12);
-    background: #08111c;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
     min-height: 120px;
   }
 
@@ -433,44 +474,59 @@
     top: 6px;
     right: 6px;
     border: none;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.65);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.7);
     color: #fff;
-    font-size: 12px;
+    font-size: 11px;
     line-height: 1;
     width: auto;
-    padding: 0 7px;
+    padding: 4px 8px;
+    cursor: pointer;
+    transition: background 0.15s;
   }
+
+  .remove-media:hover { background: var(--danger); }
 
   .error {
     margin: 12px 0 0;
-    color: #ff7f88;
+    padding: 10px 14px;
+    background: var(--danger-subtle);
+    border: 1px solid rgba(244, 63, 94, 0.3);
+    color: var(--danger);
+    border-radius: 10px;
     font-size: 13px;
   }
 
   .actions {
-    margin-top: 12px;
+    margin-top: 16px;
     display: flex;
     justify-content: flex-end;
+    gap: 8px;
   }
 
   .create-btn {
     border: none;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--primary-strong), var(--primary));
-    color: #032423;
-    padding: 9px 18px;
+    background: linear-gradient(135deg, var(--primary-strong), var(--primary));
+    color: var(--primary-btn-text);
+    padding: 10px 24px;
     font-size: 13px;
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     width: auto;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .create-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px var(--primary-glow);
   }
 
   .create-btn:disabled {
-    opacity: 0.65;
+    opacity: 0.55;
     cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
   }
 </style>

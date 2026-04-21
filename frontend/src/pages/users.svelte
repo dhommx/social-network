@@ -133,7 +133,7 @@
     max-width: 420px;
     border: 1px solid var(--border);
     background: var(--glass-bg);
-    color: #e6f2ff;
+    color: var(--text);
     border-radius: 999px;
     padding: 10px 14px;
     font-size: 14px;
@@ -170,7 +170,7 @@
   }
 
   .user-card:hover {
-    border-color: #2b4f6b;
+    border-color: var(--primary-border);
   }
 
   .user-card:focus-visible {
@@ -189,16 +189,16 @@
     border-radius: 50%;
     object-fit: cover;
     display: block;
-    border: 2px solid rgba(59, 130, 246, 0.35);
+    border: 2px solid var(--primary-border);
   }
 
   .avatar-fallback {
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    border: 2px solid rgba(59, 130, 246, 0.35);
-    background: rgba(59, 130, 246, 0.12);
-    color: #E6EDF3;
+    border: 2px solid var(--primary-border);
+    background: var(--primary-subtle);
+    color: var(--primary);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -217,7 +217,7 @@
   .user-name {
     font-weight: 700;
     font-size: 15px;
-    color: #e6f2ff;
+    color: var(--text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -256,9 +256,9 @@
   }
 
   .error-card {
-    color: #ffb5ba;
-    background: rgba(255, 95, 103, 0.14);
-    border: 1px solid rgba(255, 95, 103, 0.4);
+    color: var(--danger);
+    background: var(--danger-subtle);
+    border: 1px solid var(--danger);
   }
 
   .empty p {

@@ -301,8 +301,9 @@
     position: fixed;
     inset: 0;
     border: none;
-    background: rgba(2, 8, 15, 0.65);
+    background: rgba(0, 0, 0, 0.65);
     backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     padding: 0;
     margin: 0;
   }
@@ -369,10 +370,12 @@
     align-items: center;
     gap: 6px;
     padding: 7px 10px;
-    border: 1px solid #2a465b;
-    background: rgba(11, 24, 38, 0.95);
+    border: 1px solid var(--border);
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-radius: 999px;
-    color: #E6EDF3;
+    color: var(--text);
     font-size: 12px;
     text-decoration: none;
   }
@@ -391,9 +394,11 @@
     width: 38px;
     height: 38px;
     border-radius: 50%;
-    border: 1px solid #2b4c63;
-    background: rgba(8, 17, 28, 0.92);
-    color: #d9edff;
+    border: 1px solid var(--border);
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--text);
     font-size: 22px;
     line-height: 1;
     display: flex;
@@ -414,9 +419,11 @@
     max-width: min(92vw, 860px);
     padding: 7px 12px;
     border-radius: 999px;
-    border: 1px solid #2a465b;
-    background: rgba(8, 17, 28, 0.9);
-    color: #d5ebff;
+    border: 1px solid var(--border);
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--text-2);
     font-size: 12px;
     text-align: center;
   }

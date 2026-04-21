@@ -447,9 +447,9 @@
     width: 48px;
     height: 48px;
     border-radius: 12px;
-    border: 1px solid rgba(59, 130, 246, 0.4);
-    background: rgba(59, 130, 246, 0.12);
-    color: #E6EDF3;
+    border: 1px solid var(--primary-border);
+    background: var(--primary-subtle);
+    color: var(--primary);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -460,7 +460,7 @@
 
   .group-name {
     font-size: 1.2rem;
-    color: #E6EDF3;
+    color: var(--text);
     margin: 0 0 2px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -494,20 +494,20 @@
   }
 
   .btn-secondary {
-    border: 1px solid rgba(59, 130, 246, 0.38);
-    background: rgba(59, 130, 246, 0.08);
+    border: 1px solid var(--primary-border);
+    background: var(--primary-subtle);
     color: var(--primary);
   }
 
   .btn-secondary:hover {
-    background: rgba(59, 130, 246, 0.16);
+    background: var(--nav-active-bg);
   }
 
   .btn-pending {
     padding: 7px 14px;
-    border: 1px solid rgba(251, 146, 60, 0.5);
-    background: rgba(251, 146, 60, 0.15);
-    color: #ffb366;
+    border: 1px solid var(--warning-border, rgba(251, 146, 60, 0.5));
+    background: var(--warning-subtle, rgba(251, 146, 60, 0.15));
+    color: var(--warning);
     border-radius: 999px;
     font-size: 12px;
     font-weight: 700;
@@ -518,14 +518,14 @@
   }
 
   .btn-pending:hover {
-    background: rgba(251, 146, 60, 0.25);
+    opacity: 0.85;
   }
 
   .btn-danger {
     padding: 7px 14px;
-    border: 1px solid rgba(255, 95, 103, 0.5);
-    background: rgba(255, 95, 103, 0.1);
-    color: #ffb1b7;
+    border: 1px solid var(--danger);
+    background: var(--danger-subtle);
+    color: var(--danger);
     border-radius: 999px;
     font-size: 12px;
     font-weight: 700;
@@ -535,18 +535,18 @@
   }
 
   .btn-danger:hover {
-    background: rgba(255, 95, 103, 0.18);
+    opacity: 0.85;
   }
 
   .btn-ghost {
-    border: 1px solid rgba(255,255,255,0.06);
-    background: #0F141B;
-    color: #a6bfd5;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-2);
   }
 
   .btn-ghost:hover {
-    border-color: #3e5d77;
-    color: #E6EDF3;
+    border-color: var(--primary-border);
+    color: var(--text);
   }
 
   .invite-panel,
@@ -560,7 +560,7 @@
   .panel-title,
   .section-label {
     font-size: 13px;
-    color: #d9edff;
+    color: var(--text);
     margin: 0 0 12px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -579,16 +579,16 @@
     align-items: center;
     gap: 10px;
     padding: 8px 0;
-    border-bottom: 1px solid #1d3248;
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .invite-avatar,
   .chip-avatar,
   .pending-avatar {
     border-radius: 50%;
-    border: 1px solid rgba(59, 130, 246, 0.35);
-    background: rgba(59, 130, 246, 0.12);
-    color: #E6EDF3;
+    border: 1px solid var(--primary-border);
+    background: var(--primary-subtle);
+    color: var(--primary);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -613,7 +613,7 @@
   .chip-name,
   .pending-name,
   .event-title {
-    color: #E6EDF3;
+    color: var(--text);
   }
 
   .invite-name {
@@ -627,9 +627,9 @@
   .btn-create-post,
   .send-btn {
     padding: 7px 14px;
-    background: rgba(59, 130, 246, 0.16);
-    color: #E6EDF3;
-    border: none;
+    background: var(--primary-subtle);
+    color: var(--primary);
+    border: 1px solid var(--primary-border);
     border-radius: 999px;
     font-size: 12px;
     font-weight: 700;
@@ -643,7 +643,7 @@
   .btn-create-event:hover,
   .btn-create-post:hover,
   .send-btn:hover {
-    background: rgba(59, 130, 246, 0.24);
+    background: var(--nav-active-bg);
   }
 
   .empty-small {
@@ -664,8 +664,8 @@
     align-items: center;
     gap: 6px;
     padding: 5px 12px 5px 6px;
-    background: #0F141B;
-    border: 1px solid rgba(255,255,255,0.06);
+    background: var(--surface);
+    border: 1px solid var(--border);
     border-radius: 999px;
     font-size: 13px;
   }
@@ -673,9 +673,9 @@
   .btn-remove-member {
     margin-left: 6px;
     padding: 2px 8px;
-    border: 1px solid rgba(255, 95, 103, 0.5);
-    background: rgba(255, 95, 103, 0.12);
-    color: #ffb1b7;
+    border: 1px solid var(--danger);
+    background: var(--danger-subtle);
+    color: var(--danger);
     border-radius: 999px;
     font-size: 10px;
     font-weight: 700;
@@ -685,7 +685,7 @@
   }
 
   .btn-remove-member:hover {
-    background: rgba(255, 95, 103, 0.2);
+    opacity: 0.85;
   }
 
   .crown {
@@ -697,8 +697,8 @@
     align-items: center;
     gap: 10px;
     padding: 10px 12px;
-    background: rgba(255, 184, 77, 0.12);
-    border: 1px solid rgba(255, 184, 77, 0.35);
+    background: var(--warning-subtle, rgba(255, 184, 77, 0.12));
+    border: 1px solid var(--warning-border, rgba(255, 184, 77, 0.35));
     border-radius: 10px;
     margin-bottom: 6px;
     flex-wrap: wrap;
@@ -710,14 +710,15 @@
   }
 
   .btn-decline {
-    border: 1px solid rgba(255,255,255,0.06);
-    background: #0F141B;
+    border: 1px solid var(--border);
+    background: var(--surface);
     color: var(--muted);
   }
 
   .btn-decline:hover {
-    border-color: rgba(255, 95, 103, 0.5);
-    color: #ffafb4;
+    border-color: var(--danger);
+    color: var(--danger);
+    background: var(--danger-subtle);
   }
 
   .events-header {
@@ -737,9 +738,9 @@
     gap: 8px;
     margin-bottom: 14px;
     padding: 14px;
-    background: #0F141B;
+    background: var(--card-bg-solid);
     border-radius: 12px;
-    border: 1px solid rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
   }
 
   .event-input,
@@ -747,12 +748,12 @@
   .msg-input,
   .comment-input {
     padding: 9px 12px;
-    border: 1.5px solid rgba(255,255,255,0.06);
+    border: 1.5px solid var(--input-border);
     border-radius: 10px;
     font-size: 13px;
     font-family: inherit;
-    background: #0F141B;
-    color: #E6EDF3;
+    background: var(--input-bg);
+    color: var(--text);
   }
 
   .event-textarea {
@@ -807,7 +808,7 @@
 
   .event-desc {
     font-size: 13px;
-    color: #b8cfe2;
+    color: var(--text-2);
   }
 
   .event-by {
@@ -824,23 +825,23 @@
   }
 
   .btn-rsvp {
-    border: 1px solid rgba(255,255,255,0.06);
-    background: #0F141B;
+    border: 1px solid var(--border);
+    background: var(--surface);
     color: var(--muted);
   }
 
   .btn-rsvp:hover,
   .btn-rsvp.active {
-    border-color: rgba(59, 130, 246, 0.5);
-    color: #E6EDF3;
-    background: rgba(59, 130, 246, 0.14);
+    border-color: var(--primary-border);
+    color: var(--text);
+    background: var(--nav-active-bg);
   }
 
   .btn-rsvp-no:hover,
   .btn-rsvp-no.active {
-    border-color: rgba(255, 95, 103, 0.5);
-    color: #ffb4ba;
-    background: rgba(255, 95, 103, 0.12);
+    border-color: var(--danger);
+    color: var(--danger);
+    background: var(--danger-subtle);
   }
 
   .chat-box {
@@ -852,10 +853,8 @@
     flex-direction: column;
     gap: 10px;
     margin-bottom: 12px;
-    border: 1px solid rgba(255,255,255,0.06);
-    background:
-      radial-gradient(55rem 24rem at 0% -10%, rgba(16, 116, 131, 0.15) 0%, transparent 60%),
-      linear-gradient(180deg, rgba(9, 15, 24, 0.95), rgba(7, 12, 20, 0.95));
+    border: 1px solid var(--chat-border);
+    background: var(--thread-bg);
   }
 
   .empty-chat {
@@ -887,32 +886,32 @@
   .msg-author {
     font-size: 11px;
     font-weight: 700;
-    color: #E6EDF3;
+    color: var(--text);
   }
 
   .message.own .msg-author {
-    color: #9AA4AF;
+    color: var(--muted);
   }
 
   .msg-time {
     font-size: 10px;
-    color: #7593ad;
+    color: var(--muted);
   }
 
   .msg-bubble {
     padding: 9px 14px;
     border-radius: 18px;
-    background: #101d2d;
-    border: 1px solid #24445c;
+    background: var(--bubble-bg);
+    border: 1px solid var(--bubble-border);
     font-size: 14px;
     line-height: 1.5;
-    color: #d7e9f8;
+    color: var(--bubble-text);
     word-wrap: break-word;
   }
 
   .message.own .msg-bubble {
-    background: rgba(59, 130, 246, 0.16);
-    border-color: rgba(59, 130, 246, 0.4);
+    background: var(--own-bubble-bg);
+    border-color: var(--own-bubble-border);
     color: var(--text);
     border-bottom-right-radius: 4px;
   }
@@ -932,8 +931,8 @@
   }
 
   .emoji-btn {
-    background: rgba(59, 130, 246, 0.1);
-    border: 1px solid #24445c;
+    background: var(--primary-subtle);
+    border: 1px solid var(--bubble-border);
     color: var(--primary);
     border-radius: 8px;
     padding: 8px 10px;
@@ -944,7 +943,7 @@
   }
 
   .emoji-btn:hover {
-    background: rgba(59, 130, 246, 0.18);
+    background: var(--nav-active-bg);
   }
 
   .msg-input {
@@ -975,8 +974,10 @@
     position: absolute;
     bottom: 52px;
     left: 0;
-    background: #0e1928;
-    border: 1px solid #24445c;
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--chat-border);
     border-radius: 14px;
     padding: 10px;
     display: flex;
@@ -985,6 +986,7 @@
     max-width: 280px;
     box-shadow: var(--shadow-lg);
     z-index: 10;
+    animation: rise-in 0.18s ease;
   }
 
   .emoji-item {
@@ -998,7 +1000,7 @@
   }
 
   .emoji-item:hover {
-    background: rgba(59, 130, 246, 0.12);
+    background: var(--nav-hover-bg);
   }
 
   .loading {

@@ -396,7 +396,7 @@
 
   .error-state h2 {
     margin: 0 0 10px;
-    color: #ffb4ba;
+    color: var(--danger);
     font-size: 1.3rem;
   }
 
@@ -407,8 +407,8 @@
 
   .btn-back {
     padding: 8px 14px;
-    border: 1px solid rgba(59, 130, 246, 0.36);
-    background: rgba(59, 130, 246, 0.09);
+    border: 1px solid var(--primary-border);
+    background: var(--primary-subtle);
     color: var(--primary);
     border-radius: 999px;
     cursor: pointer;
@@ -419,7 +419,7 @@
   }
 
   .btn-back:hover {
-    background: rgba(59, 130, 246, 0.16);
+    background: var(--nav-active-bg);
   }
 
   .profile-header {
@@ -444,8 +444,8 @@
     border-radius: 50%;
     overflow: hidden;
     flex-shrink: 0;
-    border: 2px solid rgba(59, 130, 246, 0.35);
-    background: rgba(59, 130, 246, 0.12);
+    border: 2px solid var(--primary-border);
+    background: var(--primary-subtle);
   }
 
   .avatar img {
@@ -460,7 +460,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #E6EDF3;
+    color: var(--primary);
     font-size: 2rem;
     font-weight: 700;
   }
@@ -472,7 +472,7 @@
   .name {
     margin: 0 0 4px;
     font-size: 1.45rem;
-    color: #E6EDF3;
+    color: var(--text);
     text-transform: uppercase;
     letter-spacing: 0.03em;
   }
@@ -485,7 +485,7 @@
 
   .bio {
     margin: 0;
-    color: #E6EDF3;
+    color: var(--text-2);
     font-size: 14px;
     line-height: 1.5;
   }
@@ -509,8 +509,8 @@
     justify-content: center;
     align-items: center;
     min-height: 92px;
-    background: #0F141B;
-    border: 1px solid rgba(255,255,255,0.06);
+    background: var(--card-bg-solid);
+    border: 1px solid var(--border);
     border-radius: 12px;
     padding: 14px;
     flex: 1;
@@ -518,12 +518,12 @@
 
   .stat strong {
     font-size: 1.3rem;
-    color: #ebf5ff;
+    color: var(--text);
   }
 
   .stat span {
     font-size: 11px;
-    color: #88a3bc;
+    color: var(--muted);
     margin-top: 4px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -537,7 +537,7 @@
   .posts-section h3 {
     margin: 0 0 14px;
     font-size: 1.05rem;
-    color: #E6EDF3;
+    color: var(--text);
     text-transform: uppercase;
     letter-spacing: 0.07em;
   }
@@ -562,7 +562,7 @@
   .msg-title {
     font-size: 1.05rem;
     font-weight: 700;
-    color: #E6EDF3;
+    color: var(--text);
     margin: 0 0 8px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -595,16 +595,16 @@
 
   .post-author {
     font-weight: 700;
-    color: #E6EDF3;
+    color: var(--text);
   }
 
   .post-privacy-badge {
-    background: #0F141B;
-    border: 1px solid rgba(255,255,255,0.06);
+    background: var(--card-bg-solid);
+    border: 1px solid var(--border);
     padding: 2px 8px;
     border-radius: 12px;
     font-size: 11px;
-    color: #9AA4AF;
+    color: var(--muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
@@ -617,7 +617,7 @@
 
   .post-content {
     margin: 0 0 12px;
-    color: #E6EDF3;
+    color: var(--text-2);
     line-height: 1.5;
     font-size: 14px;
   }
@@ -652,8 +652,8 @@
   .post-image {
     border-radius: 8px;
     overflow: hidden;
-    border: 1px solid rgba(255,255,255,0.06);
-    background: #08111c;
+    border: 1px solid var(--border);
+    background: var(--bg-deep);
     width: min(100%, 420px);
     height: 220px;
     display: flex;
@@ -695,24 +695,24 @@
   .action-btn {
     padding: 6px 12px;
     background: transparent;
-    border: 1px solid rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
     border-radius: 20px;
     cursor: pointer;
     font-size: 12px;
-    color: #9bb5cd;
+    color: var(--text-2);
     transition: all 0.2s;
   }
 
   .action-btn:hover {
-    border-color: rgba(59, 130, 246, 0.36);
+    border-color: var(--primary-border);
     color: var(--primary);
-    background: rgba(59, 130, 246, 0.08);
+    background: var(--nav-hover-bg);
   }
 
   .comments-section {
     margin-top: 12px;
     padding-top: 12px;
-    border-top: 1px solid #1d3248;
+    border-top: 1px solid var(--border-subtle);
   }
 
   .comments-list {
@@ -731,12 +731,12 @@
   .comment-author {
     font-weight: 600;
     font-size: 12px;
-    color: #E6EDF3;
+    color: var(--text);
   }
 
   .comment-text {
     font-size: 13px;
-    color: #b9cfe3;
+    color: var(--text-2);
   }
 
   .comment-input-row {
@@ -747,12 +747,12 @@
   .comment-input {
     flex: 1;
     padding: 8px 12px;
-    border: 1.5px solid rgba(255,255,255,0.06);
+    border: 1.5px solid var(--input-border);
     border-radius: 20px;
     font-size: 13px;
     outline: none;
-    background: #0F141B;
-    color: #E6EDF3;
+    background: var(--input-bg);
+    color: var(--text);
   }
 
   .comment-input:focus {
@@ -762,9 +762,9 @@
 
   .comment-btn {
     padding: 8px 14px;
-    background: rgba(59, 130, 246, 0.16);
-    color: #E6EDF3;
-    border: none;
+    background: var(--primary-subtle);
+    color: var(--primary);
+    border: 1px solid var(--primary-border);
     border-radius: 20px;
     cursor: pointer;
     font-weight: 700;
@@ -774,7 +774,7 @@
   }
 
   .comment-btn:hover {
-    background: rgba(59, 130, 246, 0.24);
+    background: var(--nav-active-bg);
   }
 
   .comment-btn:disabled,
@@ -791,15 +791,15 @@
     height: 34px;
     flex-shrink: 0;
     border-radius: 50%;
-    background: rgba(59, 130, 246, 0.1);
-    border: 1px solid rgba(59, 130, 246, 0.25);
+    background: var(--primary-subtle);
+    border: 1px solid var(--primary-border);
     color: var(--primary);
     cursor: pointer;
     transition: background 0.2s;
   }
 
   .comment-attach:hover {
-    background: rgba(59, 130, 246, 0.2);
+    background: var(--nav-active-bg);
   }
 
   .comment-img-preview {
@@ -812,7 +812,7 @@
     max-height: 120px;
     max-width: 220px;
     border-radius: 8px;
-    border: 1px solid rgba(59, 130, 246, 0.3);
+    border: 1px solid var(--primary-border);
     display: block;
   }
 
@@ -823,7 +823,7 @@
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: #e53e3e;
+    background: var(--danger);
     color: #fff;
     border: none;
     font-size: 10px;
@@ -847,7 +847,7 @@
     max-height: 160px;
     max-width: 280px;
     border-radius: 8px;
-    border: 1px solid rgba(59, 130, 246, 0.25);
+    border: 1px solid var(--primary-border);
     margin: 4px 0;
     display: block;
   }
@@ -883,7 +883,7 @@
 
   .stat-btn:hover {
     transform: translateY(-1px);
-    border-color: rgba(59, 130, 246, 0.36);
+    border-color: var(--primary-border);
   }
 
   .stat-btn:disabled {
@@ -908,11 +908,14 @@
     z-index: 201;
     width: 340px;
     max-width: 95vw;
-    background: var(--card-bg);
-    border: 1px solid rgba(120,160,255,0.15);
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
     border-radius: 14px;
-    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    box-shadow: var(--shadow-xl);
     overflow: hidden;
+    animation: rise-in 0.18s ease;
   }
 
   .user-list-header {
@@ -922,7 +925,7 @@
     padding: 14px 18px;
     font-weight: 700;
     font-size: 15px;
-    border-bottom: 1px solid rgba(120,160,255,0.1);
+    border-bottom: 1px solid var(--border-subtle);
     color: var(--text);
   }
 
@@ -963,13 +966,13 @@
     text-align: left;
     transition: background 0.15s;
   }
-  .user-list-item:hover { background: rgba(59,130,246,0.08); }
+  .user-list-item:hover { background: var(--nav-hover-bg); }
 
   .uli-avatar {
     width: 38px;
     height: 38px;
     border-radius: 50%;
-    background: rgba(59,130,246,0.15);
+    background: var(--primary-subtle);
     color: var(--primary);
     font-weight: 700;
     display: flex;

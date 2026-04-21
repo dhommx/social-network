@@ -66,9 +66,9 @@
 
 .btn-requested {
   padding: 7px 16px;
-  background: #0F141B;
-  color: #90abc4;
-  border: 1px solid rgba(255,255,255,0.06);
+  background: var(--surface);
+  color: var(--text-2);
+  border: 1px solid var(--border);
     border-radius: 999px;
   font-size: 12px;
     font-weight: 700;
@@ -81,12 +81,12 @@
   .btn-requested:hover {
     transform: none;
   }
-  
+
   .btn-follow {
     padding: 7px 16px;
-    background: rgba(59, 130, 246, 0.16);
-    color: var(--text);
-    border: none;
+    background: var(--primary-subtle);
+    color: var(--primary);
+    border: 1px solid var(--primary-border);
     border-radius: 999px;
     font-size: 12px;
     font-weight: 700;
@@ -97,14 +97,14 @@
   }
 
   .btn-follow:hover {
-    background: rgba(59, 130, 246, 0.24);
+    background: var(--nav-active-bg);
   }
 
   .btn-unfollow {
     padding: 7px 16px;
-    background: #0F141B;
-    color: #9fb8cf;
-    border: 1px solid rgba(255,255,255,0.06);
+    background: var(--surface);
+    color: var(--text-2);
+    border: 1px solid var(--border);
     border-radius: 999px;
     font-size: 12px;
     font-weight: 700;
@@ -115,8 +115,8 @@
   }
 
   .btn-unfollow:hover {
-    border-color: rgba(255, 95, 103, 0.5);
-    color: #ffafb4;
-    background: rgba(255, 95, 103, 0.12);
+    border-color: var(--danger);
+    color: var(--danger);
+    background: var(--danger-subtle);
   }
 </style>

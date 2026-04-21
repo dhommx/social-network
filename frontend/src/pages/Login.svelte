@@ -85,42 +85,59 @@
   }
 
   .auth-shell {
-    width: min(1120px, 100%);
+    width: min(1100px, 100%);
     display: grid;
     grid-template-columns: 1fr 0.95fr;
-    gap: 20px;
+    gap: 18px;
     align-items: stretch;
   }
 
   .auth-brand-panel,
   .auth-card {
-    border: 1px solid var(--border);
+    border: 1px solid var(--glass-border);
     border-radius: var(--radius-lg);
     background: var(--glass-bg);
-    box-shadow: var(--shadow-lg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: var(--shadow-xl);
   }
 
   .auth-brand-panel {
-    padding: 44px 40px;
+    padding: 48px 44px;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 14px;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .auth-brand-panel::before {
+    content: '';
+    position: absolute;
+    top: -40%;
+    right: -20%;
+    width: 60%;
+    height: 80%;
+    background: radial-gradient(ellipse, var(--primary-subtle) 0%, transparent 70%);
+    pointer-events: none;
   }
 
   .eyebrow {
     margin: 0;
-    color: #9AA4AF;
+    color: var(--primary);
     font-size: 11px;
-    letter-spacing: 0.16em;
+    font-weight: 700;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
   }
 
   .auth-brand-panel h1 {
-    font-size: clamp(2.2rem, 3.1vw, 3.6rem);
-    line-height: 0.95;
+    font-size: clamp(2.4rem, 3.2vw, 3.8rem);
+    line-height: 0.94;
     text-transform: uppercase;
-    color: #ebf5ff;
+    color: var(--text);
+    letter-spacing: -0.01em;
   }
 
   .brand-copy {
@@ -128,44 +145,48 @@
     color: var(--muted);
     max-width: 42ch;
     font-size: 14px;
+    line-height: 1.6;
   }
 
   .brand-quote {
-    border-left: 2px solid rgba(59, 130, 246, 0.5);
-    padding-left: 12px;
-    color: #b7cee2;
+    border-left: 2px solid var(--primary-border);
+    padding-left: 14px;
+    color: var(--text-2);
     font-size: 13px;
     font-style: italic;
     max-width: 40ch;
+    line-height: 1.6;
   }
 
   .auth-card {
-    padding: 36px 34px;
+    padding: 40px 36px;
     width: 100%;
     max-width: 500px;
-    min-width: 380px;
+    min-width: 360px;
     justify-self: stretch;
   }
 
   .logo {
     width: 44px;
     height: 44px;
-    border-radius: 12px;
-    border: 1px solid rgba(59, 130, 246, 0.5);
+    border-radius: 13px;
+    border: 1.5px solid var(--primary-border);
     color: var(--primary);
-    background: rgba(59, 130, 246, 0.08);
+    background: var(--primary-subtle);
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 16px;
-    text-shadow: 0 0 10px rgba(59, 130, 246, 0.45);
+    margin-bottom: 18px;
+    font-size: 18px;
+    text-shadow: var(--shadow-neon);
   }
 
   h2 {
-    margin: 0 0 18px 0;
-    font-size: 2.05rem;
-    color: #E6EDF3;
+    margin: 0 0 20px;
+    font-size: 2rem;
+    color: var(--text);
     text-transform: uppercase;
+    letter-spacing: -0.01em;
   }
 
   .fields {
@@ -175,44 +196,42 @@
     margin-bottom: 20px;
   }
 
-  .fields :global(button) {
-    margin-top: 4px;
-  }
-
   .field {
-    background: #0F141B;
-    border: 1.5px solid #20364d;
-    color: #dbedff;
-    font-size: 15px;
-    padding: 13px 14px;
+    background: var(--input-bg);
+    border: 1.5px solid var(--input-border);
+    color: var(--text);
+    font-size: 14px;
+    padding: 12px 14px;
+    border-radius: 13px;
   }
 
   .field:focus {
     border-color: var(--primary);
+    box-shadow: var(--focus-ring);
   }
 
   .btn-primary {
     width: 100%;
     padding: 13px;
     background: linear-gradient(90deg, var(--primary-strong), var(--primary));
-    color: #032423;
+    color: var(--primary-btn-text);
     border: none;
     border-radius: 999px;
     font-size: 14px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
+    margin-bottom: 4px;
     transition: transform 0.2s, box-shadow 0.2s;
-    margin-bottom: 16px;
   }
 
   .btn-primary:hover {
     transform: translateY(-1px);
-    box-shadow: 0 0 18px var(--primary-glow);
+    box-shadow: 0 6px 22px var(--primary-glow);
   }
 
   .btn-primary:disabled {
-    opacity: 0.6;
+    opacity: 0.55;
     cursor: not-allowed;
     transform: none;
     box-shadow: none;
@@ -220,40 +239,55 @@
 
   .divider {
     text-align: center;
-    color: #86a1bc;
-    font-size: 12px;
+    color: var(--muted);
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    margin: 8px 0 16px;
+    margin: 14px 0;
+    position: relative;
   }
+
+  .divider::before,
+  .divider::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 28%;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .divider::before { left: 0; }
+  .divider::after  { right: 0; }
 
   .btn-outline {
     width: 100%;
     padding: 13px;
-    background: rgba(59, 130, 246, 0.08);
+    background: var(--primary-subtle);
     color: var(--primary);
-    border: 1.5px solid rgba(59, 130, 246, 0.4);
+    border: 1.5px solid var(--primary-border);
     border-radius: 999px;
     font-size: 14px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    transition: background 0.2s;
+    transition: background 0.2s, box-shadow 0.2s;
   }
 
   .btn-outline:hover {
-    background: rgba(59, 130, 246, 0.16);
+    background: var(--nav-active-bg);
+    box-shadow: 0 4px 16px var(--primary-glow);
   }
 
   .msg {
     padding: 10px 14px;
-    background: rgba(255, 95, 103, 0.14);
-    border: 1px solid rgba(255, 95, 103, 0.4);
-    color: #ffb5ba;
-    border-radius: 8px;
+    background: var(--danger-subtle);
+    border: 1px solid rgba(244, 63, 94, 0.3);
+    color: var(--danger);
+    border-radius: 10px;
     font-size: 13px;
     font-weight: 500;
-    margin: 0 0 16px 0;
+    margin: 0 0 14px;
   }
 
   @media (max-width: 900px) {
@@ -263,14 +297,14 @@
     }
 
     .auth-brand-panel {
-      padding: 30px 24px;
+      padding: 32px 26px;
     }
 
     .auth-card {
       justify-self: stretch;
       max-width: none;
       min-width: 0;
-      padding: 24px 20px;
+      padding: 26px 22px;
     }
   }
 </style>
