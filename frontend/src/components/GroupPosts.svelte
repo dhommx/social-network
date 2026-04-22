@@ -215,10 +215,10 @@
     return typeof content === "string" && content.length > POST_PREVIEW_LIMIT;
   }
 
-  function displayedPostContent(post) {
-    const content = post?.content || "";
-    if (!isLongPost(content) || expandedPosts[post.id]) return content;
-    return content.slice(0, POST_PREVIEW_LIMIT).trimEnd() + "...";
+  function displayedPostContent(content, isExpanded) {
+    const safeContent = typeof content === "string" ? content : "";
+    if (!isLongPost(safeContent) || isExpanded) return safeContent;
+    return safeContent.slice(0, POST_PREVIEW_LIMIT).trimEnd() + "...";
   }
 
   function togglePostExpanded(postId) {
@@ -328,7 +328,7 @@
               </div>
 
               {#if post.content}
-                <p class="post-text whitespace-pre-wrap">{displayedPostContent(post)}</p>
+                <p class="post-text whitespace-pre-wrap">{displayedPostContent(post.content, expandedPosts[post.id])}</p>
                 {#if isLongPost(post.content)}
                   <button type="button" class="action-btn" on:click={() => togglePostExpanded(post.id)}>
                     {expandedPosts[post.id] ? "Show less" : "Show all"}

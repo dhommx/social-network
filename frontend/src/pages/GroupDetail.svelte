@@ -38,6 +38,7 @@
   let events = [];
   let showCreateEvent = false;
   let newEvent = { title: "", description: "", eventTime: "" };
+  let minEventTime = "";
 
   $: isMember = myRole === "creator" || myRole === "member";
   $: acceptedMembers = members.filter(m => m.status === "accepted");
@@ -208,6 +209,15 @@
 
   async function createEvent() {
     if (!newEvent.title.trim() || !newEvent.eventTime) return;
+    const selectedTime = new Date(newEvent.eventTime);
+    if (Number.isNaN(selectedTime.getTime())) {
+      showAlert("Please choose a valid date and time.");
+      return;
+    }
+    if (selectedTime <= new Date()) {
+      showAlert("Event time must be in the future.");
+      return;
+    }
     try {
       await api("/group-events", {
         method: "POST",
@@ -247,6 +257,11 @@
     return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   }
 
+  function getLocalDateTimeInputValue(date) {
+    const tzOffsetMs = date.getTimezoneOffset() * 60000;
+    return new Date(date.getTime() - tzOffsetMs).toISOString().slice(0, 16);
+  }
+
   function formatEventTime(dateStr) {
     const d = new Date(dateStr);
     return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
@@ -256,6 +271,10 @@
     if (!ts) return "";
     const d = new Date(ts);
     return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  }
+
+  $: if (showCreateEvent) {
+    minEventTime = getLocalDateTimeInputValue(new Date());
   }
 
   onMount(async () => {
@@ -504,6 +523,7 @@
                     id="evt-time"
                     type="datetime-local"
                     bind:value={newEvent.eventTime}
+                    min={minEventTime}
                     class="form-input"
                   />
                 </div>

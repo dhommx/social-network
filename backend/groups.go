@@ -646,6 +646,16 @@ func createGroupEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	eventTime, parseErr := parseGroupEventTime(req.EventTime)
+	if parseErr != nil {
+		http.Error(w, "Invalid event time", 400)
+		return
+	}
+	if !eventTime.After(time.Now()) {
+		http.Error(w, "Event time must be in the future", 400)
+		return
+	}
+
 	// Must be accepted member
 	var status string
 	err := db.QueryRow(`SELECT status FROM group_members WHERE group_id = ? AND user_id = ?`, req.GroupID, userID).Scan(&status)
@@ -684,6 +694,20 @@ func createGroupEvent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{"message": "Event created", "eventId": eventID})
+}
+
+func parseGroupEventTime(raw string) (time.Time, error) {
+	layouts := []string{
+		"2006-01-02T15:04",
+		"2006-01-02T15:04:05",
+		time.RFC3339,
+	}
+	for _, layout := range layouts {
+		if t, err := time.ParseInLocation(layout, raw, time.Local); err == nil {
+			return t, nil
+		}
+	}
+	return time.Time{}, fmt.Errorf("invalid event time format")
 }
 
 func getGroupEvents(w http.ResponseWriter, r *http.Request) {
