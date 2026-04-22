@@ -8,10 +8,24 @@
   let email="", password="", firstName="", lastName="", username="";
   let dob="", nickname="", about="";
   let avatarFile;
+  let avatarError = "";
   let msg="";
   let msgType = "error";
   let isSubmitting = false;
   let errors = {};
+
+  const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+  const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
+
+  function verifyImageLoads(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(); };
+      img.src = url;
+    });
+  }
 
   $: bioLeft = BIO_LIMIT - about.length;
 
@@ -85,8 +99,27 @@
     return Object.keys(e).length === 0;
   }
 
-  function handleFileChange(e) {
-    avatarFile = e.target.files[0];
+  async function handleFileChange(e) {
+    avatarError = "";
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+      avatarError = "Only JPG, PNG, GIF, or WebP images are allowed.";
+      e.target.value = "";
+      return;
+    }
+    if (file.size > MAX_AVATAR_SIZE) {
+      avatarError = "Avatar must be 5 MB or less.";
+      e.target.value = "";
+      return;
+    }
+    try {
+      await verifyImageLoads(file);
+      avatarFile = file;
+    } catch {
+      avatarError = "File is not a valid image.";
+      e.target.value = "";
+    }
   }
 
   async function register() {
@@ -112,7 +145,7 @@
       msgType = "success";
       dispatch('register');
     } catch (e) {
-      msg = e.message;
+      msg = e instanceof Error ? e.message : "Registration failed.";
       msgType = "error";
     } finally {
       isSubmitting = false;
@@ -211,11 +244,14 @@
         </div>
 
         <div class="file-group">
-          <label class="file-label" for="avatar-file">
+          <label class="file-label" for="avatar-file" class:file-label-error={avatarError}>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
             {avatarFile ? avatarFile.name : "Upload avatar (optional)"}
           </label>
-          <input type="file" id="avatar-file" accept="image/*" on:change={handleFileChange} style="display:none" />
+          <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/gif,image/webp" on:change={handleFileChange} style="display:none" />
+          {#if avatarError}
+            <span class="err-hint">{avatarError}</span>
+          {/if}
         </div>
 
         <button type="submit" class="btn-primary" disabled={isSubmitting}>
@@ -428,6 +464,11 @@
     border-color: var(--primary-border);
     color: var(--primary);
     background: var(--primary-subtle);
+  }
+
+  .file-label-error {
+    border-color: var(--danger);
+    color: var(--danger);
   }
 
   .btn-primary {

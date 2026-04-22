@@ -160,6 +160,9 @@ func handleGroupMessage(userID int, msg WSMessage) {
 	if msg.Content == "" || msg.GroupID == 0 {
 		return
 	}
+	if len([]rune(msg.Content)) > 500 {
+		return
+	}
 
 	// Verify user is accepted member
 	var status string

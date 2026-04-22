@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"strconv"
@@ -12,6 +13,23 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 )
+
+const maxAvatarFileSize = 5 * 1024 * 1024 // 5 MB
+
+func validateAvatarFile(file multipart.File, handler *multipart.FileHeader) error {
+	if handler.Size > maxAvatarFileSize {
+		return fmt.Errorf("Avatar must be 5 MB or less")
+	}
+	buf := make([]byte, 512)
+	n, _ := file.Read(buf)
+	ct := http.DetectContentType(buf[:n])
+	switch ct {
+	case "image/jpeg", "image/png", "image/gif", "image/webp":
+		return nil
+	default:
+		return fmt.Errorf("Avatar must be a JPG, PNG, GIF, or WebP image")
+	}
+}
 
 func getUsers(w http.ResponseWriter, r *http.Request) {
 	if _, ok := requireUser(w, r); !ok {
@@ -99,6 +117,11 @@ func register(w http.ResponseWriter, r *http.Request) {
 	file, handler, err := r.FormFile("avatar")
 	if err == nil {
 		defer file.Close()
+		if valErr := validateAvatarFile(file, handler); valErr != nil {
+			http.Error(w, valErr.Error(), 400)
+			return
+		}
+		file.Seek(0, 0)
 		os.MkdirAll("uploads", os.ModePerm)
 		filename := fmt.Sprintf("./uploads/%d_%s", time.Now().Unix(), handler.Filename)
 		dst, _ := os.Create(filename)
@@ -362,6 +385,11 @@ func updateProfile(w http.ResponseWriter, r *http.Request) {
 	file, handler, err := r.FormFile("avatar")
 	if err == nil {
 		defer file.Close()
+		if valErr := validateAvatarFile(file, handler); valErr != nil {
+			http.Error(w, valErr.Error(), 400)
+			return
+		}
+		file.Seek(0, 0)
 		os.MkdirAll("uploads", os.ModePerm)
 		filename := fmt.Sprintf("./uploads/avatar_%d_%s", time.Now().Unix(), handler.Filename)
 		dst, _ := os.Create(filename)
@@ -422,4 +450,87 @@ func getMyFollowers(w http.ResponseWriter, r *http.Request) {
 		followers = []Follower{}
 	}
 	json.NewEncoder(w).Encode(followers)
+}
+
+func deleteAccount(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	tx, err := db.Begin()
+	if err != nil {
+		http.Error(w, "Failed to delete account", 500)
+		return
+	}
+	defer tx.Rollback()
+
+	type step struct {
+		query string
+		args  []interface{}
+	}
+
+	steps := []step{
+		// Notifications
+		{"DELETE FROM notifications WHERE recipient_id = ? OR actor_id = ?", []interface{}{userID, userID}},
+		// Direct messages
+		{"DELETE FROM direct_messages WHERE sender_id = ? OR receiver_id = ?", []interface{}{userID, userID}},
+		// Event responses by this user
+		{"DELETE FROM event_responses WHERE user_id = ?", []interface{}{userID}},
+		// Owned groups: clean up everything inside them first
+		{"DELETE FROM event_responses WHERE event_id IN (SELECT id FROM group_events WHERE group_id IN (SELECT id FROM groups_ WHERE creator_id = ?))", []interface{}{userID}},
+		{"DELETE FROM group_post_likes WHERE post_id IN (SELECT id FROM group_posts WHERE group_id IN (SELECT id FROM groups_ WHERE creator_id = ?))", []interface{}{userID}},
+		{"DELETE FROM group_post_comments WHERE post_id IN (SELECT id FROM group_posts WHERE group_id IN (SELECT id FROM groups_ WHERE creator_id = ?))", []interface{}{userID}},
+		{"DELETE FROM group_events WHERE group_id IN (SELECT id FROM groups_ WHERE creator_id = ?)", []interface{}{userID}},
+		{"DELETE FROM group_posts WHERE group_id IN (SELECT id FROM groups_ WHERE creator_id = ?)", []interface{}{userID}},
+		{"DELETE FROM group_messages WHERE group_id IN (SELECT id FROM groups_ WHERE creator_id = ?)", []interface{}{userID}},
+		{"DELETE FROM group_members WHERE group_id IN (SELECT id FROM groups_ WHERE creator_id = ?)", []interface{}{userID}},
+		{"DELETE FROM groups_ WHERE creator_id = ?", []interface{}{userID}},
+		// Group content by this user in other groups
+		{"DELETE FROM group_post_likes WHERE post_id IN (SELECT id FROM group_posts WHERE user_id = ?)", []interface{}{userID}},
+		{"DELETE FROM group_post_comments WHERE post_id IN (SELECT id FROM group_posts WHERE user_id = ?)", []interface{}{userID}},
+		{"DELETE FROM group_post_comments WHERE user_id = ?", []interface{}{userID}},
+		{"DELETE FROM group_post_likes WHERE user_id = ?", []interface{}{userID}},
+		{"DELETE FROM group_posts WHERE user_id = ?", []interface{}{userID}},
+		{"DELETE FROM group_messages WHERE user_id = ?", []interface{}{userID}},
+		{"DELETE FROM group_members WHERE user_id = ?", []interface{}{userID}},
+		// Follow data
+		{"DELETE FROM follow_requests WHERE follower_id = ? OR following_id = ?", []interface{}{userID, userID}},
+		{"DELETE FROM followers WHERE follower_id = ? OR following_id = ?", []interface{}{userID, userID}},
+		// User's own posts and all related data
+		{"DELETE FROM post_likes WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)", []interface{}{userID}},
+		{"DELETE FROM comments WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)", []interface{}{userID}},
+		{"DELETE FROM post_viewers WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)", []interface{}{userID}},
+		{"DELETE FROM post_media WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)", []interface{}{userID}},
+		{"DELETE FROM posts WHERE user_id = ?", []interface{}{userID}},
+		// Remaining likes/comments/viewers by this user on other posts
+		{"DELETE FROM post_likes WHERE user_id = ?", []interface{}{userID}},
+		{"DELETE FROM comments WHERE user_id = ?", []interface{}{userID}},
+		{"DELETE FROM post_viewers WHERE user_id = ?", []interface{}{userID}},
+		// Sessions and user row
+		{"DELETE FROM sessions WHERE user_id = ?", []interface{}{userID}},
+		{"DELETE FROM users WHERE id = ?", []interface{}{userID}},
+	}
+
+	for _, s := range steps {
+		if _, err := tx.Exec(s.query, s.args...); err != nil {
+			http.Error(w, "Failed to delete account", 500)
+			return
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		http.Error(w, "Failed to delete account", 500)
+		return
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session",
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		Expires:  time.Now().Add(-time.Hour),
+	})
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Account deleted"})
 }

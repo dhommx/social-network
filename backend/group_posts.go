@@ -260,6 +260,10 @@ func createGroupPostComment(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "content or image required", http.StatusBadRequest)
 		return
 	}
+	if len([]rune(content)) > 200 {
+		http.Error(w, "Comment must be 200 characters or less", http.StatusBadRequest)
+		return
+	}
 
 	var groupID int
 	err = db.QueryRow(`SELECT group_id FROM group_posts WHERE id = ?`, postID).Scan(&groupID)

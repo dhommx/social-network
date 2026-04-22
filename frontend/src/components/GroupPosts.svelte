@@ -67,6 +67,7 @@
   let canViewPosts = false;
   const POST_PREVIEW_LIMIT = 150;
   const POST_MAX_LENGTH = 5000;
+  const COMMENT_MAX = 200;
 
   $: currentMember = members.find(m => m.id === userId) || null;
   $: canViewPosts = myRole === "creator" || myRole === "member";
@@ -225,7 +226,9 @@
   }
 
   async function addGroupPostComment(postId) {
-    if ((!newGroupComment[postId]?.trim() && !groupCommentImage[postId]) || commentSubmitting[postId]) return;
+    const text = newGroupComment[postId] || "";
+    if ((!text.trim() && !groupCommentImage[postId]) || commentSubmitting[postId]) return;
+    if (text.length > COMMENT_MAX) return;
     commentSubmitting[postId] = true;
     try {
       const form = new FormData();
@@ -319,7 +322,7 @@
             </div>
             <div class="post-right">
               <div class="post-header">
-                <span class="post-author">{post.author}</span>
+                <span class="post-author">@{post.author}</span>
                 <span class="post-badge">Group</span>
                 <span class="post-time">{post.createdAt}</span>
               </div>
@@ -384,7 +387,7 @@
                       </div>
                       <div class="comment-content">
                         <div class="comment-top">
-                          <span class="comment-author">{comment.author}</span>
+                          <span class="comment-author">@{comment.author}</span>
                           <span class="comment-time">{comment.createdAt}</span>
                         </div>
                         {#if comment.content}<p class="comment-text">{comment.content}</p>{/if}
@@ -419,12 +422,24 @@
                       bind:value={newGroupComment[post.id]}
                       placeholder="Add a comment..."
                       class="comment-input"
+                      class:comment-input-over={(newGroupComment[post.id] || '').length > COMMENT_MAX}
                       disabled={commentSubmitting[post.id]}
                       on:keydown={(e) => e.key === 'Enter' && addGroupPostComment(post.id)}
                     />
-                    <button on:click={() => addGroupPostComment(post.id)} class="comment-send" disabled={commentSubmitting[post.id]}>
+                    <button on:click={() => addGroupPostComment(post.id)} class="comment-send"
+                      disabled={commentSubmitting[post.id] || (newGroupComment[post.id] || '').length > COMMENT_MAX}>
                       {commentSubmitting[post.id] ? "Sending..." : "Reply"}
                     </button>
+                  </div>
+                  <div class="comment-counter-row">
+                    {#if (newGroupComment[post.id] || '').length > COMMENT_MAX}
+                      <span class="comment-over-msg">Max {COMMENT_MAX} characters</span>
+                    {:else}
+                      <span></span>
+                    {/if}
+                    <span class="comment-counter" class:comment-counter-over={(newGroupComment[post.id] || '').length > COMMENT_MAX}>
+                      {(newGroupComment[post.id] || '').length}/{COMMENT_MAX}
+                    </span>
                   </div>
                 </div>
               {/if}
@@ -859,6 +874,33 @@
     outline: none;
     border-color: var(--primary);
     box-shadow: var(--focus-ring);
+  }
+
+  .comment-input-over {
+    border-color: var(--danger) !important;
+  }
+
+  .comment-counter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 2px 4px 0;
+  }
+
+  .comment-counter {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .comment-counter-over {
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  .comment-over-msg {
+    font-size: 11px;
+    color: var(--danger);
+    font-weight: 500;
   }
 
   .comment-send {

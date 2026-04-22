@@ -764,6 +764,7 @@
             <EditProfile
               on:toProfile={() => (page = "profile")}
               on:profileUpdated={() => (page = "profile")}
+              on:accountDeleted={logout}
             />
           {:else}
             <p>Unknown page</p>

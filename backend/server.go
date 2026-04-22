@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"log"
 	"net/http"
+	"os"
 
 	dbpkg "social/pkg/db"
 
@@ -30,6 +31,7 @@ func main() {
 	http.HandleFunc("/api/user", getUserByID)
 	http.HandleFunc("/api/update-privacy", updatePrivacy)
 	http.HandleFunc("/api/update-profile", updateProfile)
+	http.HandleFunc("/api/delete-account", deleteAccount)
 	http.HandleFunc("/api/my-followers", getMyFollowers)
 	http.HandleFunc("/api/follow-requests", getFollowRequests)
 	http.HandleFunc("/api/follow-request/respond", respondFollowRequest)
@@ -113,7 +115,11 @@ func main() {
 
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
+		origin := os.Getenv("ALLOWED_ORIGIN")
+		if origin == "" {
+			origin = "http://localhost:5173"
+		}
+		w.Header().Set("Access-Control-Allow-Origin", origin)
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")

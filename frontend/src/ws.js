@@ -6,7 +6,7 @@ let active = false;
 
 function connect() {
   if (!active) return;
-  ws = new WebSocket("ws://localhost:8080/ws");
+  ws = new WebSocket(import.meta.env.VITE_WS_URL || "ws://localhost:8080/ws");
 
   ws.onmessage = (e) => {
     try {

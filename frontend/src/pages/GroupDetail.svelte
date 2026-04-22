@@ -16,7 +16,10 @@
   let userId = 0;
   let messages = [];
   let newMessage = "";
+  let chatError = "";
   let chatBox;
+
+  const CHAT_MAX = 500;
   let unsubWS;
 
   // Tab state
@@ -89,6 +92,11 @@
 
   function sendMessage() {
     if (!newMessage.trim()) return;
+    if (newMessage.length > CHAT_MAX) {
+      chatError = `Message must be ${CHAT_MAX} characters or less.`;
+      return;
+    }
+    chatError = "";
     const sent = sendWS({ type: "group_message", groupId, content: newMessage });
     if (sent) newMessage = "";
   }
@@ -397,7 +405,7 @@
                   {/if}
                   <div class="msg-content">
                     {#if showAvatar && !isOwn}
-                      <span class="msg-author">{msg.userName}</span>
+                      <span class="msg-author">@{msg.userName}</span>
                     {/if}
                     <div class="msg-bubble-wrap">
                       <div class="msg-bubble">{msg.content}</div>
@@ -426,10 +434,21 @@
                 on:keydown={handleKeydown}
                 placeholder="Message {group.title}…"
                 class="chat-input"
+                class:chat-input-over={newMessage.length > CHAT_MAX}
               />
-              <button class="send-btn" on:click={sendMessage} disabled={!newMessage.trim()} aria-label="Send message">
+              <button class="send-btn" on:click={sendMessage} disabled={!newMessage.trim() || newMessage.length > CHAT_MAX} aria-label="Send message">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
               </button>
+            </div>
+            <div class="chat-meta-row">
+              {#if chatError}
+                <span class="chat-error">{chatError}</span>
+              {:else}
+                <span></span>
+              {/if}
+              <span class="chat-counter" class:chat-counter-over={newMessage.length > CHAT_MAX}>
+                {newMessage.length}/{CHAT_MAX}
+              </span>
             </div>
           </div>
         </div>
@@ -582,7 +601,7 @@
                 <div class="request-row">
                   <div class="member-avatar request-avatar">{pending.name.charAt(0).toUpperCase()}</div>
                   <div class="request-info">
-                    <span class="member-name">{pending.name}</span>
+                    <span class="member-name">@{pending.name}</span>
                     <span class="request-label">wants to join</span>
                   </div>
                   <div class="request-actions">
@@ -645,7 +664,7 @@
                   {/if}
                 </div>
                 <div class="member-card-info">
-                  <span class="member-card-name">{member.name}</span>
+                  <span class="member-card-name">@{member.name}</span>
                   <span class="member-card-role" class:creator-role={member.role === "creator"}>
                     {member.role === "creator" ? "👑 Creator" : "Member"}
                   </span>
@@ -1096,6 +1115,8 @@
     display: flex;
     align-items: flex-end;
     gap: 6px;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .msg-row.own .msg-bubble-wrap {
@@ -1110,7 +1131,10 @@
     font-size: 14px;
     line-height: 1.55;
     color: var(--bubble-text, var(--text));
-    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    min-width: 0;
     border-bottom-left-radius: 4px;
   }
 
@@ -1186,6 +1210,34 @@
   }
 
   .chat-input::placeholder { color: var(--placeholder); }
+
+  .chat-input-over {
+    border-color: var(--danger) !important;
+  }
+
+  .chat-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 2px 2px 0;
+  }
+
+  .chat-error {
+    font-size: 11px;
+    color: var(--danger);
+    font-weight: 500;
+  }
+
+  .chat-counter {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  .chat-counter-over {
+    color: var(--danger);
+    font-weight: 600;
+  }
 
   .send-btn {
     width: 36px;

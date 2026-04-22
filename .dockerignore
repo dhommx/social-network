@@ -1,0 +1,7 @@
+.git
+frontend/
+node_modules/
+*.exe
+backend/*.exe
+backend/social.exe
+backend/backend.exe

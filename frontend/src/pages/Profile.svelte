@@ -19,6 +19,7 @@
 
   const ALLOWED_COMMENT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif"];
   const MAX_COMMENT_IMAGE_SIZE = 20 * 1024 * 1024;
+  const COMMENT_MAX = 200;
 
   function validateCommentImage(file) {
     return new Promise((resolve, reject) => {
@@ -253,7 +254,9 @@
   }
 
   async function addComment(postId) {
-    if ((!newComment[postId]?.trim() && !commentImage[postId]) || commentSubmitting[postId]) return;
+    const text = newComment[postId] || "";
+    if ((!text.trim() && !commentImage[postId]) || commentSubmitting[postId]) return;
+    if (text.length > COMMENT_MAX) return;
 
     commentSubmitting[postId] = true;
 
@@ -515,16 +518,28 @@
                       bind:value={newComment[post.id]}
                       placeholder="Write a comment…"
                       class="comment-input"
+                      class:comment-input-over={(newComment[post.id] || '').length > COMMENT_MAX}
                       disabled={commentSubmitting[post.id]}
                       on:keydown={(e) => e.key === 'Enter' && addComment(post.id)}
                     />
-                    <button on:click={() => addComment(post.id)} class="comment-send" disabled={commentSubmitting[post.id]}>
+                    <button on:click={() => addComment(post.id)} class="comment-send"
+                      disabled={commentSubmitting[post.id] || (newComment[post.id] || '').length > COMMENT_MAX}>
                       {#if commentSubmitting[post.id]}
                         <span class="sending-dot"></span>
                       {:else}
                         <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
                       {/if}
                     </button>
+                  </div>
+                  <div class="comment-counter-row">
+                    {#if (newComment[post.id] || '').length > COMMENT_MAX}
+                      <span class="comment-over-msg">Max {COMMENT_MAX} characters</span>
+                    {:else}
+                      <span></span>
+                    {/if}
+                    <span class="comment-counter" class:comment-counter-over={(newComment[post.id] || '').length > COMMENT_MAX}>
+                      {(newComment[post.id] || '').length}/{COMMENT_MAX}
+                    </span>
                   </div>
                 </div>
               {/if}
@@ -1126,6 +1141,19 @@
     border-color: var(--primary-border);
     color: var(--primary);
   }
+
+  .comment-input-over { border-color: var(--danger) !important; }
+
+  .comment-counter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 2px 4px 0;
+  }
+
+  .comment-counter { font-size: 11px; color: var(--muted); }
+  .comment-counter-over { color: var(--danger); font-weight: 600; }
+  .comment-over-msg { font-size: 11px; color: var(--danger); font-weight: 500; }
 
   .comment-send {
     width: 34px;

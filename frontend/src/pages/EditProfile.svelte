@@ -2,7 +2,7 @@
   import { createEventDispatcher } from 'svelte';
   import { api, fileUrl } from "../api";
   import { onMount } from "svelte";
-  import { showAlert } from "../stores/dialogStore.js";
+  import { showAlert, showConfirm } from "../stores/dialogStore.js";
 
   const dispatch = createEventDispatcher();
 
@@ -20,7 +20,7 @@
   let isLoading = false;
   let privacySaving = false;
 
-  const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png"];
+  const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
   const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
 
   function validateAvatarImage(file) {
@@ -85,7 +85,7 @@
     const file = event.target.files[0];
     if (!file) return;
     if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
-      avatarError = "Only JPG and PNG files are allowed.";
+      avatarError = "Only JPG, PNG, GIF, or WebP images are allowed.";
       event.target.value = "";
       return;
     }
@@ -105,6 +105,23 @@
 
   function toProfile() {
     dispatch('toProfile');
+  }
+
+  async function deleteAccount() {
+    const confirmed = await showConfirm(
+      "This will permanently delete your account and all associated data. This cannot be undone.",
+      () => {},
+      null,
+      "Delete Account",
+      { confirmText: "Delete", confirmVariant: "danger" }
+    );
+    if (!confirmed) return;
+    try {
+      await api("/delete-account", { method: "DELETE" });
+      dispatch('accountDeleted');
+    } catch (e) {
+      showAlert(e instanceof Error ? e.message : "Failed to delete account.");
+    }
   }
 
   async function togglePrivacy() {
@@ -222,13 +239,13 @@
           <p class="avatar-note">Recommended: Square JPG or PNG, max 5MB</p>
           {#if avatarError}<p class="avatar-error">{avatarError}</p>{/if}
           <label class="btn-change-photo" for="avatar-input">{avatarFile ? avatarFile.name : "Upload New Photo"}</label>
-          <input id="avatar-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" on:change={handleAvatarChange} style="display: none;" />
+          <input id="avatar-input" type="file" accept="image/jpeg,image/png,image/gif,image/webp" on:change={handleAvatarChange} style="display: none;" />
         </div>
 
         <div class="panel danger-panel">
           <p class="danger-title">Danger Zone</p>
           <p class="danger-text">Permanently delete your account and all associated data. This action cannot be undone.</p>
-          <button type="button" class="danger-btn">Delete Account</button>
+          <button type="button" class="danger-btn" on:click={deleteAccount}>Delete Account</button>
         </div>
       </aside>
     </div>

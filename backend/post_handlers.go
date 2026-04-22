@@ -364,6 +364,10 @@ func createComment(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Content or image required", 400)
 		return
 	}
+	if len([]rune(content)) > 200 {
+		http.Error(w, "Comment must be 200 characters or less", 400)
+		return
+	}
 
 	_, err = db.Exec("INSERT INTO comments(post_id, user_id, content, image) VALUES(?, ?, ?, ?)", postID, userID, content, imagePath)
 	if err != nil {
