@@ -284,6 +284,8 @@ func commentsHandler(w http.ResponseWriter, r *http.Request) {
 		getComments(w, r)
 	} else if r.Method == "POST" {
 		createComment(w, r)
+	} else if r.Method == "DELETE" {
+		deleteComment(w, r)
 	} else {
 		http.Error(w, "Method not allowed", 405)
 	}
@@ -300,7 +302,7 @@ func getComments(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := db.Query(`SELECT c.id, c.content, COALESCE(c.image,''), c.created_at, u.firstName, u.lastName, u.nickname FROM comments c JOIN users u ON c.user_id = u.id WHERE c.post_id = ? ORDER BY c.created_at ASC`, postID)
+	rows, err := db.Query(`SELECT c.id, c.content, COALESCE(c.image,''), c.created_at, u.firstName, u.lastName, u.nickname, c.user_id FROM comments c JOIN users u ON c.user_id = u.id WHERE c.post_id = ? ORDER BY c.created_at ASC`, postID)
 	if err != nil {
 		http.Error(w, "Failed to fetch comments", 500)
 		return
@@ -309,9 +311,9 @@ func getComments(w http.ResponseWriter, r *http.Request) {
 
 	var comments []map[string]interface{}
 	for rows.Next() {
-		var id int
+		var id, authorID int
 		var content, image, createdAt, firstName, lastName, nickname string
-		err := rows.Scan(&id, &content, &image, &createdAt, &firstName, &lastName, &nickname)
+		err := rows.Scan(&id, &content, &image, &createdAt, &firstName, &lastName, &nickname, &authorID)
 		if err != nil {
 			continue
 		}
@@ -319,7 +321,7 @@ func getComments(w http.ResponseWriter, r *http.Request) {
 		if nickname != "" {
 			name = nickname
 		}
-		comments = append(comments, map[string]interface{}{"id": id, "content": content, "image": image, "createdAt": createdAt, "author": name})
+		comments = append(comments, map[string]interface{}{"id": id, "content": content, "image": image, "createdAt": createdAt, "author": name, "authorId": authorID})
 	}
 
 	json.NewEncoder(w).Encode(comments)
@@ -369,4 +371,46 @@ func createComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(map[string]string{"message": "Comment created"})
+}
+
+func deleteComment(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	commentIDStr := r.URL.Query().Get("id")
+	commentID, err := strconv.Atoi(commentIDStr)
+	if err != nil || commentID <= 0 {
+		http.Error(w, "Invalid comment id", 400)
+		return
+	}
+
+	var commentUserID, postID int
+	var imagePath string
+	err = db.QueryRow("SELECT user_id, post_id, COALESCE(image,'') FROM comments WHERE id = ?", commentID).Scan(&commentUserID, &postID, &imagePath)
+	if err != nil {
+		http.Error(w, "Comment not found", 404)
+		return
+	}
+
+	if commentUserID != userID {
+		var postOwnerID int
+		err = db.QueryRow("SELECT user_id FROM posts WHERE id = ?", postID).Scan(&postOwnerID)
+		if err != nil || postOwnerID != userID {
+			http.Error(w, "Forbidden", 403)
+			return
+		}
+	}
+
+	if _, err = db.Exec("DELETE FROM comments WHERE id = ?", commentID); err != nil {
+		http.Error(w, "Failed to delete comment", 500)
+		return
+	}
+
+	if imagePath != "" {
+		os.Remove(imagePath)
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Comment deleted"})
 }

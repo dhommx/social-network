@@ -4,11 +4,13 @@
   import { onMount } from "svelte";
   import Followbutton from "./followbutton.svelte";
   import ImageLightbox from "../components/ImageLightbox.svelte";
+  import VideoPlayer from "../components/VideoPlayer.svelte";
 
   const dispatch = createEventDispatcher();
 
   export let userId;
 
+  let me = null;
   let user = null;
   let posts = [];
   let comments = {};
@@ -198,10 +200,32 @@
     }
   }
 
-  function getPrivacyLabel(privacy) {
-    if (privacy === "almost_private") return "🔒 Followers";
-    if (privacy === "private") return "🔐 Selected";
-    return "🌍 Public";
+  function privacyLabel(p) {
+    if (p === "almost_private") return "Followers";
+    if (p === "private") return "Selected";
+    return "Public";
+  }
+
+  function privacyIcon(p) {
+    if (p === "almost_private") return "🔒";
+    if (p === "private") return "🔐";
+    return "🌍";
+  }
+
+  function initial(name) {
+    return (name || "?").charAt(0).toUpperCase();
+  }
+
+  async function deleteComment(commentId, postId) {
+    if (!confirm("Delete this comment?")) return;
+    try {
+      await api(`/comments?id=${commentId}`, { method: "DELETE" });
+      const postIndex = posts.findIndex(p => p.id === postId);
+      if (postIndex !== -1) posts[postIndex].commentCount--;
+      await loadComments(postId);
+    } catch (e) {
+      alert(e.message || "Could not delete comment.");
+    }
   }
 
   function isLongPost(content) {
@@ -239,6 +263,7 @@
   }
 
   onMount(() => {
+    api("/me").then(u => me = u).catch(() => {});
     if (userId && userId !== lastLoadedId) {
       lastLoadedId = userId;
       loadProfile();
@@ -315,20 +340,37 @@
       {:else if posts.length === 0}
         <p class="empty-posts">No posts yet</p>
       {:else}
-        <div class="posts-list">
-          {#each posts as post, index (postKey(post, index))}
-            <div class="post-card">
+        {#each posts as post, index (postKey(post, index))}
+          <article class="post">
+            <div class="post-side">
+              <div class="post-avatar">
+                {#if post.author.avatar}
+                  <img src={fileUrl(post.author.avatar)} alt={post.author.name} />
+                {:else}
+                  <span>{initial(post.author.name)}</span>
+                {/if}
+              </div>
+              <div class="post-thread-line"></div>
+            </div>
+
+            <div class="post-body">
               <div class="post-header">
-                <span class="post-author">{post.author.name}</span>
-                <span class="post-privacy-badge">{getPrivacyLabel(post.privacy)}</span>
-                <span class="post-date">{post.createdAt}</span>
+                <div class="post-author-block">
+                  <span class="post-author">{post.author.name}</span>
+                  <span class="post-meta-sep">·</span>
+                  <span class="post-time">{post.createdAt}</span>
+                </div>
+                <span class="post-badge">
+                  <span class="badge-icon">{privacyIcon(post.privacy)}</span>
+                  {privacyLabel(post.privacy)}
+                </span>
               </div>
 
               {#if post.content}
-                <p class="post-content whitespace-pre-wrap">{displayedPostContent(post, index)}</p>
+                <p class="post-text whitespace-pre-wrap">{displayedPostContent(post, index)}</p>
                 {#if isLongPost(post.content)}
                   <button type="button" class="show-more-btn" on:click={() => togglePostExpanded(post, index)}>
-                    {expandedPosts[postKey(post, index)] ? "Show less" : "Show all"}
+                    {expandedPosts[postKey(post, index)] ? "Show less ↑" : "Show more ↓"}
                   </button>
                 {/if}
               {/if}
@@ -336,10 +378,9 @@
               {#if getPostMedia(post).length > 0}
                 <div class="post-media-grid" class:single={getPostMedia(post).length === 1}>
                   {#each getPostMedia(post) as media}
-                    <div class="post-image">
+                    <div class="post-img-wrap">
                       {#if media.type === "video"}
-                        <!-- svelte-ignore a11y_media_has_caption -->
-                        <video controls preload="metadata" src={fileUrl(media.url)}></video>
+                        <VideoPlayer src={fileUrl(media.url)} />
                       {:else}
                         <button
                           type="button"
@@ -368,37 +409,53 @@
                   </svg>
                   {post.dislikes > 0 ? post.dislikes : 'Dislike'}
                 </button>
-                <button on:click={() => toggleComments(post.id)} class="action-btn">
+                <button on:click={() => toggleComments(post.id)} class="action-btn" class:active={showComments[post.id]}>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                    <path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/>
+                  </svg>
                   {#if post.commentCount > 0}
-                    💬 {post.commentCount} {post.commentCount === 1 ? "comment" : "comments"}
+                    {post.commentCount} {post.commentCount === 1 ? "comment" : "comments"}
                   {:else}
-                    💬 Comment
+                    Comment
                   {/if}
                 </button>
               </div>
 
               {#if showComments[post.id]}
                 <div class="comments-section">
-                  {#if comments[post.id] && comments[post.id].length > 0}
+                  {#if comments[post.id]?.length}
                     <div class="comments-list">
                       {#each comments[post.id] as comment}
                         <div class="comment">
-                          <span class="comment-author">{comment.author}</span>
-                          {#if comment.content}
-                            <span class="comment-text">{comment.content}</span>
-                          {/if}
-                          {#if comment.image}
-                            <button type="button" class="comment-img-btn" on:click={() => lightbox?.open(fileUrl(comment.image))}>
-                              <img src={fileUrl(comment.image)} alt="comment attachment" class="comment-img" />
-                            </button>
-                          {/if}
-                          {#if comment.createdAt}
-                            <span class="comment-time">{comment.createdAt}</span>
-                          {/if}
+                          <div class="comment-avatar">{initial(comment.author)}</div>
+                          <div class="comment-content">
+                            <div class="comment-top">
+                              <span class="comment-author">{comment.author}</span>
+                              <span class="comment-time">{comment.createdAt}</span>
+                              {#if me?.id === comment.authorId || me?.id === post.author.id}
+                                <button class="btn-delete-comment" on:click={() => deleteComment(comment.id, post.id)} title="Delete comment" aria-label="Delete comment">
+                                  <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                                    <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                                  </svg>
+                                </button>
+                              {/if}
+                            </div>
+                            {#if comment.content}
+                              <p class="comment-text">{comment.content}</p>
+                            {/if}
+                            {#if comment.image}
+                              <button type="button" class="comment-img-btn" on:click={() => lightbox?.open(fileUrl(comment.image))}>
+                                <img src={fileUrl(comment.image)} alt="comment attachment" class="comment-img" />
+                              </button>
+                            {/if}
+                          </div>
                         </div>
                       {/each}
                     </div>
+                  {:else}
+                    <p class="no-comments">No comments yet. Be the first!</p>
                   {/if}
+
                   {#if commentImageError[post.id]}
                     <p class="comment-img-error">{commentImageError[post.id]}</p>
                   {/if}
@@ -408,31 +465,35 @@
                       <button class="remove-preview" on:click={() => commentImage[post.id] = null}>✕</button>
                     </div>
                   {/if}
-                  <div class="comment-input-row">
-                    <label class="comment-attach" for="cimg-{post.id}" title="Attach image/GIF">
-                      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+
+                  <div class="comment-composer">
+                    <label class="comment-attach" for="cimg-{post.id}" title="Attach image">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
                         <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
                       </svg>
                     </label>
                     <input id="cimg-{post.id}" type="file" accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif" style="display:none"
                       on:change={(e) => handleCommentImageChange(post.id, e)} />
                     <input
-                      type="text"
                       bind:value={newComment[post.id]}
-                      placeholder="Add a comment..."
+                      placeholder="Write a comment…"
                       class="comment-input"
                       disabled={commentSubmitting[post.id]}
                       on:keydown={(e) => e.key === 'Enter' && addComment(post.id)}
                     />
-                    <button on:click={() => addComment(post.id)} class="comment-btn" disabled={commentSubmitting[post.id]}>
-                      {commentSubmitting[post.id] ? "Sending..." : "Post"}
+                    <button on:click={() => addComment(post.id)} class="comment-send" disabled={commentSubmitting[post.id]}>
+                      {#if commentSubmitting[post.id]}
+                        <span class="sending-dot"></span>
+                      {:else}
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                      {/if}
                     </button>
                   </div>
                 </div>
               {/if}
             </div>
-          {/each}
-        </div>
+          </article>
+        {/each}
       {/if}
     </div>
   </div>
@@ -474,7 +535,7 @@
 <style>
   .other-profile {
     width: 100%;
-    max-width: 740px;
+    max-width: 680px;
     margin: 0 auto;
   }
 
@@ -487,10 +548,7 @@
   .loading-state,
   .error-state,
   .profile-header,
-  .stat,
-  .posts-section,
-  .post-card,
-  .comment {
+  .stat {
     background: var(--glass-bg);
     border: 1px solid var(--border);
     box-shadow: var(--shadow-lg);
@@ -639,17 +697,237 @@
   }
 
   .posts-section {
-    border-radius: var(--radius-md);
-    padding: 16px;
+    padding: 0;
   }
 
   .posts-section h3 {
     margin: 0 0 14px;
-    font-size: 1.05rem;
-    color: var(--text);
+    font-size: 11px;
+    color: var(--muted);
     text-transform: uppercase;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.1em;
+    font-weight: 700;
+    padding-left: 2px;
   }
+
+  /* ─── Post card (Feed-style) ─── */
+  .post {
+    display: flex;
+    gap: 12px;
+    padding: 20px 20px 0;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-md);
+    margin-bottom: 10px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+  }
+
+  .post:hover {
+    border-color: var(--card-hover-border);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .post-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    padding-bottom: 16px;
+  }
+
+  .post-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 2px solid var(--primary-border);
+    background: var(--primary-subtle);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    font-weight: 800;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .post-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .post-thread-line {
+    flex: 1;
+    width: 2px;
+    background: var(--border-subtle);
+    margin-top: 8px;
+    border-radius: 999px;
+    min-height: 16px;
+  }
+
+  .post-body {
+    flex: 1;
+    min-width: 0;
+    padding-bottom: 4px;
+  }
+
+  .post-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .post-author-block {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+
+  .post-author {
+    font-weight: 700;
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.2;
+  }
+
+  .post-meta-sep {
+    color: var(--muted-2);
+    font-size: 13px;
+  }
+
+  .post-time {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .post-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    padding: 3px 9px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .badge-icon {
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  .post-text {
+    margin: 0 0 12px;
+    font-size: 14.5px;
+    line-height: 1.72;
+    color: var(--text-2);
+    word-wrap: break-word;
+  }
+
+  .post-media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 6px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .post-media-grid.single { grid-template-columns: 1fr; }
+
+  .post-img-wrap {
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--bg-elevated);
+    position: relative;
+  }
+
+  .post-img-wrap:only-child { border-radius: 12px; }
+
+  .img-focus-btn {
+    border: none;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    display: block;
+  }
+
+  .post-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    cursor: zoom-in;
+    transition: transform 0.35s ease;
+  }
+
+  .post-img-wrap:hover img { transform: scale(1.04); }
+
+  .post-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 0 12px;
+    border-top: 1px solid var(--border-subtle);
+    margin-top: 8px;
+  }
+
+  .action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    transition: all 0.18s;
+    cursor: pointer;
+    width: auto;
+  }
+
+  .action-btn:hover,
+  .action-btn.active {
+    border-color: var(--primary-border);
+    color: var(--primary);
+    background: var(--primary-subtle);
+  }
+
+  .show-more-btn {
+    border: none;
+    background: transparent;
+    color: var(--primary);
+    padding: 0;
+    margin: -6px 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  .show-more-btn:hover { color: var(--primary-strong); }
 
   .empty-posts {
     text-align: center;
@@ -683,233 +961,189 @@
     margin: 0;
   }
 
-  .posts-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .post-card {
-    border-radius: 12px;
-    padding: 14px;
-  }
-
-  .post-header {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin-bottom: 12px;
-    font-size: 13px;
-  }
-
-  .post-author {
-    font-weight: 700;
-    color: var(--text);
-  }
-
-  .post-privacy-badge {
-    background: var(--card-bg-solid);
-    border: 1px solid var(--border);
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 11px;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .post-date {
-    color: var(--muted);
-    font-size: 11px;
-    margin-left: auto;
-  }
-
-  .post-content {
-    margin: 0 0 12px;
-    color: var(--text-2);
-    line-height: 1.5;
-    font-size: 14px;
-  }
-
-  .show-more-btn {
-    border: none;
-    background: transparent;
-    color: var(--primary);
-    padding: 0;
-    margin: -2px 0 12px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  .show-more-btn:hover {
-    color: var(--primary-strong);
-  }
-
-  .post-media-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 10px;
-    margin: 8px 0 10px;
-  }
-
-  .post-media-grid.single {
-    grid-template-columns: minmax(200px, 420px);
-  }
-
-  .post-image {
-    border-radius: 8px;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    background: var(--bg-deep);
-    width: min(100%, 420px);
-    height: 220px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .img-focus-btn {
-    border: none;
-    padding: 0;
-    margin: 0;
-    width: 100%;
-    height: 100%;
-    background: transparent;
-    display: block;
-  }
-
-  .post-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    cursor: pointer;
-  }
-
-  .post-image video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    background: #000;
-  }
-
-  .post-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 12px;
-  }
-
-  .action-btn {
-    padding: 6px 12px;
-    background: transparent;
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    cursor: pointer;
-    font-size: 12px;
-    color: var(--text-2);
-    transition: all 0.2s;
-  }
-
-  .action-btn:hover {
-    border-color: var(--primary-border);
-    color: var(--primary);
-    background: var(--nav-hover-bg);
-  }
-
+  /* ─── Comments ─── */
   .comments-section {
-    margin-top: 12px;
-    padding-top: 12px;
+    padding: 12px 0 16px;
     border-top: 1px solid var(--border-subtle);
+    margin-top: 0;
   }
 
   .comments-list {
-    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 14px;
   }
 
   .comment {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin-bottom: 8px;
-    padding: 8px;
-    border-radius: 8px;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .comment-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .comment-content {
+    flex: 1;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0 12px 12px 12px;
+    padding: 8px 12px;
+  }
+
+  .comment-top {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 3px;
   }
 
   .comment-author {
-    font-weight: 600;
+    font-weight: 700;
     font-size: 12px;
     color: var(--text);
+  }
+
+  .comment-time {
+    font-size: 10px;
+    color: var(--muted-2);
+    margin-left: auto;
+    white-space: nowrap;
   }
 
   .comment-text {
+    margin: 0;
     font-size: 13px;
     color: var(--text-2);
+    line-height: 1.5;
+    word-wrap: break-word;
   }
 
-  .comment-input-row {
+  .no-comments {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0 0 12px;
+    text-align: center;
+  }
+
+  .btn-delete-comment {
+    margin-left: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: transparent;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    flex-shrink: 0;
+  }
+
+  .comment:hover .btn-delete-comment { color: var(--muted); }
+  .btn-delete-comment:hover { background: var(--danger-subtle); color: var(--danger) !important; }
+
+  /* ─── Comment composer ─── */
+  .comment-composer {
     display: flex;
     gap: 8px;
-  }
-
-  .comment-input {
-    flex: 1;
-    padding: 8px 12px;
-    border: 1.5px solid var(--input-border);
-    border-radius: 20px;
-    font-size: 13px;
-    outline: none;
-    background: var(--input-bg);
-    color: var(--text);
-  }
-
-  .comment-input:focus {
-    border-color: var(--primary);
-    box-shadow: var(--focus-ring);
-  }
-
-  .comment-btn {
-    padding: 8px 14px;
-    background: var(--primary-subtle);
-    color: var(--primary);
-    border: 1px solid var(--primary-border);
-    border-radius: 20px;
-    cursor: pointer;
-    font-weight: 700;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .comment-btn:hover {
-    background: var(--nav-active-bg);
-  }
-
-  .comment-btn:disabled,
-  .comment-input:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
+    align-items: center;
+    margin-top: 4px;
   }
 
   .comment-attach {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     flex-shrink: 0;
     border-radius: 50%;
-    background: var(--primary-subtle);
-    border: 1px solid var(--primary-border);
-    color: var(--primary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
     cursor: pointer;
-    transition: background 0.2s;
+    transition: all 0.18s;
   }
 
   .comment-attach:hover {
-    background: var(--nav-active-bg);
+    background: var(--primary-subtle);
+    border-color: var(--primary-border);
+    color: var(--primary);
   }
+
+  .comment-input {
+    flex: 1;
+    padding: 8px 14px;
+    border: 1.5px solid var(--input-border);
+    border-radius: 999px;
+    font-size: 13px;
+    font-family: inherit;
+    background: var(--input-bg);
+    color: var(--text);
+    margin: 0;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .comment-input::placeholder { color: var(--placeholder); }
+
+  .comment-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: var(--focus-ring);
+  }
+
+  .comment-input:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .comment-send {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-strong), var(--primary));
+    color: var(--primary-btn-text);
+    cursor: pointer;
+    transition: transform 0.18s, box-shadow 0.18s;
+    padding: 0;
+  }
+
+  .comment-send:hover {
+    transform: scale(1.08);
+    box-shadow: 0 4px 14px var(--primary-glow);
+  }
+
+  .comment-send:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .sending-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    animation: spin 0.6s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
 
   .comment-img-error {
     margin: 0 0 4px 0;

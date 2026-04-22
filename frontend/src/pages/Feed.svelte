@@ -6,6 +6,7 @@
 
   let posts = [];
   let loading = true;
+  let me = null;
   let comments = {};
   let showComments = {};
   let newComment = {};
@@ -62,6 +63,28 @@
       posts = [];
     } finally {
       loading = false;
+    }
+  }
+
+  async function deletePost(postId) {
+    if (!confirm("Delete this post? This cannot be undone.")) return;
+    try {
+      await api(`/posts?id=${postId}`, { method: "DELETE" });
+      posts = posts.filter(p => p.id !== postId);
+    } catch (e) {
+      alert(e.message || "Could not delete post.");
+    }
+  }
+
+  async function deleteComment(commentId, postId) {
+    if (!confirm("Delete this comment?")) return;
+    try {
+      await api(`/comments?id=${commentId}`, { method: "DELETE" });
+      const postIndex = posts.findIndex(p => p.id === postId);
+      if (postIndex !== -1) posts[postIndex].commentCount--;
+      await loadComments(postId);
+    } catch (e) {
+      alert(e.message || "Could not delete comment.");
     }
   }
 
@@ -194,6 +217,7 @@
   }
 
   onMount(() => {
+    api("/me").then(u => me = u).catch(() => {});
     loadPosts();
   });
 </script>
@@ -256,6 +280,13 @@
                 <span class="badge-icon">{privacyIcon(post.privacy)}</span>
                 {privacyLabel(post.privacy)}
               </span>
+              {#if me?.id === post.author.id}
+                <button class="btn-delete-post" on:click={() => deletePost(post.id)} title="Delete post" aria-label="Delete post">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                    <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                  </svg>
+                </button>
+              {/if}
             </div>
 
             {#if post.content}
@@ -324,6 +355,13 @@
                           <div class="comment-top">
                             <span class="comment-author">{comment.author}</span>
                             <span class="comment-time">{comment.createdAt}</span>
+                            {#if me?.id === comment.authorId || me?.id === post.author.id}
+                              <button class="btn-delete-comment" on:click={() => deleteComment(comment.id, post.id)} title="Delete comment" aria-label="Delete comment">
+                                <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                                  <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                                </svg>
+                              </button>
+                            {/if}
                           </div>
                           {#if comment.content}
                             <p class="comment-text">{comment.content}</p>
@@ -727,6 +765,52 @@
     color: var(--muted-2);
     margin-left: auto;
     white-space: nowrap;
+  }
+
+  .btn-delete-post {
+    margin-left: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    flex-shrink: 0;
+  }
+
+  .btn-delete-post:hover {
+    background: var(--danger-subtle);
+    color: var(--danger);
+  }
+
+  .btn-delete-comment {
+    margin-left: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: transparent;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    flex-shrink: 0;
+  }
+
+  .comment:hover .btn-delete-comment {
+    color: var(--muted);
+  }
+
+  .btn-delete-comment:hover {
+    background: var(--danger-subtle);
+    color: var(--danger) !important;
   }
 
   .comment-text {
