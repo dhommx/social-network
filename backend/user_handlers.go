@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -17,7 +18,7 @@ func getUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := db.Query(`SELECT id, firstName, lastName, nickname, avatar FROM users`)
+	rows, err := db.Query(`SELECT id, firstName, lastName, username, nickname, avatar FROM users`)
 	if err != nil {
 		http.Error(w, "Failed to fetch users", 500)
 		return
@@ -28,6 +29,7 @@ func getUsers(w http.ResponseWriter, r *http.Request) {
 		ID          int    `json:"id"`
 		FirstName   string `json:"firstName"`
 		LastName    string `json:"lastName"`
+		Username    string `json:"username"`
 		Nickname    string `json:"nickname"`
 		Avatar      string `json:"avatar"`
 		IsFollowing bool   `json:"isFollowing"`
@@ -38,7 +40,7 @@ func getUsers(w http.ResponseWriter, r *http.Request) {
 
 	for rows.Next() {
 		var u User
-		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Nickname, &u.Avatar)
+		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Username, &u.Nickname, &u.Avatar)
 		if isSameUser(r, u.ID) {
 			continue
 		}
@@ -57,14 +59,18 @@ func register(w http.ResponseWriter, r *http.Request) {
 	firstName := r.FormValue("firstName")
 	lastName := r.FormValue("lastName")
 	dob := r.FormValue("dob")
+	username := strings.TrimSpace(r.FormValue("username"))
 	nickname := r.FormValue("nickname")
 	about := r.FormValue("about")
 
-	if email == "" || password == "" || firstName == "" || lastName == "" || dob == "" {
+	if email == "" || password == "" || firstName == "" || lastName == "" || dob == "" || username == "" {
 		http.Error(w, "Missing required fields", 400)
 		return
 	}
-
+	if username != strings.ToLower(username) {
+		http.Error(w, "Username must be lowercase", 400)
+		return
+	}
 	var exists int
 	db.QueryRow(`SELECT COUNT(1) FROM users WHERE email = ?`, email).Scan(&exists)
 	if exists > 0 {
@@ -78,6 +84,13 @@ func register(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Nickname is already taken", 400)
 			return
 		}
+	}
+
+	usernameLower := strings.ToLower(username)
+	db.QueryRow(`SELECT COUNT(1) FROM users WHERE LOWER(username) = ?`, usernameLower).Scan(&exists)
+	if exists > 0 {
+		http.Error(w, "Username is already taken", 400)
+		return
 	}
 
 	hashedPassword, _ := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
@@ -94,7 +107,7 @@ func register(w http.ResponseWriter, r *http.Request) {
 		avatarPath = filename
 	}
 
-	_, err = db.Exec(`INSERT INTO users(email,password,firstName,lastName,dob,nickname,about,avatar) VALUES(?,?,?,?,?,?,?,?)`, email, string(hashedPassword), firstName, lastName, dob, nickname, about, avatarPath)
+	_, err = db.Exec(`INSERT INTO users(email,password,firstName,lastName,dob,username,nickname,about,avatar) VALUES(?,?,?,?,?,?,?,?,?)`, email, string(hashedPassword), firstName, lastName, dob, usernameLower, nickname, about, avatarPath)
 	if err != nil {
 		http.Error(w, "Registration failed", 400)
 		return
@@ -114,7 +127,8 @@ func login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if c.EmailOrNickname == "" || c.Password == "" {
+	input := strings.TrimSpace(c.EmailOrNickname)
+	if input == "" || c.Password == "" {
 		http.Error(w, "Email or nickname and password are required", http.StatusBadRequest)
 		return
 	}
@@ -123,8 +137,8 @@ func login(w http.ResponseWriter, r *http.Request) {
 	var dbPassword string
 
 	row := db.QueryRow(
-		"SELECT id, password FROM users WHERE email = ? OR nickname = ?",
-		c.EmailOrNickname, c.EmailOrNickname,
+		"SELECT id, password FROM users WHERE email = ? OR LOWER(username) = ? OR nickname = ?",
+		input, strings.ToLower(input), input,
 	)
 
 	if err := row.Scan(&userID, &dbPassword); err != nil {
@@ -186,14 +200,15 @@ func getUserByID(w http.ResponseWriter, r *http.Request) {
 		ID        int    `json:"id"`
 		FirstName string `json:"firstName"`
 		LastName  string `json:"lastName"`
+		Username  string `json:"username"`
 		Nickname  string `json:"nickname"`
 		About     string `json:"about"`
 		Avatar    string `json:"avatar"`
 		IsPrivate bool   `json:"isPrivate"`
 	}
 
-	row := db.QueryRow(`SELECT id, firstName, lastName, nickname, about, avatar, is_private FROM users WHERE id = ?`, targetID)
-	if err := row.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Nickname, &u.About, &u.Avatar, &u.IsPrivate); err != nil {
+	row := db.QueryRow(`SELECT id, firstName, lastName, username, nickname, about, avatar, is_private FROM users WHERE id = ?`, targetID)
+	if err := row.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Username, &u.Nickname, &u.About, &u.Avatar, &u.IsPrivate); err != nil {
 		http.Error(w, "User not found", 404)
 		return
 	}
@@ -213,6 +228,7 @@ func me(w http.ResponseWriter, r *http.Request) {
 		Email     string `json:"email"`
 		FirstName string `json:"firstName"`
 		LastName  string `json:"lastName"`
+		Username  string `json:"username"`
 		Nickname  string `json:"nickname"`
 		About     string `json:"about"`
 		Avatar    string `json:"avatar"`
@@ -220,8 +236,8 @@ func me(w http.ResponseWriter, r *http.Request) {
 		IsPrivate bool   `json:"isPrivate"`
 	}
 
-	row := db.QueryRow(`SELECT users.id, email, firstName, lastName, nickname, about, avatar, dob, is_private FROM users JOIN sessions ON users.id = sessions.user_id WHERE sessions.token = ? AND sessions.expires > datetime('now')`, cookie.Value)
-	if err := row.Scan(&u.ID, &u.Email, &u.FirstName, &u.LastName, &u.Nickname, &u.About, &u.Avatar, &u.DOB, &u.IsPrivate); err != nil {
+	row := db.QueryRow(`SELECT users.id, email, firstName, lastName, username, nickname, about, avatar, dob, is_private FROM users JOIN sessions ON users.id = sessions.user_id WHERE sessions.token = ? AND sessions.expires > datetime('now')`, cookie.Value)
+	if err := row.Scan(&u.ID, &u.Email, &u.FirstName, &u.LastName, &u.Username, &u.Nickname, &u.About, &u.Avatar, &u.DOB, &u.IsPrivate); err != nil {
 		http.Error(w, "Unauthorized", 401)
 		return
 	}
@@ -231,6 +247,7 @@ func me(w http.ResponseWriter, r *http.Request) {
 		"email":     u.Email,
 		"firstName": u.FirstName,
 		"lastName":  u.LastName,
+		"username":  u.Username,
 		"nickname":  u.Nickname,
 		"about":     u.About,
 		"avatar":    u.Avatar,
@@ -311,12 +328,33 @@ func updateProfile(w http.ResponseWriter, r *http.Request) {
 
 	firstName := r.FormValue("firstName")
 	lastName := r.FormValue("lastName")
+	username := strings.TrimSpace(r.FormValue("username"))
 	nickname := r.FormValue("nickname")
 	about := r.FormValue("about")
 	dob := r.FormValue("dob")
 
-	if firstName == "" || lastName == "" || dob == "" {
-		http.Error(w, "First name, last name, and date of birth are required", 400)
+	if firstName == "" || lastName == "" || dob == "" || username == "" {
+		http.Error(w, "First name, last name, username, and date of birth are required", 400)
+		return
+	}
+	if username != strings.ToLower(username) {
+		http.Error(w, "Username must be lowercase", 400)
+		return
+	}
+	usernameLower := strings.ToLower(username)
+
+	var exists int
+	if nickname != "" {
+		db.QueryRow(`SELECT COUNT(1) FROM users WHERE nickname = ? AND id != ?`, nickname, userID).Scan(&exists)
+		if exists > 0 {
+			http.Error(w, "Nickname is already taken", 400)
+			return
+		}
+	}
+
+	db.QueryRow(`SELECT COUNT(1) FROM users WHERE LOWER(username) = ? AND id != ?`, usernameLower, userID).Scan(&exists)
+	if exists > 0 {
+		http.Error(w, "Username is already taken", 400)
 		return
 	}
 
@@ -332,8 +370,8 @@ func updateProfile(w http.ResponseWriter, r *http.Request) {
 		avatarPath = filename[2:]
 	}
 
-	query := "UPDATE users SET firstName = ?, lastName = ?, nickname = ?, about = ?, dob = ?"
-	args := []interface{}{firstName, lastName, nickname, about, dob}
+	query := "UPDATE users SET firstName = ?, lastName = ?, username = ?, nickname = ?, about = ?, dob = ?"
+	args := []interface{}{firstName, lastName, usernameLower, nickname, about, dob}
 
 	if avatarPath != "" {
 		query += ", avatar = ?"

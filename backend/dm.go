@@ -28,6 +28,7 @@ func getDMConversations(w http.ResponseWriter, r *http.Request) {
 	type Conversation struct {
 		UserID      int    `json:"userId"`
 		Name        string `json:"name"`
+		Username    string `json:"username"`
 		Nickname    string `json:"nickname"`
 		Avatar      string `json:"avatar"`
 		LastMessage string `json:"lastMessage"`
@@ -37,7 +38,7 @@ func getDMConversations(w http.ResponseWriter, r *http.Request) {
 
 	// People the current user follows or who follow them
 	rows, err := db.Query(`
-		SELECT DISTINCT u.id, u.firstName, u.lastName, u.nickname, u.avatar,
+		SELECT DISTINCT u.id, u.firstName, u.lastName, u.username, u.nickname, u.avatar,
 			COALESCE(MAX(dm.created_at), '') as lastAt,
 			COALESCE(SUM(CASE WHEN dm.receiver_id = ? AND dm.is_read = 0 THEN 1 ELSE 0 END), 0) as unreadCount
 		FROM users u
@@ -51,7 +52,7 @@ func getDMConversations(w http.ResponseWriter, r *http.Request) {
 			OR EXISTS (SELECT 1 FROM followers WHERE follower_id = u.id AND following_id = ?)
 			OR u.is_private = 0
 		)
-		GROUP BY u.id, u.firstName, u.lastName, u.nickname, u.avatar
+		GROUP BY u.id, u.firstName, u.lastName, u.username, u.nickname, u.avatar
 		ORDER BY CASE WHEN MAX(dm.created_at) IS NOT NULL THEN 0 ELSE 1 END,
 				 MAX(dm.created_at) DESC, u.firstName ASC
 	`, userID, userID, userID, userID, userID, userID)
@@ -64,9 +65,10 @@ func getDMConversations(w http.ResponseWriter, r *http.Request) {
 	var convs []Conversation
 	for rows.Next() {
 		var c Conversation
-		var firstName, lastName, nickname string
-		rows.Scan(&c.UserID, &firstName, &lastName, &nickname, &c.Avatar, &c.LastAt, &c.UnreadCount)
+		var firstName, lastName, username, nickname string
+		rows.Scan(&c.UserID, &firstName, &lastName, &username, &nickname, &c.Avatar, &c.LastAt, &c.UnreadCount)
 		c.Name = firstName + " " + lastName
+		c.Username = username
 		c.Nickname = nickname
 
 		// Get last message content between these two users

@@ -47,7 +47,7 @@ func Mypost(w http.ResponseWriter, r *http.Request) {
 
 	rows, err := db.Query(`
 		SELECT p.id, p.content, p.image, p.created_at, COALESCE(p.privacy, 'public'),
-		       u.id, u.firstName, u.lastName, u.nickname, u.avatar
+		       u.id, u.firstName, u.lastName, u.username, u.avatar
 		FROM posts p
 		JOIN users u ON p.user_id = u.id
 		WHERE p.user_id = ?
@@ -70,11 +70,11 @@ func Mypost(w http.ResponseWriter, r *http.Request) {
 			UserID    int
 			FirstName string
 			LastName  string
-			Nickname  string
+			Username  string
 			Avatar    string
 		}
 
-		if err := rows.Scan(&p.ID, &p.Content, &p.Image, &p.CreatedAt, &p.Privacy, &p.UserID, &p.FirstName, &p.LastName, &p.Nickname, &p.Avatar); err != nil {
+		if err := rows.Scan(&p.ID, &p.Content, &p.Image, &p.CreatedAt, &p.Privacy, &p.UserID, &p.FirstName, &p.LastName, &p.Username, &p.Avatar); err != nil {
 			continue
 		}
 
@@ -96,9 +96,9 @@ func Mypost(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		name := p.FirstName + " " + p.LastName
-		if p.Nickname != "" {
-			name = p.Nickname
+		name := p.Username
+		if name == "" {
+			name = p.FirstName + " " + p.LastName
 		}
 
 		media, primaryImage := fetchPostMedia(p.ID, p.Image)
@@ -125,9 +125,10 @@ func Mypost(w http.ResponseWriter, r *http.Request) {
 			"createdAt": p.CreatedAt,
 			"privacy":   p.Privacy,
 			"author": map[string]interface{}{
-				"id":     p.UserID,
-				"name":   name,
-				"avatar": p.Avatar,
+				"id":       p.UserID,
+				"name":     name,
+				"username": p.Username,
+				"avatar":   p.Avatar,
 			},
 			"likes":        likes,
 			"dislikes":     dislikes,

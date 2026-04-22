@@ -178,12 +178,12 @@ func handleGroupMessage(userID int, msg WSMessage) {
 	msgID, _ := result.LastInsertId()
 
 	// Get user info for broadcast
-	var firstName, lastName, nickname, avatar string
-	db.QueryRow(`SELECT firstName, lastName, nickname, avatar FROM users WHERE id = ?`, userID).
-		Scan(&firstName, &lastName, &nickname, &avatar)
-	name := firstName + " " + lastName
-	if nickname != "" {
-		name = nickname
+	var firstName, lastName, username, avatar string
+	db.QueryRow(`SELECT firstName, lastName, username, avatar FROM users WHERE id = ?`, userID).
+		Scan(&firstName, &lastName, &username, &avatar)
+	name := username
+	if name == "" {
+		name = firstName + " " + lastName
 	}
 
 	// Broadcast to group
@@ -220,12 +220,12 @@ func handleDirectMessage(userID int, msg WSMessage) {
 	msgID, _ := result.LastInsertId()
 
 	// Get sender info
-	var firstName, lastName, nickname, avatar string
-	db.QueryRow(`SELECT firstName, lastName, nickname, avatar FROM users WHERE id = ?`, userID).
-		Scan(&firstName, &lastName, &nickname, &avatar)
-	name := firstName + " " + lastName
-	if nickname != "" {
-		name = nickname
+	var firstName, lastName, username, avatar string
+	db.QueryRow(`SELECT firstName, lastName, username, avatar FROM users WHERE id = ?`, userID).
+		Scan(&firstName, &lastName, &username, &avatar)
+	name := username
+	if name == "" {
+		name = firstName + " " + lastName
 	}
 
 	payload, _ := json.Marshal(map[string]interface{}{

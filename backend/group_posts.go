@@ -61,7 +61,7 @@ func getGroupPosts(w http.ResponseWriter, r *http.Request) {
 
 	rows, err := db.Query(`
 		SELECT gp.id, gp.group_id, gp.content, COALESCE(gp.image,''), gp.created_at,
-		       u.firstName, u.lastName, u.nickname, u.avatar
+		       u.firstName, u.lastName, u.username, u.avatar
 		FROM group_posts gp
 		JOIN users u ON gp.user_id = u.id
 		WHERE gp.group_id = ?
@@ -76,13 +76,13 @@ func getGroupPosts(w http.ResponseWriter, r *http.Request) {
 	var posts []groupPost
 	for rows.Next() {
 		var p groupPost
-		var firstName, lastName, nickname string
-		err := rows.Scan(&p.ID, &p.GroupID, &p.Content, &p.Image, &p.CreatedAt, &firstName, &lastName, &nickname, &p.Avatar)
+		var firstName, lastName, username string
+		err := rows.Scan(&p.ID, &p.GroupID, &p.Content, &p.Image, &p.CreatedAt, &firstName, &lastName, &username, &p.Avatar)
 		if err != nil {
 			continue
 		}
-		if nickname != "" {
-			p.Author = nickname
+		if username != "" {
+			p.Author = username
 		} else {
 			p.Author = firstName + " " + lastName
 		}
@@ -195,7 +195,7 @@ func getGroupPostComments(w http.ResponseWriter, r *http.Request) {
 
 	rows, err := db.Query(`
 		SELECT gc.id, gc.post_id, gc.content, COALESCE(gc.image,''), gc.created_at,
-		       u.firstName, u.lastName, u.nickname, u.avatar
+		       u.firstName, u.lastName, u.username, u.avatar
 		FROM group_post_comments gc
 		JOIN users u ON gc.user_id = u.id
 		WHERE gc.post_id = ?
@@ -210,10 +210,10 @@ func getGroupPostComments(w http.ResponseWriter, r *http.Request) {
 	var comments []groupPostComment
 	for rows.Next() {
 		var c groupPostComment
-		var firstName, lastName, nickname string
-		rows.Scan(&c.ID, &c.PostID, &c.Content, &c.Image, &c.CreatedAt, &firstName, &lastName, &nickname, &c.Avatar)
-		if nickname != "" {
-			c.Author = nickname
+		var firstName, lastName, username string
+		rows.Scan(&c.ID, &c.PostID, &c.Content, &c.Image, &c.CreatedAt, &firstName, &lastName, &username, &c.Avatar)
+		if username != "" {
+			c.Author = username
 		} else {
 			c.Author = firstName + " " + lastName
 		}

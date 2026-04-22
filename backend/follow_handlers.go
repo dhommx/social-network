@@ -157,11 +157,12 @@ func getFollowRequests(w http.ResponseWriter, r *http.Request) {
 		ID        int    `json:"id"`
 		FirstName string `json:"firstName"`
 		LastName  string `json:"lastName"`
+		Username  string `json:"username"`
 		Nickname  string `json:"nickname"`
 		Avatar    string `json:"avatar"`
 	}
 
-	rows, err := db.Query(`SELECT u.id, u.firstName, u.lastName, u.nickname, u.avatar FROM follow_requests fr JOIN users u ON fr.follower_id = u.id WHERE fr.following_id = ?`, userID)
+	rows, err := db.Query(`SELECT u.id, u.firstName, u.lastName, u.username, u.nickname, u.avatar FROM follow_requests fr JOIN users u ON fr.follower_id = u.id WHERE fr.following_id = ?`, userID)
 	if err != nil {
 		http.Error(w, "Failed to fetch follow requests", 500)
 		return
@@ -171,7 +172,7 @@ func getFollowRequests(w http.ResponseWriter, r *http.Request) {
 	var requests []Request
 	for rows.Next() {
 		var req Request
-		rows.Scan(&req.ID, &req.FirstName, &req.LastName, &req.Nickname, &req.Avatar)
+		rows.Scan(&req.ID, &req.FirstName, &req.LastName, &req.Username, &req.Nickname, &req.Avatar)
 		requests = append(requests, req)
 	}
 
@@ -265,7 +266,7 @@ func getFollowersList(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	rows, err := db.Query(`SELECT u.id, u.firstName, u.lastName, u.nickname, u.avatar FROM followers f JOIN users u ON f.follower_id = u.id WHERE f.following_id = ?`, targetID)
+	rows, err := db.Query(`SELECT u.id, u.firstName, u.lastName, u.username, u.nickname, u.avatar FROM followers f JOIN users u ON f.follower_id = u.id WHERE f.following_id = ?`, targetID)
 	if err != nil {
 		http.Error(w, "Failed to fetch followers", 500)
 		return
@@ -276,13 +277,14 @@ func getFollowersList(w http.ResponseWriter, r *http.Request) {
 		ID        int    `json:"id"`
 		FirstName string `json:"firstName"`
 		LastName  string `json:"lastName"`
+		Username  string `json:"username"`
 		Nickname  string `json:"nickname"`
 		Avatar    string `json:"avatar"`
 	}
 	var list []User
 	for rows.Next() {
 		var u User
-		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Nickname, &u.Avatar)
+		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Username, &u.Nickname, &u.Avatar)
 		list = append(list, u)
 	}
 	if list == nil {
@@ -320,7 +322,7 @@ func getFollowingList(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	rows, err := db.Query(`SELECT u.id, u.firstName, u.lastName, u.nickname, u.avatar FROM followers f JOIN users u ON f.following_id = u.id WHERE f.follower_id = ?`, targetID)
+	rows, err := db.Query(`SELECT u.id, u.firstName, u.lastName, u.username, u.nickname, u.avatar FROM followers f JOIN users u ON f.following_id = u.id WHERE f.follower_id = ?`, targetID)
 	if err != nil {
 		http.Error(w, "Failed to fetch following", 500)
 		return
@@ -331,13 +333,14 @@ func getFollowingList(w http.ResponseWriter, r *http.Request) {
 		ID        int    `json:"id"`
 		FirstName string `json:"firstName"`
 		LastName  string `json:"lastName"`
+		Username  string `json:"username"`
 		Nickname  string `json:"nickname"`
 		Avatar    string `json:"avatar"`
 	}
 	var list []User
 	for rows.Next() {
 		var u User
-		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Nickname, &u.Avatar)
+		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Username, &u.Nickname, &u.Avatar)
 		list = append(list, u)
 	}
 	if list == nil {

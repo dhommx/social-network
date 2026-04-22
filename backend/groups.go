@@ -72,8 +72,14 @@ func createGroup(w http.ResponseWriter, r *http.Request) {
 	file, handler, ferr := r.FormFile("avatar")
 	if ferr == nil {
 		defer file.Close()
-		ct := handler.Header.Get("Content-Type")
-		if ct != "image/jpeg" && ct != "image/png" && ct != "image/webp" {
+		sniffBuf := make([]byte, 512)
+		n, _ := file.Read(sniffBuf)
+		sniffedType := http.DetectContentType(sniffBuf[:n])
+		if _, err := file.Seek(0, io.SeekStart); err != nil {
+			http.Error(w, "Failed to read avatar", 400)
+			return
+		}
+		if sniffedType != "image/jpeg" && sniffedType != "image/png" && sniffedType != "image/webp" {
 			http.Error(w, "Avatar must be JPG, PNG, or WebP", 400)
 			return
 		}
@@ -83,9 +89,9 @@ func createGroup(w http.ResponseWriter, r *http.Request) {
 		}
 		os.MkdirAll("uploads", os.ModePerm)
 		ext := ".jpg"
-		if ct == "image/png" {
+		if sniffedType == "image/png" {
 			ext = ".png"
-		} else if ct == "image/webp" {
+		} else if sniffedType == "image/webp" {
 			ext = ".webp"
 		}
 		filename := fmt.Sprintf("uploads/group_avatar_%d%s", time.Now().UnixNano(), ext)
@@ -345,7 +351,7 @@ func getGroupDetail(w http.ResponseWriter, r *http.Request) {
 
 	// Get members
 	memberRows, err := db.Query(`
-		SELECT u.id, u.firstName, u.lastName, u.nickname, u.avatar, gm.role, gm.status
+		SELECT u.id, u.firstName, u.lastName, u.username, u.avatar, gm.role, gm.status
 		FROM group_members gm
 		JOIN users u ON gm.user_id = u.id
 		WHERE gm.group_id = ?
@@ -368,10 +374,10 @@ func getGroupDetail(w http.ResponseWriter, r *http.Request) {
 	myRole := ""
 	for memberRows.Next() {
 		var m Member
-		var firstName, lastName, nickname string
-		memberRows.Scan(&m.ID, &firstName, &lastName, &nickname, &m.Avatar, &m.Role, &m.Status)
-		if nickname != "" {
-			m.Name = nickname
+		var firstName, lastName, username string
+		memberRows.Scan(&m.ID, &firstName, &lastName, &username, &m.Avatar, &m.Role, &m.Status)
+		if username != "" {
+			m.Name = username
 		} else {
 			m.Name = firstName + " " + lastName
 		}
@@ -818,7 +824,7 @@ func getGroupMessages(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT gm.id, gm.content, gm.created_at, u.id, u.firstName, u.lastName, u.nickname, u.avatar
+		SELECT gm.id, gm.content, gm.created_at, u.id, u.firstName, u.lastName, u.username, u.avatar
 		FROM group_messages gm
 		JOIN users u ON gm.user_id = u.id
 		WHERE gm.group_id = ?
@@ -842,10 +848,10 @@ func getGroupMessages(w http.ResponseWriter, r *http.Request) {
 	var messages []Message
 	for rows.Next() {
 		var m Message
-		var firstName, lastName, nickname string
-		rows.Scan(&m.ID, &m.Content, &m.CreatedAt, &m.UserID, &firstName, &lastName, &nickname, &m.Avatar)
-		if nickname != "" {
-			m.UserName = nickname
+		var firstName, lastName, username string
+		rows.Scan(&m.ID, &m.Content, &m.CreatedAt, &m.UserID, &firstName, &lastName, &username, &m.Avatar)
+		if username != "" {
+			m.UserName = username
 		} else {
 			m.UserName = firstName + " " + lastName
 		}
