@@ -301,8 +301,11 @@
         </div>
         <div class="profile-info">
           <h2 class="name">{user.firstName} {user.lastName}</h2>
-          {#if user.nickname}
-            <p class="handle">@{user.nickname}</p>
+          {#if user.username || user.nickname}
+            <p class="handle">@{user.username || user.nickname}</p>
+          {/if}
+          {#if user.username && user.nickname && user.nickname !== user.username}
+            <p class="handle-secondary">Nickname: {user.nickname}</p>
           {/if}
           {#if user.about}
             <p class="bio">{user.about}</p>
@@ -642,6 +645,7 @@
 
   .profile-info {
     flex: 1;
+    min-width: 0;
   }
 
   .name {
@@ -650,12 +654,24 @@
     color: var(--text);
     text-transform: uppercase;
     letter-spacing: 0.03em;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .handle {
     margin: 0 0 8px;
     color: var(--muted);
     font-size: 13px;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .handle-secondary {
+    margin: -4px 0 8px;
+    color: var(--text-2);
+    font-size: 12px;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .bio {
@@ -663,6 +679,8 @@
     color: var(--text-2);
     font-size: 14px;
     line-height: 1.5;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .header-right {
@@ -806,6 +824,8 @@
     color: var(--text);
     font-size: 15px;
     line-height: 1.2;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .post-meta-sep {
@@ -845,7 +865,8 @@
     font-size: 14.5px;
     line-height: 1.72;
     color: var(--text-2);
-    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .post-media-grid {
@@ -1032,6 +1053,8 @@
     font-weight: 700;
     font-size: 12px;
     color: var(--text);
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .comment-time {
@@ -1046,7 +1069,8 @@
     font-size: 13px;
     color: var(--text-2);
     line-height: 1.5;
-    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .no-comments {
@@ -1355,6 +1379,9 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
   .uli-nick { font-size: 12px; color: var(--muted); font-weight: 400; }
 </style>

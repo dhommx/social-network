@@ -663,6 +663,8 @@
     font-weight: 700;
     color: var(--text);
     font-size: 15px;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .post-badge {
@@ -699,7 +701,8 @@
     font-size: 14px;
     line-height: 1.7;
     color: var(--text-2);
-    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .post-img-wrap {
@@ -817,11 +820,14 @@
   .comment-author {
     font-weight: 700;
     color: var(--text);
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .comment-text {
     color: var(--text-2);
-    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: anywhere;
     margin: 0;
     padding: 0;
   }

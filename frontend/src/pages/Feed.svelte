@@ -275,7 +275,7 @@
           <div class="post-body">
             <div class="post-header">
               <div class="post-author-block">
-                <span class="post-author">{post.author.name}</span>
+                <span class="post-author">@{post.author.username || post.author.name}</span>
                 <span class="post-meta-sep">·</span>
                 <span class="post-time">{post.createdAt}</span>
               </div>
@@ -362,7 +362,7 @@
                         </div>
                         <div class="comment-content">
                           <div class="comment-top">
-                            <span class="comment-author">{comment.author}</span>
+                            <span class="comment-author">@{comment.author}</span>
                             <span class="comment-time">{comment.createdAt}</span>
                             {#if me?.id === comment.authorId || me?.id === post.author.id}
                               <button class="btn-delete-comment" on:click={() => deleteComment(comment.id, post.id)} title="Delete comment" aria-label="Delete comment">
@@ -569,6 +569,8 @@
     color: var(--text);
     font-size: 15px;
     line-height: 1.2;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .post-meta-sep {
@@ -609,7 +611,8 @@
     font-size: 14.5px;
     line-height: 1.72;
     color: var(--text-2);
-    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .show-more-btn {
@@ -775,6 +778,8 @@
     font-weight: 700;
     font-size: 12px;
     color: var(--text);
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .comment-time {
@@ -835,7 +840,8 @@
     font-size: 13px;
     color: var(--text-2);
     line-height: 1.5;
-    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .no-comments {

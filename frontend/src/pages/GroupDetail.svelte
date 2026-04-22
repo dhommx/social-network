@@ -607,8 +607,14 @@
             <div class="invite-scroll">
               {#each allUsers.filter(u => !memberIds.has(u.id) && !members.some(m => m.id === u.id)) as user}
                 <div class="invite-row">
-                  <div class="member-avatar invite-av">{user.firstName.charAt(0).toUpperCase()}</div>
-                  <span class="member-name">{user.firstName} {user.lastName}</span>
+                  <div class="member-avatar invite-av">
+                    {#if user.avatar}
+                      <img src={fileUrl(user.avatar)} alt={user.username} />
+                    {:else}
+                      {(user.username || user.firstName).charAt(0).toUpperCase()}
+                    {/if}
+                  </div>
+                  <span class="member-name">@{user.username || user.firstName}</span>
                   <button on:click={() => inviteUser(user.id)} class="btn-invite-sm">
                     <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
                     Invite
@@ -743,9 +749,8 @@
     color: var(--text);
     margin: 0;
     letter-spacing: -0.02em;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .hero-badge {
@@ -775,6 +780,8 @@
     color: var(--muted);
     margin: 0 0 6px;
     line-height: 1.5;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .hero-stats {
@@ -1844,6 +1851,8 @@
     font-size: 14px;
     font-weight: 600;
     color: var(--text);
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .member-avatar {
@@ -1859,6 +1868,14 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .member-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
   }
 
   .btn-remove {

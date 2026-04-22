@@ -10,6 +10,7 @@
   let formData = {
     firstName: '',
     lastName: '',
+    username: '',
     nickname: '',
     about: '',
     dob: ''
@@ -38,6 +39,7 @@
       formData = {
         firstName: user.firstName || '',
         lastName: user.lastName || '',
+        username: user.username || '',
         nickname: user.nickname || '',
         about: user.about || '',
         dob: user.dob || ''
@@ -53,6 +55,7 @@
       const data = new FormData();
       data.append('firstName', formData.firstName);
       data.append('lastName', formData.lastName);
+      data.append('username', formData.username);
       data.append('nickname', formData.nickname);
       data.append('about', formData.about);
       data.append('dob', formData.dob);
@@ -159,7 +162,11 @@
 
           <div class="form-row">
             <div class="form-group">
-              <label for="nickname">Username</label>
+              <label for="username">Username</label>
+              <input id="username" type="text" bind:value={formData.username} class="field" required />
+            </div>
+            <div class="form-group">
+              <label for="nickname">Nickname</label>
               <input id="nickname" type="text" bind:value={formData.nickname} class="field" />
             </div>
           </div>

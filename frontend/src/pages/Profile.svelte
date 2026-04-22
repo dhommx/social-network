@@ -304,8 +304,11 @@
         <button on:click={editProfile} class="btn-edit">Edit Profile</button>
       </div>
 
-      {#if user.nickname}
-        <p class="profile-handle">@{user.nickname}</p>
+      {#if user.username || user.nickname}
+        <p class="profile-handle">@{user.username || user.nickname}</p>
+      {/if}
+      {#if user.username && user.nickname && user.nickname !== user.username}
+        <p class="profile-subhandle">Nickname: {user.nickname}</p>
       {/if}
 
       {#if user.about}
@@ -630,6 +633,8 @@
     margin: 0;
     text-transform: uppercase;
     letter-spacing: 0.03em;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .btn-edit {
@@ -655,6 +660,16 @@
     color: var(--muted);
     font-size: 13px;
     margin: 2px 0 0;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .profile-subhandle {
+    color: var(--text-2);
+    font-size: 12px;
+    margin: 2px 0 0;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .profile-bio {
@@ -662,6 +677,8 @@
     font-size: 14px;
     line-height: 1.6;
     margin: 6px 0 0;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .profile-stats-row {
@@ -799,6 +816,8 @@
     color: var(--text);
     font-size: 15px;
     line-height: 1.2;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .post-meta-sep {
@@ -838,7 +857,8 @@
     font-size: 14.5px;
     line-height: 1.72;
     color: var(--text-2);
-    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .show-more-btn {
@@ -1013,6 +1033,8 @@
     font-weight: 700;
     font-size: 12px;
     color: var(--text);
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .comment-time {
@@ -1027,7 +1049,8 @@
     font-size: 13px;
     color: var(--text-2);
     line-height: 1.5;
-    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .no-comments {
@@ -1228,10 +1251,19 @@
     gap: 6px;
   }
 
+  .follow-request-item .request-user {
+    min-width: 0;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    color: var(--text-2);
+  }
+
   .follow-request-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 9px 12px;
@@ -1407,6 +1439,9 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .uli-nick { font-size: 12px; color: var(--muted); font-weight: 400; }

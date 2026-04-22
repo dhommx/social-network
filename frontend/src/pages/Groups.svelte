@@ -25,6 +25,22 @@
   const MAX_AVATAR_SIZE = 5 * 1024 * 1024; // 5MB
   const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
+  function validateAvatarImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve();
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("Invalid image file."));
+      };
+      img.src = url;
+    });
+  }
+
   function connectWS() {
     ws = new WebSocket("ws://localhost:8080/ws");
     ws.onmessage = (event) => {
@@ -48,7 +64,7 @@
     }
   }
 
-  function handleAvatarChange(e) {
+  async function handleAvatarChange(e) {
     const input = /** @type {HTMLInputElement} */ (e.target);
     const file = input.files?.[0];
     input.value = "";
@@ -62,6 +78,13 @@
       errors = { ...errors, avatar: "Avatar must be 5MB or less." };
       return;
     }
+    try {
+      await validateAvatarImage(file);
+    } catch (err) {
+      errors = { ...errors, avatar: err.message || "Invalid image file." };
+      return;
+    }
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
     avatarFile = file;
     avatarPreview = URL.createObjectURL(file);
   }
@@ -1025,6 +1048,8 @@
     line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .card-meta {

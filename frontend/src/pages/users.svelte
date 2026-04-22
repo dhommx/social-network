@@ -14,7 +14,7 @@
   $: filteredUsers = normalizedQuery
     ? users.filter((u) => {
         const fullName = `${u.firstName || ""} ${u.lastName || ""}`.toLowerCase();
-        const username = (u.nickname || "").toLowerCase();
+        const username = (u.username || "").toLowerCase();
         return fullName.includes(normalizedQuery) || username.includes(normalizedQuery);
       })
     : users;
@@ -94,7 +94,7 @@
         </div>
         <div class="user-info">
           <span class="user-name">{u.firstName} {u.lastName}</span>
-          <span class="user-username"> {u.nickname ? `@${u.nickname}` : "Not set"}</span>
+          <span class="user-username"> {u.username ? `@${u.username}` : "Not set"}</span>
         </div>
         <div class="user-action" role="presentation" on:click|stopPropagation>
           <Followbutton targetId={u.id} />
