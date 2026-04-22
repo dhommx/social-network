@@ -2,6 +2,7 @@
   import { api } from "../api";
   import { onMount, onDestroy } from "svelte";
   import { createEventDispatcher } from "svelte";
+  import { showAlert } from "../stores/dialogStore.js";
 
   const dispatch = createEventDispatcher();
 
@@ -68,7 +69,7 @@
       });
       loadGroups();
     } catch (e) {
-      alert(e.message);
+      showAlert(e.message);
     }
   }
 
@@ -82,7 +83,7 @@
       });
       loadGroups();
     } catch (e) {
-      alert(e.message);
+      showAlert(e.message);
     }
   }
 

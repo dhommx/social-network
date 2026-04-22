@@ -2,6 +2,7 @@
   import { createEventDispatcher } from 'svelte';
   import { api, fileUrl } from "../api";
   import { onMount } from "svelte";
+  import { showAlert, showConfirm } from "../stores/dialogStore.js";
   import Followbutton from "./followbutton.svelte";
   import ImageLightbox from "../components/ImageLightbox.svelte";
   import VideoPlayer from "../components/VideoPlayer.svelte";
@@ -194,7 +195,7 @@
       
       await loadComments(postId);
     } catch (e) {
-      alert(e.message || "Could not add your comment.");
+      showAlert(e.message || "Could not add your comment.");
     } finally {
       commentSubmitting[postId] = false;
     }
@@ -217,14 +218,15 @@
   }
 
   async function deleteComment(commentId, postId) {
-    if (!confirm("Delete this comment?")) return;
+    const confirmed = await showConfirm("Delete this comment?", () => {}, () => {}, "Delete Comment");
+    if (!confirmed) return;
     try {
       await api(`/comments?id=${commentId}`, { method: "DELETE" });
       const postIndex = posts.findIndex(p => p.id === postId);
       if (postIndex !== -1) posts[postIndex].commentCount--;
       await loadComments(postId);
     } catch (e) {
-      alert(e.message || "Could not delete comment.");
+      showAlert(e.message || "Could not delete comment.");
     }
   }
 

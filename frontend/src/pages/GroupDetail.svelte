@@ -3,6 +3,7 @@
   import { onMount, onDestroy } from "svelte";
   import { createEventDispatcher } from "svelte";
   import { sendWS, onWS } from "../ws.js";
+  import { showAlert, showConfirm } from "../stores/dialogStore.js";
   import GroupPosts from "../components/GroupPosts.svelte";
 
   const dispatch = createEventDispatcher();
@@ -106,7 +107,7 @@
       });
       loadGroup();
     } catch (e) {
-      alert(e.message);
+      showAlert(e.message);
     }
   }
 
@@ -119,12 +120,13 @@
       });
       loadGroup();
     } catch (e) {
-      alert(e.message);
+      showAlert(e.message);
     }
   }
 
   async function removeMember(targetId) {
-    if (!confirm("Remove this member from the group?")) return;
+    const confirmed = await showConfirm("Remove this member from the group?", () => {}, () => {}, "Remove Member");
+    if (!confirmed) return;
     try {
       await api("/group-remove-member", {
         method: "POST",
@@ -133,7 +135,7 @@
       });
       loadGroup();
     } catch (e) {
-      alert(e.message);
+      showAlert(e.message);
     }
   }
 
@@ -146,7 +148,7 @@
       });
       dispatch("back");
     } catch (e) {
-      alert(e.message);
+      showAlert(e.message);
     }
   }
 
@@ -171,7 +173,7 @@
       showCreateEvent = false;
       loadEvents();
     } catch (e) {
-      alert(e.message);
+      showAlert(e.message);
     }
   }
 
@@ -184,7 +186,7 @@
       });
       loadEvents();
     } catch (e) {
-      alert(e.message);
+      showAlert(e.message);
     }
   }
 

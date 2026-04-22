@@ -1,6 +1,7 @@
 <script>
   import { api, fileUrl } from "../api";
   import { onMount } from "svelte";
+  import { showAlert, showConfirm } from "../stores/dialogStore.js";
   import ImageLightbox from "../components/ImageLightbox.svelte";
   import VideoPlayer from "../components/VideoPlayer.svelte";
 
@@ -67,24 +68,26 @@
   }
 
   async function deletePost(postId) {
-    if (!confirm("Delete this post? This cannot be undone.")) return;
+    const confirmed = await showConfirm("Delete this post? This cannot be undone.", () => {}, () => {}, "Delete Post");
+    if (!confirmed) return;
     try {
       await api(`/posts?id=${postId}`, { method: "DELETE" });
       posts = posts.filter(p => p.id !== postId);
     } catch (e) {
-      alert(e.message || "Could not delete post.");
+      showAlert(e.message || "Could not delete post.");
     }
   }
 
   async function deleteComment(commentId, postId) {
-    if (!confirm("Delete this comment?")) return;
+    const confirmed = await showConfirm("Delete this comment?", () => {}, () => {}, "Delete Comment");
+    if (!confirmed) return;
     try {
       await api(`/comments?id=${commentId}`, { method: "DELETE" });
       const postIndex = posts.findIndex(p => p.id === postId);
       if (postIndex !== -1) posts[postIndex].commentCount--;
       await loadComments(postId);
     } catch (e) {
-      alert(e.message || "Could not delete comment.");
+      showAlert(e.message || "Could not delete comment.");
     }
   }
 

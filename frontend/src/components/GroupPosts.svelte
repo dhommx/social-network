@@ -1,5 +1,6 @@
 <script>
   import { api, fileUrl } from "../api";
+  import { showAlert } from "../stores/dialogStore.js";
   import ImageLightbox from "./ImageLightbox.svelte";
 
   export let groupId;
@@ -113,7 +114,7 @@
   async function createGroupPost() {
     if (isPosting || (!newGroupPost.trim() && !groupPostImage)) return;
     if (newGroupPost.length > POST_MAX_LENGTH) {
-      alert(`Post cannot exceed ${POST_MAX_LENGTH} characters.`);
+      showAlert(`Post cannot exceed ${POST_MAX_LENGTH} characters.`);
       return;
     }
     isPosting = true;
@@ -131,7 +132,7 @@
       groupPostImage = null;
       await loadGroupPosts();
     } catch (e) {
-      alert(e.message || "Failed to create post.");
+      showAlert(e.message || "Failed to create post.");
     } finally {
       isPosting = false;
     }
@@ -239,10 +240,10 @@
       if (postIndex !== -1) {
         groupPosts[postIndex].commentCount++;
       }
-      
+
       await loadGroupPostComments(postId);
     } catch (e) {
-      alert(e.message || "Failed to add comment.");
+      showAlert(e.message || "Failed to add comment.");
     } finally {
       commentSubmitting[postId] = false;
     }

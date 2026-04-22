@@ -2,6 +2,7 @@
   import { createEventDispatcher } from 'svelte';
   import { api, fileUrl } from "../api";
   import { onMount } from "svelte";
+  import { showAlert } from "../stores/dialogStore.js";
 
   const dispatch = createEventDispatcher();
 
@@ -67,10 +68,10 @@
 
       await load();
       dispatch('profileUpdated');
-      alert('Profile updated successfully!');
+      showAlert('Profile updated successfully!');
     } catch (e) {
       console.error("Failed to update profile:", e);
-      alert('Failed to update profile: ' + e.message);
+      showAlert('Failed to update profile: ' + e.message);
     } finally {
       isLoading = false;
     }
