@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(go build *)",
-      "Bash(sqlite3 social.db \"UPDATE schema_migrations SET dirty=0 WHERE version=20;\")"
+      "Bash(sqlite3 social.db \"UPDATE schema_migrations SET dirty=0 WHERE version=20;\")",
+      "Bash(xargs cat *)"
     ]
   }
 }

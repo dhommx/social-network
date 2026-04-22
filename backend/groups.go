@@ -2,9 +2,33 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
+	"os"
 	"strconv"
+	"strings"
+	"time"
 )
+
+var allowedBannerColors = map[string]bool{
+	"#5865F2": true,
+	"#57F287": true,
+	"#FEE75C": true,
+	"#EB459E": true,
+	"#ED4245": true,
+	"#3BA55D": true,
+	"#FAA61A": true,
+	"#5DADE2": true,
+	"#9B59B6": true,
+	"#1ABC9C": true,
+	"#E74C3C": true,
+	"#2ECC71": true,
+	"#E67E22": true,
+	"#16213E": true,
+	"#0F3460": true,
+	"#533483": true,
+}
 
 // --------------------- ////////....................//
 // ==================== Group CRUD ====================
@@ -15,21 +39,70 @@ func createGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req struct {
-		Title       string `json:"title"`
-		Description string `json:"description"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid input", 400)
-		return
-	}
-	if req.Title == "" {
-		http.Error(w, "Title is required", 400)
+	if err := r.ParseMultipartForm(10 << 20); err != nil {
+		http.Error(w, "Invalid form data", 400)
 		return
 	}
 
-	result, err := db.Exec(`INSERT INTO groups_(title, description, creator_id) VALUES(?, ?, ?)`,
-		req.Title, req.Description, userID)
+	title := strings.TrimSpace(r.FormValue("title"))
+	description := strings.TrimSpace(r.FormValue("description"))
+	bannerColor := strings.TrimSpace(r.FormValue("bannerColor"))
+
+	if title == "" {
+		http.Error(w, "Title is required", 400)
+		return
+	}
+	if len(title) < 3 || len(title) > 100 {
+		http.Error(w, "Title must be between 3 and 100 characters", 400)
+		return
+	}
+	if len(description) > 500 {
+		http.Error(w, "Description cannot exceed 500 characters", 400)
+		return
+	}
+	if bannerColor == "" {
+		bannerColor = "#5865F2"
+	}
+	if !allowedBannerColors[bannerColor] {
+		http.Error(w, "Invalid banner color", 400)
+		return
+	}
+
+	avatarPath := ""
+	file, handler, ferr := r.FormFile("avatar")
+	if ferr == nil {
+		defer file.Close()
+		ct := handler.Header.Get("Content-Type")
+		if ct != "image/jpeg" && ct != "image/png" && ct != "image/webp" {
+			http.Error(w, "Avatar must be JPG, PNG, or WebP", 400)
+			return
+		}
+		if handler.Size > 5*1024*1024 {
+			http.Error(w, "Avatar must be 5MB or less", 400)
+			return
+		}
+		os.MkdirAll("uploads", os.ModePerm)
+		ext := ".jpg"
+		if ct == "image/png" {
+			ext = ".png"
+		} else if ct == "image/webp" {
+			ext = ".webp"
+		}
+		filename := fmt.Sprintf("uploads/group_avatar_%d%s", time.Now().UnixNano(), ext)
+		dst, err := os.Create(filename)
+		if err != nil {
+			http.Error(w, "Failed to save avatar", 500)
+			return
+		}
+		defer dst.Close()
+		io.Copy(dst, file)
+		avatarPath = filename
+	}
+
+	result, err := db.Exec(
+		`INSERT INTO groups_(title, description, creator_id, avatar, banner_color) VALUES(?, ?, ?, ?, ?)`,
+		title, description, userID, avatarPath, bannerColor,
+	)
 	if err != nil {
 		http.Error(w, "Failed to create group", 500)
 		return
@@ -37,7 +110,6 @@ func createGroup(w http.ResponseWriter, r *http.Request) {
 
 	groupID, _ := result.LastInsertId()
 
-	// Creator is automatically a member with role 'creator' and status 'accepted'
 	_, err = db.Exec(`INSERT INTO group_members(group_id, user_id, role, status) VALUES(?, ?, 'creator', 'accepted')`,
 		groupID, userID)
 	if err != nil {
@@ -60,7 +132,8 @@ func getGroups(w http.ResponseWriter, r *http.Request) {
 	rows, err := db.Query(`
 		SELECT g.id, g.title, g.description, g.creator_id, g.created_at,
 		       u.firstName, u.lastName, u.nickname,
-		       (SELECT COUNT(*) FROM group_members WHERE group_id = g.id AND status = 'accepted') as member_count
+		       (SELECT COUNT(*) FROM group_members WHERE group_id = g.id AND status = 'accepted') as member_count,
+		       g.avatar, g.banner_color
 		FROM groups_ g
 		JOIN users u ON g.creator_id = u.id
 		ORDER BY g.created_at DESC
@@ -79,7 +152,9 @@ func getGroups(w http.ResponseWriter, r *http.Request) {
 		CreatedAt   string `json:"createdAt"`
 		CreatorName string `json:"creatorName"`
 		MemberCount int    `json:"memberCount"`
-		MyRole      string `json:"myRole"` // "creator", "member", "pending", "invited", ""
+		MyRole      string `json:"myRole"`
+		Avatar      string `json:"avatar"`
+		BannerColor string `json:"bannerColor"`
 	}
 
 	var groups []Group
@@ -87,7 +162,10 @@ func getGroups(w http.ResponseWriter, r *http.Request) {
 		var g Group
 		var firstName, lastName, nickname string
 		rows.Scan(&g.ID, &g.Title, &g.Description, &g.CreatorID, &g.CreatedAt,
-			&firstName, &lastName, &nickname, &g.MemberCount)
+			&firstName, &lastName, &nickname, &g.MemberCount, &g.Avatar, &g.BannerColor)
+		if g.BannerColor == "" {
+			g.BannerColor = "#5865F2"
+		}
 		if nickname != "" {
 			g.CreatorName = nickname
 		} else {
@@ -115,6 +193,123 @@ func getGroups(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(groups)
 }
 
+func deleteGroup(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUser(w, r)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		GroupID int `json:"groupId"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid input", 400)
+		return
+	}
+	if req.GroupID <= 0 {
+		http.Error(w, "groupId required", 400)
+		return
+	}
+
+	var creatorID int
+	var avatarPath string
+	err := db.QueryRow(`SELECT creator_id, COALESCE(avatar,'') FROM groups_ WHERE id = ?`, req.GroupID).Scan(&creatorID, &avatarPath)
+	if err != nil {
+		http.Error(w, "Group not found", 404)
+		return
+	}
+	if creatorID != userID {
+		http.Error(w, "Only the group creator can delete this group", 403)
+		return
+	}
+
+	// Collect file paths for cleanup after DB deletion.
+	paths := []string{}
+	if avatarPath != "" {
+		paths = append(paths, avatarPath)
+	}
+	mediaRows, merr := db.Query(`
+		SELECT COALESCE(image,'') FROM group_posts WHERE group_id = ?
+		UNION ALL
+		SELECT COALESCE(gpc.image,'')
+		FROM group_post_comments gpc
+		JOIN group_posts gp ON gp.id = gpc.post_id
+		WHERE gp.group_id = ?
+	`, req.GroupID, req.GroupID)
+	if merr == nil {
+		defer mediaRows.Close()
+		for mediaRows.Next() {
+			var path string
+			if mediaRows.Scan(&path) == nil && path != "" {
+				paths = append(paths, path)
+			}
+		}
+	}
+
+	tx, err := db.Begin()
+	if err != nil {
+		http.Error(w, "Failed to delete group", 500)
+		return
+	}
+
+	if _, err = tx.Exec(`DELETE FROM group_post_likes WHERE post_id IN (SELECT id FROM group_posts WHERE group_id = ?)`, req.GroupID); err != nil {
+		tx.Rollback()
+		http.Error(w, "Failed to delete group", 500)
+		return
+	}
+	if _, err = tx.Exec(`DELETE FROM group_post_comments WHERE post_id IN (SELECT id FROM group_posts WHERE group_id = ?)`, req.GroupID); err != nil {
+		tx.Rollback()
+		http.Error(w, "Failed to delete group", 500)
+		return
+	}
+	if _, err = tx.Exec(`DELETE FROM event_responses WHERE event_id IN (SELECT id FROM group_events WHERE group_id = ?)`, req.GroupID); err != nil {
+		tx.Rollback()
+		http.Error(w, "Failed to delete group", 500)
+		return
+	}
+	if _, err = tx.Exec(`DELETE FROM group_messages WHERE group_id = ?`, req.GroupID); err != nil {
+		tx.Rollback()
+		http.Error(w, "Failed to delete group", 500)
+		return
+	}
+	if _, err = tx.Exec(`DELETE FROM group_posts WHERE group_id = ?`, req.GroupID); err != nil {
+		tx.Rollback()
+		http.Error(w, "Failed to delete group", 500)
+		return
+	}
+	if _, err = tx.Exec(`DELETE FROM group_members WHERE group_id = ?`, req.GroupID); err != nil {
+		tx.Rollback()
+		http.Error(w, "Failed to delete group", 500)
+		return
+	}
+	if _, err = tx.Exec(`DELETE FROM group_events WHERE group_id = ?`, req.GroupID); err != nil {
+		tx.Rollback()
+		http.Error(w, "Failed to delete group", 500)
+		return
+	}
+	if _, err = tx.Exec(`DELETE FROM notifications WHERE ref_id = ? AND type IN ('group_invite','group_join_request')`, req.GroupID); err != nil {
+		tx.Rollback()
+		http.Error(w, "Failed to delete group", 500)
+		return
+	}
+	if _, err = tx.Exec(`DELETE FROM groups_ WHERE id = ? AND creator_id = ?`, req.GroupID, userID); err != nil {
+		tx.Rollback()
+		http.Error(w, "Failed to delete group", 500)
+		return
+	}
+
+	if err = tx.Commit(); err != nil {
+		http.Error(w, "Failed to delete group", 500)
+		return
+	}
+
+	for _, p := range paths {
+		_ = os.Remove(p)
+	}
+
+	json.NewEncoder(w).Encode(map[string]string{"message": "Group deleted"})
+}
+
 func getGroupDetail(w http.ResponseWriter, r *http.Request) {
 	userID, ok := requireUser(w, r)
 	if !ok {
@@ -135,9 +330,14 @@ func getGroupDetail(w http.ResponseWriter, r *http.Request) {
 		Description string `json:"description"`
 		CreatorID   int    `json:"creatorId"`
 		CreatedAt   string `json:"createdAt"`
+		Avatar      string `json:"avatar"`
+		BannerColor string `json:"bannerColor"`
 	}
-	err := db.QueryRow(`SELECT id, title, description, creator_id, created_at FROM groups_ WHERE id = ?`, groupID).
-		Scan(&g.ID, &g.Title, &g.Description, &g.CreatorID, &g.CreatedAt)
+	err := db.QueryRow(`SELECT id, title, description, creator_id, created_at, avatar, banner_color FROM groups_ WHERE id = ?`, groupID).
+		Scan(&g.ID, &g.Title, &g.Description, &g.CreatorID, &g.CreatedAt, &g.Avatar, &g.BannerColor)
+	if g.BannerColor == "" {
+		g.BannerColor = "#5865F2"
+	}
 	if err != nil {
 		http.Error(w, "Group not found", 404)
 		return

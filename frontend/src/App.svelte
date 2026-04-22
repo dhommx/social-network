@@ -14,6 +14,7 @@
   import Chat from "./pages/Chat.svelte";
   import OtherProfile from "./pages/OtherProfile.svelte";
   import EditProfile from "./pages/EditProfile.svelte";
+  import { groupsCreateOpen } from "./stores/groupsUiStore.js";
 
   let page = "register";
   let user = null;
@@ -26,6 +27,9 @@
   let showNotifs = false;
   let theme = "dark";
   let hasRestored = false;
+  let navTrail = [];
+  let lastNavSnapshot = null;
+  let applyingHistoryBack = false;
 
   const NAV_KEY = "socialnet-nav";
   const ALLOWED_PAGES = new Set([
@@ -100,8 +104,51 @@
     showNotifs = false;
     activeGroupId = null;
     viewingUserId = null;
+    navTrail = [];
+    lastNavSnapshot = null;
+    applyingHistoryBack = false;
     destroyWS();
     localStorage.removeItem(NAV_KEY);
+  }
+
+  function getNavSnapshot() {
+    return {
+      page,
+      activeGroupId: activeGroupId ?? null,
+      viewingUserId: viewingUserId ?? null,
+    };
+  }
+
+  function sameNavSnapshot(a, b) {
+    return (
+      a.page === b.page &&
+      (a.activeGroupId ?? null) === (b.activeGroupId ?? null) &&
+      (a.viewingUserId ?? null) === (b.viewingUserId ?? null)
+    );
+  }
+
+  function goBackOnePage() {
+    showNotifs = false;
+    if (navTrail.length === 0) {
+      if (page === "group-detail") {
+        page = "groups";
+        activeGroupId = null;
+      } else if (page === "other-profile") {
+        page = "users";
+        viewingUserId = null;
+      } else {
+        page = "feed";
+        activeGroupId = null;
+        viewingUserId = null;
+      }
+      return;
+    }
+    const previous = navTrail[navTrail.length - 1];
+    navTrail = navTrail.slice(0, -1);
+    applyingHistoryBack = true;
+    page = previous.page;
+    activeGroupId = previous.activeGroupId ?? null;
+    viewingUserId = previous.viewingUserId ?? null;
   }
 
   async function validateSession() {
@@ -349,6 +396,10 @@
     page = target;
   }
 
+  function toggleGroupsCreate() {
+    $groupsCreateOpen = !$groupsCreateOpen;
+  }
+
   function handleViewProfile(userId) {
     if (user && userId == user.id) {
       page = "profile";
@@ -359,8 +410,7 @@
   }
 
   function handleBackFromProfile() {
-    viewingUserId = null;
-    page = "users";
+    goBackOnePage();
   }
 
   async function handleLogout() {
@@ -374,6 +424,27 @@
 
   $: if (hasRestored && page !== "login" && page !== "register") {
     persistNav();
+  }
+
+  $: {
+    const current = getNavSnapshot();
+    if (!hasRestored || page === "login" || page === "register") {
+      lastNavSnapshot = current;
+      applyingHistoryBack = false;
+    } else if (!lastNavSnapshot) {
+      lastNavSnapshot = current;
+    } else if (!sameNavSnapshot(current, lastNavSnapshot)) {
+      if (!applyingHistoryBack && lastNavSnapshot.page !== "login" && lastNavSnapshot.page !== "register") {
+        navTrail = [...navTrail, lastNavSnapshot];
+        if (navTrail.length > 60) navTrail = navTrail.slice(-60);
+      }
+      lastNavSnapshot = current;
+      applyingHistoryBack = false;
+    }
+  }
+
+  $: if (page !== "groups" && $groupsCreateOpen) {
+    $groupsCreateOpen = false;
   }
 </script>
 
@@ -497,22 +568,6 @@
             </button>
             <button
               class="side-link"
-              class:active={page === "profile" || page === "other-profile"}
-              on:click={handleToProfile}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="currentColor"
-                ><path
-                  d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
-                /></svg
-              >
-              <span>Profile</span>
-            </button>
-            <button
-              class="side-link"
               class:active={page === "settings" || page === "edit-profile"}
               on:click={() => handlePageChange("settings")}
             >
@@ -544,6 +599,30 @@
             </div>
 
             <div class="content-actions">
+              {#if page === "feed"}
+                <button
+                  class="feed-top-btn"
+                  on:click={() => handlePageChange("new-post")}
+                >
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                  New Post
+                </button>
+              {/if}
+              {#if page === "groups"}
+                <button
+                  class="groups-top-btn"
+                  class:cancel={$groupsCreateOpen}
+                  on:click={toggleGroupsCreate}
+                >
+                  {#if $groupsCreateOpen}
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                    Cancel
+                  {:else}
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                    New Group
+                  {/if}
+                </button>
+              {/if}
               <button
                 class="theme-top-btn"
                 on:click={toggleTheme}
@@ -639,7 +718,7 @@
           </div>
         {/if}
 
-        <main class="content" class:fullwidth={page === "chat"}>
+        <main class="content" class:fullwidth={page === "chat"} class:groups-layout={page === "groups" || page === "group-detail"}>
           {#if page === "profile" || page === "edit-profile"}
             <Profile
               on:logout={() => (page = "login")}
@@ -650,13 +729,13 @@
           {:else if page === "feed"}
             <Feed
               on:toProfile={handleToProfile}
-              on:newPost={() => (page = "new-post")}
+              on:newPost={() => handlePageChange("new-post")}
             />
           {:else if page === "new-post"}
             <NewPost on:created={() => (page = "feed")} />
           {:else if page === "users"}
             <Users
-              on:back={handleToFeed}
+              on:back={goBackOnePage}
               on:viewProfile={(e) => handleViewProfile(e.detail)}
               on:logout={() => (page = "login")}
             />
@@ -668,7 +747,7 @@
             />
           {:else if page === "groups"}
             <Groups
-              on:back={handleToFeed}
+              on:back={goBackOnePage}
               on:openGroup={(e) => {
                 activeGroupId = e.detail;
                 page = "group-detail";
@@ -677,10 +756,7 @@
           {:else if page === "group-detail"}
             <GroupDetail
               groupId={activeGroupId}
-              on:back={() => {
-                page = "groups";
-                activeGroupId = null;
-              }}
+              on:back={goBackOnePage}
             />
           {:else if page === "chat"}
             <Chat />
@@ -934,6 +1010,65 @@
     flex-shrink: 0;
   }
 
+  .feed-top-btn {
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--primary-border);
+    background: var(--primary-subtle);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  }
+
+  .feed-top-btn:hover {
+    background: var(--nav-active-bg);
+    box-shadow: var(--shadow-neon);
+  }
+
+  .groups-top-btn {
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--primary-border);
+    background: var(--primary-subtle);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  }
+
+  .groups-top-btn:hover {
+    background: var(--nav-active-bg);
+    box-shadow: var(--shadow-neon);
+  }
+
+  .groups-top-btn.cancel {
+    border-color: var(--border);
+    background: var(--surface);
+    color: var(--muted);
+  }
+
+  .groups-top-btn.cancel:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+    background: var(--danger-subtle);
+    box-shadow: none;
+  }
+
   /* ---- Action buttons (theme + notif) ---- */
   .theme-top-btn,
   .notif-btn {
@@ -1147,6 +1282,10 @@
   .content.fullwidth {
     max-width: 100%;
     padding-top: 0;
+  }
+
+  .content.groups-layout {
+    max-width: 100%;
   }
 
   .content.auth {

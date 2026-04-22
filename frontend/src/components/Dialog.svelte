@@ -28,7 +28,14 @@
 
 {#if $dialogStore.isOpen}
   <div class="dialog-backdrop" on:click={handleCancel} role="presentation">
-    <div class="dialog-modal" on:click|stopPropagation on:keydown={handleKeydown}>
+    <div
+      class="dialog-modal"
+      role="dialog"
+      aria-modal="true"
+      tabindex="0"
+      on:click|stopPropagation
+      on:keydown={handleKeydown}
+    >
       {#if $dialogStore.title}
         <div class="dialog-header">
           <h2 class="dialog-title">{$dialogStore.title}</h2>
@@ -38,20 +45,32 @@
 
       <div class="dialog-body">
         <p class="dialog-message">{$dialogStore.message}</p>
+        {#if $dialogStore.type === "confirm" && ($dialogStore.contextName || $dialogStore.contextAvatar)}
+          <div class="dialog-context">
+            <div class="dialog-context-avatar">
+              {#if $dialogStore.contextAvatar}
+                <img src={$dialogStore.contextAvatar} alt={$dialogStore.contextName || "Member"} />
+              {:else if $dialogStore.contextName}
+                <span>{$dialogStore.contextName.charAt(0).toUpperCase()}</span>
+              {/if}
+            </div>
+            <div class="dialog-context-name">{$dialogStore.contextName || "Member"}</div>
+          </div>
+        {/if}
       </div>
 
       <div class="dialog-actions">
         {#if $dialogStore.type === "confirm"}
           <button class="dialog-btn dialog-btn-cancel" on:click={handleCancel}>
-            Cancel
+            {$dialogStore.cancelText || "Cancel"}
           </button>
         {/if}
         <button
           class="dialog-btn dialog-btn-confirm"
+          class:danger={$dialogStore.type === "confirm" && $dialogStore.confirmVariant === "danger"}
           on:click={handleConfirm}
-          autofocus={$dialogStore.type === "alert"}
         >
-          {$dialogStore.type === "alert" ? "OK" : "Confirm"}
+          {$dialogStore.type === "alert" ? ($dialogStore.confirmText || "OK") : ($dialogStore.confirmText || "Confirm")}
         </button>
       </div>
     </div>
@@ -139,6 +158,47 @@
     border-top: 1px solid var(--border-subtle);
   }
 
+  .dialog-context {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .dialog-context-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--primary-subtle);
+    border: 1px solid var(--primary-border);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .dialog-context-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .dialog-context-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    word-break: break-word;
+  }
+
   .dialog-btn {
     padding: 9px 18px;
     border-radius: 8px;
@@ -176,6 +236,16 @@
 
   .dialog-btn-confirm:active {
     transform: translateY(0);
+  }
+
+  .dialog-btn-confirm.danger {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+  }
+
+  .dialog-btn-confirm.danger:hover {
+    box-shadow: 0 4px 14px rgba(244, 63, 94, 0.35);
   }
 
   @keyframes fade-in {

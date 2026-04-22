@@ -40,6 +40,8 @@ func main() {
 	http.HandleFunc("/api/groups", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "POST" {
 			createGroup(w, r)
+		} else if r.Method == "DELETE" {
+			deleteGroup(w, r)
 		} else {
 			getGroups(w, r)
 		}

@@ -1,0 +1,1 @@
+-- SQLite does not support DROP COLUMN in older versions; recreate table without the columns if needed
