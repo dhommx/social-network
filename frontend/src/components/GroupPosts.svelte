@@ -9,6 +9,11 @@
   export let userId = 0;
   export let myRole = "";
 
+  function initial(name) {
+    if (!name) return '?';
+    return name.split(' ').map(word => word[0]).join('').toUpperCase().slice(0, 2);
+  }
+
   let groupPosts = [];
   let groupPostComments = {};
   let showPostComments = {};
@@ -370,14 +375,25 @@
                 <div class="comments">
                   {#each groupPostComments[post.id] || [] as comment}
                     <div class="comment">
-                      <span class="comment-author">{comment.author}</span>
-                      {#if comment.content}<span class="comment-text">{comment.content}</span>{/if}
-                      {#if comment.image}
-                        <button type="button" class="comment-img-btn" on:click={() => lightbox?.open(fileUrl(comment.image))}>
-                          <img src={fileUrl(comment.image)} alt="comment attachment" class="comment-img" />
-                        </button>
-                      {/if}
-                      <span class="comment-time">{comment.createdAt}</span>
+                      <div class="comment-avatar">
+                        {#if comment.avatar}
+                          <img src={fileUrl(comment.avatar)} alt={comment.author} />
+                        {:else}
+                          <span>{initial(comment.author)}</span>
+                        {/if}
+                      </div>
+                      <div class="comment-content">
+                        <div class="comment-top">
+                          <span class="comment-author">{comment.author}</span>
+                          <span class="comment-time">{comment.createdAt}</span>
+                        </div>
+                        {#if comment.content}<p class="comment-text">{comment.content}</p>{/if}
+                        {#if comment.image}
+                          <button type="button" class="comment-img-btn" on:click={() => lightbox?.open(fileUrl(comment.image))}>
+                            <img src={fileUrl(comment.image)} alt="comment attachment" class="comment-img" />
+                          </button>
+                        {/if}
+                      </div>
                     </div>
                   {/each}
 
@@ -754,10 +770,47 @@
 
   .comment {
     display: flex;
-    gap: 6px;
+    gap: 10px;
     align-items: flex-start;
-    padding: 6px 0;
+    padding: 8px 0;
     font-size: 13px;
+  }
+
+  .comment-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .comment-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .comment-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .comment-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     flex-wrap: wrap;
   }
 
@@ -768,8 +821,9 @@
 
   .comment-text {
     color: var(--text-2);
-    flex: 1;
     word-wrap: break-word;
+    margin: 0;
+    padding: 0;
   }
 
   .comment-time {

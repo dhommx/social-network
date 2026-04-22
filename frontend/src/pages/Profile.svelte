@@ -457,7 +457,13 @@
                     <div class="comments-list">
                       {#each comments[post.id] as comment}
                         <div class="comment">
-                          <div class="comment-avatar">{initial(comment.author)}</div>
+                          <div class="comment-avatar">
+                            {#if comment.avatar}
+                              <img src={fileUrl(comment.avatar)} alt={comment.author} />
+                            {:else}
+                              <span>{initial(comment.author)}</span>
+                            {/if}
+                          </div>
                           <div class="comment-content">
                             <div class="comment-top">
                               <span class="comment-author">{comment.author}</span>
@@ -977,6 +983,14 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .comment-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
   }
 
   .comment-content {

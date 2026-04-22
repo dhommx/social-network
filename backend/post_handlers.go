@@ -302,7 +302,7 @@ func getComments(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := db.Query(`SELECT c.id, c.content, COALESCE(c.image,''), c.created_at, u.firstName, u.lastName, u.nickname, c.user_id FROM comments c JOIN users u ON c.user_id = u.id WHERE c.post_id = ? ORDER BY c.created_at ASC`, postID)
+	rows, err := db.Query(`SELECT c.id, c.content, COALESCE(c.image,''), c.created_at, u.firstName, u.lastName, u.nickname, u.avatar, c.user_id FROM comments c JOIN users u ON c.user_id = u.id WHERE c.post_id = ? ORDER BY c.created_at ASC`, postID)
 	if err != nil {
 		http.Error(w, "Failed to fetch comments", 500)
 		return
@@ -312,8 +312,8 @@ func getComments(w http.ResponseWriter, r *http.Request) {
 	var comments []map[string]interface{}
 	for rows.Next() {
 		var id, authorID int
-		var content, image, createdAt, firstName, lastName, nickname string
-		err := rows.Scan(&id, &content, &image, &createdAt, &firstName, &lastName, &nickname, &authorID)
+		var content, image, createdAt, firstName, lastName, nickname, avatar string
+		err := rows.Scan(&id, &content, &image, &createdAt, &firstName, &lastName, &nickname, &avatar, &authorID)
 		if err != nil {
 			continue
 		}
@@ -321,7 +321,7 @@ func getComments(w http.ResponseWriter, r *http.Request) {
 		if nickname != "" {
 			name = nickname
 		}
-		comments = append(comments, map[string]interface{}{"id": id, "content": content, "image": image, "createdAt": createdAt, "author": name, "authorId": authorID})
+		comments = append(comments, map[string]interface{}{"id": id, "content": content, "image": image, "createdAt": createdAt, "author": name, "authorId": authorID, "avatar": avatar})
 	}
 
 	json.NewEncoder(w).Encode(comments)
