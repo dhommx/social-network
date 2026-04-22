@@ -229,7 +229,7 @@
   }
 
   async function deletePost(postId) {
-    const confirmed = await showConfirm("Delete this post? This cannot be undone.", () => {}, () => {}, "Delete Post");
+    const confirmed = await showConfirm("Delete this post?", () => {}, () => {}, "Delete Post");
     if (!confirmed) return;
     try {
       await api(`/posts?id=${postId}`, { method: "DELETE" });
