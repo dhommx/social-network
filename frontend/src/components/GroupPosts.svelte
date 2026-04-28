@@ -1,5 +1,5 @@
 <script>
-  import { api, fileUrl } from "../api";
+  import { api, fileUrl } from "../lib/api";
   import { showAlert } from "../stores/dialogStore.js";
   import ImageLightbox from "./ImageLightbox.svelte";
 

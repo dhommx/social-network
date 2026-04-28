@@ -1,6 +1,6 @@
 <script>
   import { createEventDispatcher, onDestroy } from "svelte";
-  import { api } from "../api";
+  import { api } from "../lib/api";
 
   const dispatch = createEventDispatcher();
 

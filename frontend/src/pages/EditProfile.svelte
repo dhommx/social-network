@@ -1,6 +1,6 @@
 <script>
   import { createEventDispatcher } from 'svelte';
-  import { api, fileUrl } from "../api";
+  import { api, fileUrl } from "../lib/api";
   import { onMount } from "svelte";
   import { showAlert, showConfirm } from "../stores/dialogStore.js";
 

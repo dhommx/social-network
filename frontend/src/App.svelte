@@ -1,7 +1,7 @@
 <script>
   import { onMount, onDestroy } from "svelte";
-  import { api, fileUrl } from "./api";
-  import { initWS, destroyWS, onWS } from "./ws.js";
+  import { api, fileUrl } from "./lib/api";
+  import { initWS, destroyWS, onWS } from "./lib/ws.js";
   import Dialog from "./components/Dialog.svelte";
   import Login from "./pages/Login.svelte";
   import Register from "./pages/Register.svelte";

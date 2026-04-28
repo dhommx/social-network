@@ -1,5 +1,5 @@
 <script>
-  import { api, fileUrl } from "../api";
+  import { api, fileUrl } from "../lib/api";
   import { onMount, onDestroy } from "svelte";
   import { createEventDispatcher } from "svelte";
   import { showAlert, showConfirm } from "../stores/dialogStore.js";

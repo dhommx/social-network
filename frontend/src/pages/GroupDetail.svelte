@@ -1,8 +1,8 @@
 <script>
-  import { api, fileUrl } from "../api";
+  import { api, fileUrl } from "../lib/api";
   import { onMount, onDestroy, tick } from "svelte";
   import { createEventDispatcher } from "svelte";
-  import { sendWS, onWS } from "../ws.js";
+  import { sendWS, onWS } from "../lib/ws.js";
   import { showAlert, showConfirm } from "../stores/dialogStore.js";
   import GroupPosts from "../components/GroupPosts.svelte";
 

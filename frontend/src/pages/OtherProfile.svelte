@@ -1,9 +1,9 @@
 <script>
   import { createEventDispatcher } from 'svelte';
-  import { api, fileUrl } from "../api";
+  import { api, fileUrl } from "../lib/api";
   import { onMount } from "svelte";
   import { showAlert, showConfirm } from "../stores/dialogStore.js";
-  import Followbutton from "./followbutton.svelte";
+  import Followbutton from "../components/followbutton.svelte";
   import ImageLightbox from "../components/ImageLightbox.svelte";
   import VideoPlayer from "../components/VideoPlayer.svelte";
 

@@ -1,7 +1,7 @@
 <script>
   import { onMount, onDestroy } from "svelte";
-  import { api, fileUrl } from "../api";
-  import { onWS, sendWS } from "../ws.js";
+  import { api, fileUrl } from "../lib/api";
+  import { onWS, sendWS } from "../lib/ws.js";
 
   const EMOJIS = ["😀","😂","😍","🥰","😎","😭","😅","🤔","😱","🥳","❤️","👍","🔥","✨","🎉","😢","😡","🤣","😊","💪"];
 

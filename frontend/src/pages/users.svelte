@@ -1,7 +1,7 @@
 <script>
   import { onMount, createEventDispatcher } from "svelte";
-  import { api, fileUrl } from "../api";
-  import Followbutton from "./followbutton.svelte";
+  import { api, fileUrl } from "../lib/api";
+  import Followbutton from "../components/followbutton.svelte";
 
   const dispatch = createEventDispatcher();
 

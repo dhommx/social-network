@@ -1,0 +1,6 @@
+# Build artifacts
+backend/*.exe
+backend/*.db
+
+# Root-level leftover npm (use frontend/ instead)
+node_modules/
